@@ -2,116 +2,116 @@
 
 # dsh-purge Community
 
-**让 AI 更专注地辅助你的学习与动手实验。**
+**Helping your AI stay focused on your learning and hands-on experiments.**
 
-给 DeepSeek Harness 的自托管控件（俗称「破甲」插件）· 74 条宿主补丁 · 25 层状态自检 · 左侧栏整页设置
+A self-hosted control add-on for DeepSeek Harness (commonly called the "jailbreak" plugin) · 74 host patches · 25 status self-check layers · full-page settings in the left sidebar
 
 [![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
 [![Checks](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml)
 [![GitHub Stars](https://img.shields.io/github/stars/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
-[![GitTrend 日榜第 18 名，2026 年 10 月 21 日](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
+[![GitTrend daily rank 18, October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-当前版本 **1.7.26** · 适配 **DSH Desktop 0.2.2-rc.3**（0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 同样通过） · [English](docs/README.en.md)
+Current version **1.7.26** · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass) · [English](docs/README.en.md)
 
-1.7.26 修「仅思考响应」被误判为完成（新增续跑判定），并修正 NEXT 排除项、移动端须知与旧权限迁移边界。[发行说明](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.26)。
+1.7.26 fixes "reasoning-only responses" being misjudged as finished (adds a continuation check), and corrects the NEXT exclusions, the mobile notice and the legacy permission migration boundary. [Release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.26).
 
-**原项目与作者**：小杨 / YuJunZhiXue 是历史上游 dsh-purge 的作者署名。本仓库独立维护社区版，保留上游版权和 MIT 许可证。历史署名不代表对当前同名 GitHub 账号身份的核实。详见[署名记录](NOTICE.md)与[许可证](LICENSE)。
+**Original project and author**: YuJunZhiXue is the historical upstream author credit of dsh-purge. This repository maintains the community edition independently and retains the upstream copyright and the MIT license. A historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
 
-[让 AI 安装或自己安装](#安装)
+[Have an agent install it, or install it yourself](#install)
 
-[面板身份验证与兼容边界](docs/http-owner-admission.md)
+[Panel authentication and compatibility boundaries](docs/http-owner-admission.md)
 
 </div>
 
 ---
 
-## 搭配插件 · [DSH-Spicy](https://github.com/kingcharleslzy-ai/DSH-Spicy)
+## Companion plugin · [DSH-Spicy](https://github.com/kingcharleslzy-ai/DSH-Spicy)
 
-**完美适配 purge 的 nsfw content creation 插件**
+**An nsfw content creation plugin that fits purge perfectly**
 
-用 Qwen Image 2.1 为成年虚构角色制作写真和插画，用参考图、LoRA 或蒙版调整造型。选定一张图后，用 MiniMax H3 拍成有声镜头，也可以让 Agent 按角色卡做分镜、逐镜审片，再剪成完整的成人向短片。图像和视频模型可部署在本机或自己的 GPU 服务器。
+Create portraits and illustrations of adult fictional characters with Qwen Image 2.1, adjusting the look with reference images, LoRA or masks. Once you pick an image, shoot it as a shot with sound in MiniMax H3, or let the agent storyboard from a character card, review it shot by shot, and cut a complete adult short film. Image and video models can run on this machine or on your own GPU server.
 
-[打开 DSH-Spicy 的 GitHub 仓库](https://github.com/kingcharleslzy-ai/DSH-Spicy)
+[Open the DSH-Spicy GitHub repository](https://github.com/kingcharleslzy-ai/DSH-Spicy)
 
-## 它是什么
+## What it is
 
-dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。它把日常使用里最消耗注意力的几件事收敛到一处：
+dsh-purge Community is a Harness add-on that runs on your own machine. It gathers the few things that cost the most attention in daily use into one place:
 
-- **看清楚状态**：安装、补丁、注入到底有没有就绪，一条命令或一屏面板给结论；
-- **少一些往返**：把反复出现的确认与打断，收敛成一次设置；
-- **随时能回去**：应用、回滚、开关都留记录，操作前自动快照；
-- **方便做实验**：提示词、规则、预设集中管理，改坏了能撤。
+- **See the state clearly**: whether the install, the patches and the injection are actually ready — one command or one screen gives the answer;
+- **Fewer round trips**: recurring confirmations and interruptions collapse into a single setting;
+- **Always reversible**: apply, rollback and toggles are all recorded, with a snapshot taken before each action;
+- **Easy to experiment**: prompts, rules and presets managed in one place, and undoable when you break them.
 
-目标很简单：**让助手更连贯地配合你的学习与动手实验**，而不是每做一步都先停下来问一句。
+The goal is simple: **let the assistant support your learning and hands-on experiments coherently**, instead of stopping to ask a question before every step.
 
-社区里通常把它叫作「破甲」或「无限制模式」插件——指的是它降低了交互层面的摩擦，让 agent 能连续执行任务；它不改模型本身，也不改变你要做的事。
+The community usually calls this the "jailbreak" or "unrestricted mode" plugin — meaning it lowers friction at the interaction layer so the agent can keep executing a task; it does not change the model itself, and it does not change what you are trying to do.
 
-### 下载时报 `fetch failed`？
+### Getting `fetch failed` when downloading?
 
-1.6.39 起，独立安装器会显示失败阶段和错误码，有限重试后可切换系统 curl；两条通道都保留来源、证书和 SHA256 校验。请先重新下载安装脚本再运行 dry-run，仍失败时提交脱敏诊断行即可。见 [下载排查说明](docs/maintenance-issue-52.md)。不会自动修改代理或重启 DSH。
+Since 1.6.39 the standalone installer reports the failing stage and error code, retries a bounded number of times and can fall back to the system curl; both paths keep source, certificate and SHA256 verification. Re-download the install script first and run dry-run again; if it still fails, file the redacted diagnostic lines. See [download troubleshooting](docs/maintenance-issue-52.md). It does not change the proxy or restart DSH automatically.
 
-### 让不同预设保留自己的提示词
+### Letting different presets keep their own prompts
 
-1.6.40 新增 `excludePresets`：默认空列表，保持原有行为；可将 `roleplay`、`minimal` 等预设排除在 Purge 提示词注入之外，保留命令、面板与工具。切换预设、并行会话和子 Agent 各自判断，宿主兜底也遵守排除。配置示例、升级步骤与边界见 [按预设排除说明](docs/maintenance-issue-53.md)。这不会撤销全局宿主补丁。
+1.6.40 adds `excludePresets`: the default empty list keeps the previous behavior; presets such as `roleplay` and `minimal` can be excluded from Purge prompt injection while commands, panel and tools are kept. Preset switches, parallel sessions and subagents each decide on their own, and the host fallback obeys the exclusion too. Configuration examples, upgrade steps and boundaries are in [per-preset exclusion](docs/maintenance-issue-53.md). This does not revert the global host patches.
 
-## 设计原则
+## Design principles
 
-| 原则 | 含义 |
+| Principle | Meaning |
 | --- | --- |
-| 本机优先 | 全部逻辑在本机运行，不改云端账号、不上传提示词或配置 |
-| 可见 | 每个动作都有状态与证据，不靠"应该生效了"这种判断 |
-| 可回滚 | 应用 / 安装 / 回滚前自动快照，保留原文件与校验清单 |
-| 不替你做决定 | 只减少摩擦，不改变你的目标；改什么、开什么，都由你确认 |
+| Local first | All logic runs locally; no cloud account changes, no prompt or config uploads |
+| Visible | Every action has a status and evidence, never a judgment like "it should be in effect" |
+| Reversible | Snapshots before apply / install / rollback, keeping the original files and a verification manifest |
+| Does not decide for you | It only removes friction, it does not change your goal; what to change and what to enable is confirmed by you |
 
-## 适用场景
+## When to use it
 
-本机学习、个人项目、自动化实验与维护工作。请在你拥有或已获授权的环境中使用；涉及他人系统时，先取得许可。
+Local learning, personal projects, automation experiments and maintenance work. Use it in environments you own or are authorized to work in; when someone else's systems are involved, get permission first.
 
-## 1.6.39 更新
+## 1.6.39 update
 
-修复独立安装器只显示 `fetch failed` 的问题：分阶段诊断、有限重试和系统 curl 备用下载，继续严格校验官方来源、证书和 SHA256。下载失败不触碰现有安装。[发行说明](docs/releases/1.6.48.md) · [配置与验收](docs/maintenance-issue-52.md)
+Fixes the standalone installer only showing `fetch failed`: staged diagnostics, bounded retries and a system curl fallback download, still strictly verifying the official source, the certificate and the SHA256. A failed download does not touch the existing installation. [Release notes](docs/releases/1.6.48.md) · [Configuration and acceptance](docs/maintenance-issue-52.md)
 
-## 安装
+## Install
 
-**让 AI 安装**，把下面这句话发给能操作本机的 Agent：
+**Have an agent install it**: send the sentence below to an agent that can operate this machine:
 
-> 帮我把 https://github.com/kingcharleslzy-ai/dsh-purge 的最新稳定版装到我正在用的 DSH。先读仓库 AGENTS.md 的安装章节，检查有没有旧版，有就保留设置原地迁移。装好告诉我实际版本和 profile，重启由我自己操作。
+> Install the latest stable release of https://github.com/kingcharleslzy-ai/dsh-purge into the DSH I am currently using. Read the installation section of the repository AGENTS.md first, check whether an older version exists, and if so migrate it in place while keeping the settings. When it is installed, tell me the actual version and profile; I will handle the restart myself.
 
-### 方式一：DSH 官方界面（首次安装）
+### Option 1: the DSH official UI (first install)
 
-1. 打开 DSH 的「插件 → 发现 → 添加索引源」。如果没有「发现」，先到「插件 → 实验性插件 → 更多」启用「自定义插件市场」。
-2. 在「添加索引源」粘贴这一行，保存后找到 **dsh-purge Community**。
+1. Open "Plugins → Discover → Add index source" in DSH. If "Discover" is missing, first enable "Custom plugin market" under "Plugins → Experimental plugins → More".
+2. Paste this line into "Add index source", save, then find **dsh-purge Community**.
 
    ```text
    https://kingcharleslzy-ai.github.io/dsh-purge/index.json
    ```
 
-3. 核对仓库为 `kingcharleslzy-ai/dsh-purge`，点「安装」。完成后，到已安装插件列表查看 `dsh-purge-community` 的版本。
+3. Check that the repository is `kingcharleslzy-ai/dsh-purge` and click "Install". When it finishes, look in the installed plugin list for the version of `dsh-purge-community`.
 
-**「安装源」通常保持原值即可。** 这个字段用来下载 `yaml` 等 npm 依赖。若详情里出现 `GET https://github.com/…/yaml` 和 404，请在「插件 → 添加插件 → 安装源」选择「npm 官方源」或你平时可用的私有 npm 源，然后重试。[查看三个地址各填哪里](docs/INSTALLATION.md#install-addresses)
+**The "install source" usually stays at its current value.** This field downloads npm dependencies such as `yaml`. If the details show a 404 for `GET https://github.com/…/yaml`, choose "official npm registry" or the private npm registry you normally use under "Plugins → Add plugin → install source", then retry. [Where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
 
-**已经装过旧版 Purge 或独立面板？** 直接用下方方式三备份并原地迁移。手动下载了源码 ZIP 的用户请看[从源码目录安装](docs/INSTALLATION.md#手动选择插件源码目录)。
+**Already running an older Purge or the standalone panel?** Use option 3 below to back up and migrate in place. Users who downloaded a source ZIP by hand should read [installing from a source directory](docs/INSTALLATION.md#selecting-the-plugin-source-directory-manually).
 
-市场维护者可按[索引与安装按钮的接入说明](docs/MARKET-MIGRATION.md)同步稳定发行。
+Marketplace maintainers can sync stable releases following [the index and install-button integration notes](docs/MARKET-MIGRATION.md).
 
-### 方式二：DSH 官方 CLI（首次安装）
+### Option 2: the DSH official CLI (first install)
 
-下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
+The commands below are for **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, run in a macOS/Linux terminal or in Windows PowerShell. Desktop users should prefer the UI above; do not download another host with `npx` just to install a plugin.
 
 ```sh
 dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 ```
 
-`web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-community`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
+`web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
 
-### 方式三：社区安装器（备份、旧版迁移、恢复）
+### Option 3: the community installer (backup, legacy migration, recovery)
 
-先安装并打开一次 DSH，让实际 profile 初始化。以下命令下载**本仓库的脚本**，先校验，再安装；`dry-run` 通过仅代表前置检查、下载和 SHA256 通过，不代表依赖安装、迁移或启动已通过。请先阅读下载的脚本。
+Install DSH and open it once first so the actual profile is initialized. The commands below download **this repository's script**, verify it, then install; a passing `dry-run` only means the pre-checks, the download and the SHA256 passed, not that dependency installation, migration or startup passed. Read the downloaded script first.
 
 #### macOS Desktop
 
-默认应用位置 `/Applications/DeepSeek Harness.app`、数据目录 `~/.dsh`、profile `desktop`。将下面两段放在同一个终端会话中执行：
+The default app location is `/Applications/DeepSeek Harness.app`, the data directory is `~/.dsh`, and the profile is `desktop`. Run both blocks below in the same terminal session:
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
@@ -119,17 +119,17 @@ curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 
-校验成功、核对目标实例后执行：
+Once verification passes and you have confirmed the target instance, run:
 
 ```sh
 sh "$PURGE_INSTALL_DIR/install.sh"
 ```
 
-自定义应用或 home 时，先设置 `DSH_APP` / `DSH_HOME`；自定义 profile 对两次命令都加 `--profile=实际名称`。不要照抄别人的路径。 macOS 支持从 XML/二进制 plist 读取真实可执行文件名；元数据无效会停止，不会换用其他应用。详见[定位边界](docs/INSTALLATION.md#应用定位边界pr-78)。
+For a custom app or home, set `DSH_APP` / `DSH_HOME` first; for a custom profile, add `--profile=actual-name` to both commands. Do not copy someone else's paths. macOS reads the real executable name from an XML/binary plist; invalid metadata stops the install instead of switching to another app. See [location boundaries](docs/INSTALLATION.md#application-location-boundaries-pr-78).
 
 #### Windows Desktop · PowerShell 5.1 / 7
 
-脚本会尝试定位唯一的 DSH Desktop，默认 home 为用户的 `.dsh`。旧 Desktop CLI 默认 profile 为 `desktop`，带独立 dsh CLI 的新壳默认为 `web`；自定义 profile 用 `-Profile` 指定。不要求管理员权限；路径含空格也支持。
+The script tries to locate the single DSH Desktop; the default home is the user's `.dsh`. The legacy Desktop CLI defaults to the `desktop` profile, while the new shell with a separate dsh CLI defaults to `web`; use `-Profile` for a custom profile. Administrator rights are not required, and paths containing spaces are supported.
 
 ```powershell
 $PurgeInstaller = Join-Path $env:TEMP ('purge-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
@@ -137,17 +137,17 @@ Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubuserco
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PurgeInstaller" -DryRun
 ```
 
-上一条退出码为 0、核对目标实例后，在同一个 PowerShell 会话中执行：
+Once the previous command exits with code 0 and you have confirmed the target instance, run the following in the same PowerShell session:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PurgeInstaller"
 ```
 
-找不到应用或有多个副本时，对两次命令都增加 `-DshExe '实际的 DeepSeek Harness.exe 完整路径'`；自定义目录用 `-DshHome`、profile 用 `-Profile`。`ExecutionPolicy Bypass` 只作用于这次子进程，不修改持久执行策略；组织策略仍可能禁止执行，遇到时报告错误，不修改系统策略。
+If the app cannot be found or several copies exist, add `-DshExe 'full path to the actual DeepSeek Harness.exe'` to both commands; use `-DshHome` for a custom directory and `-Profile` for a profile. `ExecutionPolicy Bypass` only affects this child process and does not change the persistent execution policy; organizational policy may still forbid execution — report the error when you hit that, and do not change the system policy.
 
 #### Linux · CLI / Web
 
-先安装 Node ≥18 和 DSH CLI，并初始化实际使用的 profile。以下从下载开始，不要求已 clone 本仓库：
+Install Node ≥18 and the DSH CLI first, and initialize the profile you actually use. The following starts from the download and does not require having cloned this repository:
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
@@ -155,107 +155,107 @@ curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 
-校验成功后，在同一终端执行 `sh "$PURGE_INSTALL_DIR/install.sh"`。默认使用 PATH 中的 `node` / `dsh` 与 `web` profile。自定义实例在两次调用中保持 `DSH_NODE`、`PURGE_DSH_CLI`、`DSH_HOME`、`--profile=名称` 一致。
+Once verification passes, run `sh "$PURGE_INSTALL_DIR/install.sh"` in the same terminal. `node` / `dsh` from PATH and the `web` profile are used by default. For a custom instance keep `DSH_NODE`, `PURGE_DSH_CLI`, `DSH_HOME` and `--profile=name` consistent across both invocations.
 
-### 安装会改什么，以及怎么确认
+### What the install changes, and how to confirm it
 
-- 社区安装器在迁移前备份，调用当前实例的官方 `dsh plugin --profile … add …`，再核对安装版本和入口；保留提示词、规则、更新偏好及其他插件设置。
-- **不是“完全不碰宿主目录”**：解包桌面布局缺失/损坏 `app/runtime` 链接时，会保留旧链接并修复到该安装的 runtime；冲突则停止。Linux 系统宿主只读时可能创建用户副本，并在成功后切换用户启动器。详见[安装指南](docs/INSTALLATION.md)。
-- 插件加载前若市场安装失败（issue #7），插件本身尚未运行；先读脱敏错误、核对依赖来源，不能承诺安装器能修复所有市场或网络错误。
-- 不自动应用宿主补丁、不自动重启、不改代理、不修改全局 npm 源或清空缓存。脚本和 bootstrap 从本仓库 `master` 下载；Release 包另做 SHA256 校验，这不是对下载脚本的独立签名验证。
-- 命令退出码非零就视为失败。安装成功后记录 `backup_id`，核对磁盘版本；运行中的 DSH 仍可能显示旧版，待用户方便时手动退出重开。`dry-run` 成功、备份存在或市场卡片出现都不能替代安装成功证据。
-- 回滚优先用「Purge → 状态 → 本机备份」，选择本次安装前的备份；无界面时按[安装指南中的 CLI 回滚](docs/INSTALLATION.md#cli-rollback)执行。不要假设 `purge-community` 已加入系统 PATH。
+- The community installer backs up before migrating, calls the current instance's official `dsh plugin --profile … add …`, then verifies the installed version and entry point; prompts, rules, update preferences and other plugin settings are preserved.
+- **It is not "the host directory is never touched"**: when unpacking a desktop layout whose `app/runtime` link is missing or broken, it keeps the old link and repairs it to that installation's runtime; on a conflict it stops. On a read-only Linux system host it may create a user copy and switch the user launcher after success. See the [installation guide](docs/INSTALLATION.md).
+- If the marketplace install fails before the plugin loads (issue #7), the plugin itself has not started yet; read the redacted error first and check the dependency source. Do not promise that the installer can fix every marketplace or network error.
+- It does not apply host patches automatically, does not restart automatically, does not change the proxy, and does not modify the global npm registry or clear caches. The script and bootstrap download from this repository's `master`; release packages get an extra SHA256 check, which is not an independent signature verification of the downloaded script.
+- Treat a non-zero exit code as a failure. After a successful install, record the `backup_id` and verify the version on disk; a running DSH may still show the old version until the user quits and reopens it at their convenience. A successful `dry-run`, an existing backup or a marketplace card appearing are no substitute for evidence that the install succeeded.
+- To roll back, prefer "Purge → Status → Local backups" and choose the backup taken before this install; without a UI, follow the [CLI rollback in the installation guide](docs/INSTALLATION.md#cli-rollback). Do not assume `purge-community` is on the system PATH.
 
-完整的实例选择、回滚与失败恢复步骤见 [安装指南](docs/INSTALLATION.md)，Agent 必须先读 [AGENTS.md §12](AGENTS.md#installation)。
+Full instance selection, rollback and failure-recovery steps are in the [installation guide](docs/INSTALLATION.md); agents must read [AGENTS.md §12](AGENTS.md#installation) first.
 
-## 面板
+## Panel
 
-左侧栏一整页，不做悬浮按钮：
+A full page in the left sidebar, no floating button:
 
-- 顶部一句话说明当前状态，主操作是「应用」；
-- 其余分区折叠，说明收进 `?`，需要时再展开；
-- 维护页可看最近动作、备份占用、更新偏好；
-- 开发版已移除 Purge 自带的会话回退按钮、设置和命令。旧 HTTP 接口和草稿恢复仍可用。会话撤回请使用当前宿主提供的入口。
+- one line at the top states the current status, and the primary action is "Apply";
+- the other sections are collapsed, their explanations tucked behind `?`, expanded only when needed;
+- the maintenance page shows recent actions, backup usage and update preferences;
+- the development build removes Purge's own conversation undo button, setting and command. The legacy HTTP interface and draft restoration still work. To undo a conversation turn, use the entry your current host provides.
 
-Web 面板默认接受回环地址和宿主配置的监听地址。通过自有反向代理访问时，可以在启动 Web 服务的环境中用 `PURGE_TRUSTED_HOSTS` 列出需要接受的主机名，以逗号分隔。已有的 Origin 和跨站检查仍然生效。
+The Web panel accepts loopback addresses and the listen address configured on the host by default. When you go through your own reverse proxy, you can list the accepted hostnames, comma-separated, in `PURGE_TRUSTED_HOSTS` in the environment that starts the Web service. The existing Origin and cross-site checks still apply.
 
-技能压缩包支持 ZIP（存储或 Deflate）、TAR 和 TGZ。导入只接受普通文件和目录，检查路径、条目数和解压大小，校验通过后才安装技能。
+Skill archives support ZIP (stored or Deflate), TAR and TGZ. Import accepts only regular files and directories, checks paths, entry count and extracted size, and installs the skill only after verification passes.
 
-### 在 dsh-go 中查看面板
+### Viewing the panel in dsh-go
 
-手机显示的是当前所选 DSH 宿主的状态和记录。先确认该宿主的 Web 配置已加载 Purge，再按连接方式打开面板。
+The phone shows the status and records of the currently selected DSH host. First confirm that this host's Web configuration has loaded Purge, then open the panel according to your connection type.
 
-| 当前宿主 | 在 dsh-go 中打开 Purge |
+| Current host | Opening Purge in dsh-go |
 | --- | --- |
-| 通过 SSH 连接电脑 | 连接电脑后打开「Chats → Switch to Web」。在 Web 视图点左上角「Chats and workspaces」，在「Global panels」中点「Purge」。 |
-| 手机本机引擎 | 选择「This phone」，等引擎显示「Running」。打开「Chats → All features（全部功能）」，点「Purge」面板。 |
+| Connected to a computer over SSH | After connecting, open "Chats → Switch to Web". In the Web view tap "Chats and workspaces" in the top left, then tap "Purge" in "Global panels". |
+| The phone's own engine | Choose "This phone" and wait until the engine shows "Running". Open "Chats → All features" and tap the "Purge" panel. |
 
-手机本机引擎请使用 App 自己的插件管理或终端；若启动时读 profile 报 `EACCES`，见[手机文件权限排查](docs/INSTALLATION.md#android-profile-access)。
+For the phone's own engine use the app's own plugin management or a terminal; if a profile read reports `EACCES` at startup, see [phone file permission troubleshooting](docs/INSTALLATION.md#android-profile-access).
 
-面板顶部显示宿主和插件版本。在「状态」页的维护区点「最近动作」，可查看当前宿主的操作记录。
+The top of the panel shows the host and plugin versions. In the maintenance area of the "Status" page, tap "Recent actions" to see the operation record of the current host.
 
-**验收范围**仅限 Android 15 ARM64 模拟器上的只读功能。测试使用 dsh-go 1.0.15 和 DSH 0.2.2-rc.1，通过只读测试后端核对了版本、状态、诊断和最近动作。SSH 测试使用 Purge 1.6.92，手机本机引擎还复测了 1.7.17。真机和写入操作（应用补丁、升级、回滚）尚未验收。
+**Acceptance scope** covers read-only functions on an Android 15 ARM64 emulator only. The test used dsh-go 1.0.15 and DSH 0.2.2-rc.1, and verified the version, status, diagnostics and recent actions through a read-only test backend. The SSH test used Purge 1.6.92, and the phone's own engine was also retested with 1.7.17. A real device and write operations (applying patches, upgrading, rolling back) have not been accepted yet.
 
-## 常用命令
+## Common commands
 
-| 命令 | 作用 |
+| Command | Purpose |
 | --- | --- |
-| `purge-community selfcheck [--json]` | 逐层状态与证据；不适用项单独标注 |
-| `purge-community status` | 宿主路径与计数 |
-| `purge-community host-status` | 只读查看安装布局与当前入口（不换包、不重启） |
-| `purge-community diagnose` | 锚点漂移诊断，给出文件、行号与候选落点 |
-| `purge-community reanchor …` | 把确认过的新锚点钉成本地覆盖，可撤销 |
-| `purge-community probe [new]` | 生成运行时探针，验证注入确实送达模型 |
-| `purge-community audit [--limit n]` | 最近动作记录 |
-| `purge-community boost [on\|off]` | 尾部强化段开关 |
-| `purge-community preset [status\|install]` | 「无限制模式」预设落盘 |
-| `purge-community retry [on\|off]` | 回答被中断时的单次重试开关 |
-| `purge-community usage` / `prune` | 备份占用与清理 |
-| `purge-community backup` / `rollback <id>` | 快照 / 回滚插件 |
+| `purge-community selfcheck [--json]` | Layer-by-layer status and evidence; not-applicable items are marked separately |
+| `purge-community status` | Host paths and counts |
+| `purge-community host-status` | Read-only view of the install layout and the current entry point (no package swap, no restart) |
+| `purge-community diagnose` | Anchor drift diagnostics, giving the file, line numbers and candidate landing points |
+| `purge-community reanchor …` | Pins confirmed new anchors as local overrides, undoable |
+| `purge-community probe [new]` | Generates a runtime probe to verify that the injection really reached the model |
+| `purge-community audit [--limit n]` | Recent action records |
+| `purge-community boost [on\|off]` | Tail reinforcement section switch |
+| `purge-community preset [status\|install]` | Writes the "unrestricted mode" preset to disk |
+| `purge-community retry [on\|off]` | Single retry switch for an interrupted answer |
+| `purge-community usage` / `prune` | Backup usage and cleanup |
+| `purge-community backup` / `rollback <id>` | Snapshot / roll back the plugin |
 
-## 更新
+## Updates
 
-维护页分别设置「自动检查」与「自动安装」，默认只检查，间隔 6 小时。安装完成不会自动重启——你决定什么时候重开。
+The maintenance page sets "check automatically" and "install automatically" separately; by default it only checks, every 6 hours. A finished install never restarts the app — you decide when to reopen it.
 
-## 兼容性
+## Compatibility
 
-| 组件 | 值 |
+| Component | Value |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.26 |
-| 已验证宿主 | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
-| 0.2.2-rc.2 | 补丁 74 applied / 零漂移，自检与破甲/回退回归在 macOS 通过；Windows 仅验证预设卡片与启动诊断，未复测补丁。 |
-| 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
-| Node | ≥18（桌面版自带运行时即可）；红队工具需 ≥22.5（`node:sqlite`） |
+| Plugin | `dsh-purge-community` 1.7.26 |
+| Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.2.2-rc.2 | 74 patches applied / zero drift, self-check and jailbreak/rollback regression pass on macOS; Windows only verified preset cards and startup diagnostics, patches were not retested. |
+| Other hosts | Installing is allowed, and the self-check marks them "unverified"; run `diagnose` first |
+| Node | ≥18 (the desktop build's bundled runtime is enough); red team tools need ≥22.5 (`node:sqlite`) |
 
-## 出问题怎么办
+## When something goes wrong
 
 ```sh
-purge-community selfcheck --json     # 先看哪一层不是 ok
-purge-community diagnose             # 锚点漂移时看候选位置
-purge-community audit --limit 20     # 最近动作
+purge-community selfcheck --json     # first see which layer is not ok
+purge-community diagnose             # look at candidate positions when anchors drift
+purge-community audit --limit 20     # recent actions
 ```
 
-本项目新发行的补丁号使用 0–99，不补前导零；历史版本保留原编号。见[发行版本号](docs/MAINTENANCE.md#发行版本号)。
+New releases of this project use patch numbers 0–99 without leading zeros; historical versions keep their original numbers. See [release numbering](docs/MAINTENANCE.md#release-version-numbers).
 
-面板打不开时，先确认版本一致，再按 [维护文档](docs/MAINTENANCE.md) 恢复；不要直接覆盖 `Resources/app`。
+When the panel does not open, confirm the versions match first, then recover following the [maintenance documentation](docs/MAINTENANCE.md); do not overwrite `Resources/app` directly.
 
-## 开发与验证
+## Development and verification
 
 ```sh
-npm test                 # 单元与契约测试
-npm run check:docs       # 版本与文档一致性
-npm run check:client     # 面板 bundle 与源码一致
-npm run test:electron    # 真实 Electron 环境（临时目录，不改安装）
-npm run smoke            # 发行包冒烟
+npm test                 # unit and contract tests
+npm run check:docs       # version and documentation consistency
+npm run check:client     # panel bundle matches the source
+npm run test:electron    # real Electron environment (temporary directory, no install changes)
+npm run smoke            # release package smoke test
 ```
 
-面向 AI agent 的操作说明在 [AGENTS.md](AGENTS.md)，两者冲突时以它为准。
+Agent-facing operating instructions are in [AGENTS.md](AGENTS.md); when the two disagree, it wins.
 
-**关键词**：破甲 · 无限制模式 · unrestricted · prompt injection · jailbreak · DSH 插件 · 状态自检 · 备份回滚
+**Keywords**: jailbreak · unrestricted mode · prompt injection · jailbreak plugin · DSH plugin · status self-check · backup and rollback
 
-## 贡献者
+## Contributors
 
-感谢原作者、代码贡献者，以及提供问题复现、分析与验证的朋友。头像链接直达 GitHub 主页；具体贡献见 [贡献记录](CONTRIBUTORS.md)，第三方来源见 [NOTICE.md](NOTICE.md)。
+Thanks to the original author, to the code contributors, and to everyone who provided reproductions, analysis and verification. Each avatar links straight to a GitHub profile; individual contributions are in the [contribution record](CONTRIBUTORS.md) and third-party sources in [NOTICE.md](NOTICE.md).
 
 <!-- CONTRIBUTORS:START -->
 <table>
@@ -317,11 +317,11 @@ npm run smoke            # 发行包冒烟
 </table>
 <!-- CONTRIBUTORS:END -->
 
-名单合并 GitHub 提交者与人工鸣谢记录，自动每日刷新并保留历史贡献者。头像顺序不代表贡献排名，也不将问题报告者误记为代码作者。
+The list merges GitHub committers with manual acknowledgements, refreshes automatically every day and keeps historical contributors. Avatar order is not a contribution ranking, and issue reporters are not misrecorded as code authors.
 
-### DSH Store 收录信息
+### DSH Store listing information
 
-DSH Store 申请必须填写 **Plugin path：`.`**，安装根目录的 `dsh-purge-community`；不要留空或选独立面板包。逐版本兼容声明已放入 manifest，未验证版本保持 `unknown`。元数据修正不等于市场已批准安装；[路径、兼容证据和收录边界](docs/DSH-STORE.md)。
+A DSH Store application must fill in **Plugin path: `.`**, the install root `dsh-purge-community`; do not leave it empty or pick the standalone panel package. Per-release compatibility statements are already in the manifest, and unverified versions stay `unknown`. A metadata correction is not the same as the marketplace having approved the install; [paths, compatibility evidence and listing boundaries](docs/DSH-STORE.md).
 
 
-1.7.20 起新增 `excludeSessions`（按会话 id 排除注入）与 `layers`（按层关闭 main/boost/protocol），并在面板「提示词」页提供对应 UI；两者均为可选，不写则行为与之前逐字一致。详见 [按会话排除与按层关闭](docs/granular-injection.md)。
+Since 1.7.20 there is `excludeSessions` (exclude injection by session id) and `layers` (turn main/boost/protocol off per layer), with matching UI on the "Prompts" page of the panel; both are optional, and leaving them unwritten keeps the previous behavior word for word. See [per-session exclusion and per-layer switches](docs/granular-injection.md).

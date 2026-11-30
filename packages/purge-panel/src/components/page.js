@@ -15,12 +15,12 @@ import { __dshPurgeDrill } from "../vendor/drill.js";
 import { readDrillAuth, setDock, requestDrill } from "../state/dock.js";
 
 const TABS = [
-  ["status", "状态", "宿主兼容、补丁、破甲自检"],
-  ["prompt", "提示词", "注入正文与破甲强化段"],
-  ["rules", "规则", "规则集与工作区策略"],
-  ["skills", "技能", "DSH 技能目录"],
-  ["drill", "演练台", "红队演练与环境适配"],
-  ["more", "更多", "会话外观与服务器设置"],
+  ["status", "Status", "Host compatibility, patches, purge self-check"],
+  ["prompt", "Prompt", "Injection body and boost tail"],
+  ["rules", "Rules", "Rule sets and workspace policy"],
+  ["skills", "Skills", "DSH skill catalog"],
+  ["drill", "Drill Bench", "Red team drills and environment setup"],
+  ["more", "More", "Session appearance and server settings"],
 ];
 
 function PurgeGlyph({ size = 18 } = {}) {
@@ -68,51 +68,51 @@ export function StatusStrip({ info }) {
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "兼容级别 ",
+      "Compatibility level ",
       h(
         "b",
         null,
         level
           ? compatibilityLevelText(t, level)
           : info?.ok === false
-            ? "读取失败"
-            : "检测中",
+            ? "read failed"
+            : "checking",
       ),
       h(
         HelpTip,
-        { title: "兼容级别" },
+        { title: "Compatibility level" },
         compat.message ||
-          "读取宿主组件版本后给出结论。qualified 表示该 DSH 版本的补丁锚点已逐条回归。",
+          "The level follows the detected host component version. qualified means the patch anchors for that DSH version have been regression-tested one by one.",
       ),
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "磁盘写入计数 ",
+      "Disk write count ",
       h(
         "b",
         null,
         counts
           ? `${counts.applied}/${counts.denom}`
           : t("evidence." + evidence.kind),
-        counts?.na > 0 ? ` · ${counts.na} 条本机不适用` : "",
+        counts?.na > 0 ? ` · ${counts.na} not applicable on this machine` : "",
       ),
       h(
         HelpTip,
-        { title: "宿主补丁" },
-        "仅有逐条明细时统计实际写入数。部分生效、缺失或无法读取均不算已写入。",
+        { title: "Host patches" },
+        "The actual write count is reported only when per-patch detail exists. Partially applied, missing or unreadable patches do not count as written.",
       ),
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "插件 ",
+      "Plugin ",
       h("b", null, info?.plugin_version || __PANEL_VERSION__),
     ),
   );
 }
 
-/** 磁盘归档与进程入口分别呈现；不能从磁盘写入推断运行时已加载。 */
+/** The on-disk archive and the process entry are shown separately; a disk write does not imply the runtime has loaded it. */
 export function LayoutNotice({ info }) {
   if (!info || (!info.asar_still_sealed && !info.host_layout)) return null;
   if (info.host_layout?.family === "tauri") {
@@ -125,13 +125,13 @@ export function LayoutNotice({ info }) {
   const sealed = info.asar_still_sealed === true;
   const note =
     info.host_layout?.note ||
-    "目标磁盘仍有 app.asar；当前进程加载来源尚未确认。";
+    "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
   const handoff = info.asar_handoff
-    ? ` 换包状态：${{ not_scheduled: "尚未应用：点「应用」后才会安排换包", archive_reappeared: "归档再次出现，旧换包记录不代表当前已完成", backup_missing: "原归档备份缺失，请检查诊断", unknown_target: "目标实例未确定", unreadable: "换包记录不可读，请检查诊断", starting: "助手启动中（尚未确认就绪）", ready: "助手已就绪", waiting_for_quit: "等待完整退出（macOS ⌘Q / Windows 系统托盘）", waiting_for_unlock: "等待归档解锁", moving: "正在保留原归档", complete: "换包完成，请手动打开 DSH", already_unsealed: "归档已移走，请手动打开 DSH", failed: "失败，请查看诊断并按恢复文档操作", expired: "等待超时，请重新应用或按恢复文档操作", helper_stopped: "助手意外结束，请重新应用或按恢复文档操作" }[info.asar_handoff.phase] || info.asar_handoff.phase}。`
+    ? ` package swap: ${{ not_scheduled: "not applied yet: the swap is scheduled only after you click Apply", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
     : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
-    ? ` 详情：${info.asar_handoff.detail}${failure?.win32_code != null ? `（Windows 错误 ${failure.win32_code}）` : ""}`
+    ? ` detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}`
     : "";
   const layout = info.host_layout;
   if (
@@ -154,11 +154,11 @@ export function LayoutNotice({ info }) {
     return h(
       "details",
       { className: "dshpp-layout-details" },
-      h("summary", null, "换包状态：不适用（Web 宿主）"),
+      h("summary", null, "Package swap: not applicable (web host)"),
       h(
         "p",
         { className: "dshpp-note" },
-        "Web 服务无需桌面归档换包。原始诊断：",
+        "A web service needs no desktop archive swap. Raw diagnostics:",
         layout.state,
         " / ",
         info.asar_handoff.phase,
@@ -171,7 +171,7 @@ export function LayoutNotice({ info }) {
     info.host_layout?.disk?.archive_exists === false;
   const diskNote =
     info.host_layout?.disk?.archive_exists === true
-      ? " 目标磁盘仍有 app.asar。"
+      ? " The target disk still has app.asar."
       : "";
   if (sealed || !confirmed) {
     return h(
@@ -183,23 +183,23 @@ export function LayoutNotice({ info }) {
       detail,
     );
   }
-  // 换包正常时只留一行确认，说明折进 details：它讲的是"入口不代表已重载"，
-  // 属于常驻解释，不该每次都占一行注意力。
+  // When the swap is fine only one confirmation line stays and the explanation folds into details:
+  // it says "the entry does not mean it reloaded", a standing note that should not cost a line each time.
   return h(
     "details",
     { className: "dshpp-layout-details" },
-    h("summary", null, "✓ 已从解包目录启动（换包完成）"),
+    h("summary", null, "✓ Started from the unpacked directory (swap complete)"),
     h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail),
   );
 }
 
-/** 界面与后端不是同一份包时，必须显眼提示——否则用户会以为设置没生效。 */
+/** When the UI and the backend come from different packages this must be prominent, or users assume settings had no effect. */
 export function VersionNotice({ info }) {
   if (info && info.ok === false) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
-      `状态读取失败：${info.error || "接口不可用"}。当前宿主与补丁状态未知，请点「刷新」重试；持续失败时请提供操作系统、DSH/插件版本和此错误。`,
+      `Status read failed: ${info.error || "endpoint unavailable"}. Host and patch state are unknown; click Refresh to retry, and if it keeps failing provide the OS, the DSH/plugin versions and this error.`,
     );
   }
   const backend = info?.plugin_version;
@@ -207,7 +207,7 @@ export function VersionNotice({ info }) {
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `官方版本 ${backend}；界面 ${__PANEL_VERSION__}。两者不一致时设置可能不生效，请更新到同一版本后重启 DSH。`,
+    `Official version ${backend}; UI ${__PANEL_VERSION__}. When the two differ, settings may not take effect; update to the same version and restart DSH.`,
   );
 }
 
@@ -242,7 +242,7 @@ export function PurgePage() {
             ? h(
                 "span",
                 { className: "dshpp-page-ver" },
-                "社区版 " + __PANEL_VERSION__,
+                "Community " + __PANEL_VERSION__,
               )
             : null,
         ),
@@ -319,7 +319,7 @@ export function PurgePage() {
                   h(
                     "p",
                     { className: "dshpp-muted" },
-                    "演练台需要先完成一次授权。",
+                    "The Drill Bench needs an authorization first.",
                   ),
                   h(
                     Btn,
@@ -330,7 +330,7 @@ export function PurgePage() {
                         requestDrill("auth");
                       },
                     },
-                    "去授权",
+                    "Go authorize",
                   ),
                 ),
           )
@@ -340,8 +340,8 @@ export function PurgePage() {
       "footer",
       { className: "dshpp-page-foot" },
       __COMMUNITY__
-        ? "基于 YuJunZhiXue/dsh-purge 1.1.71 独立维护 · MIT · 保留原作者署名"
-        : "界面独立维护 · 基于 YuJunZhiXue/dsh-purge 1.1.71（MIT）",
+        ? "Independently maintained from YuJunZhiXue/dsh-purge 1.1.71 · MIT · original author attribution retained"
+        : "UI independently maintained · based on YuJunZhiXue/dsh-purge 1.1.71 (MIT)",
     ),
   );
 }

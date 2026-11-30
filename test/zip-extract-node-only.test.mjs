@@ -1,8 +1,8 @@
-// ZIP 解压只走 Node 读取器：外部工具分支已移除，三条保护不能被绕过。
+// ZIP extraction goes through the Node reader only: the external-tool branch is gone, and its three protections must not be bypassable.
 //
-// 背景：曾有 tar/unzip/python3/Expand-Archive 的回退链，但那条路径只做
-// 名字与符号链接检查，没有 maxEntries / verifyCrc / assertNoLinkedDescendants。
-// 回退一旦生效，这三层会静默失效。现在所有调用都走同一个受限读取器。
+// Background: there used to be a tar/unzip/python3/Expand-Archive fallback chain, but that path only checked
+// names and symlinks; it had no maxEntries / verifyCrc / assertNoLinkedDescendants.
+// As soon as the fallback kicked in those three layers silently stopped applying. Today every call goes through the same restricted reader.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -77,18 +77,18 @@ function tmpdir(t) {
   return dir;
 }
 
-test("外部解压工具入口与无用列目录导出已移除", () => {
-  // 这些符号若被重新引入，要么说明外部工具回退链回来了（缺三层保护），
-  // 要么说明加了无人调用的导出。
+test("the external extraction tool entry points and the unused directory-listing exports are gone", () => {
+  // If any of these symbols comes back, either the external-tool fallback chain is back (missing the three protections)
+  // or an export nobody calls was added.
   for (const name of ["unzipTools", "listZipFile", "listZipEntries"]) {
-    assert.equal(typeof zipModule[name], "undefined", `${name} 应已删除`);
+    assert.equal(typeof zipModule[name], "undefined", `${name} should have been removed`);
   }
   assert.equal(typeof zipModule.extractZipArchive, "function");
   assert.equal(typeof zipModule.extractZipBuffer, "function");
   assert.equal(typeof zipModule.safeArchiveName, "function");
 });
 
-test("extractZipArchive 始终返回 node，且与 extractZipBuffer 结果一致", (t) => {
+test("extractZipArchive always returns node and agrees with extractZipBuffer", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "a.zip");
   fs.writeFileSync(zip, buildZip([
@@ -101,7 +101,7 @@ test("extractZipArchive 始终返回 node，且与 extractZipBuffer 结果一致
   assert.ok(fs.existsSync(path.join(dest, "pkg", "sub", "a.txt")));
 });
 
-test("符号链接条目经 archive 入口被拒绝", (t) => {
+test("symlink entries are rejected through the archive entry point", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "link.zip");
   fs.writeFileSync(zip, buildZip([
@@ -109,11 +109,11 @@ test("符号链接条目经 archive 入口被拒绝", (t) => {
     { name: "pkg/esc/x", data: "pwn" },
   ]));
   const dest = path.join(dir, "out");
-  assert.throws(() => extractZipArchive(zip, dest), /链接条目/);
+  assert.throws(() => extractZipArchive(zip, dest), /link entries/);
   assert.equal(fs.existsSync(path.join(dest, "pkg", "esc")), false);
 });
 
-test("maxEntries 经 archive 入口生效", (t) => {
+test("maxEntries takes effect through the archive entry point", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "many.zip");
   fs.writeFileSync(zip, buildZip(
@@ -121,11 +121,11 @@ test("maxEntries 经 archive 入口生效", (t) => {
   ));
   assert.throws(
     () => extractZipArchive(zip, path.join(dir, "out"), { maxEntries: 3 }),
-    /文件太多/,
+    /too many files/,
   );
 });
 
-test("verifyCrc 经 archive 入口生效", (t) => {
+test("verifyCrc takes effect through the archive entry point", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "badcrc.zip");
   fs.writeFileSync(zip, buildZip([
@@ -133,23 +133,23 @@ test("verifyCrc 经 archive 入口生效", (t) => {
   ]));
   assert.throws(
     () => extractZipArchive(zip, path.join(dir, "out"), { verifyCrc: true }),
-    /CRC 校验失败/,
+    /CRC check failed/,
   );
-  // 关闭时不校验，说明这是可选项而非恒真
+  // Nothing is verified once it is turned off, which shows this is an option and not always on
   assert.doesNotThrow(() => extractZipArchive(zip, path.join(dir, "out2"), { verifyCrc: false }));
 });
 
-test("maxBytes 经 archive 入口生效", (t) => {
+test("maxBytes takes effect through the archive entry point", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "big.zip");
   fs.writeFileSync(zip, buildZip([{ name: "a.bin", data: Buffer.alloc(4096, 0x41) }]));
   assert.throws(
     () => extractZipArchive(zip, path.join(dir, "out"), { maxBytes: 1024 }),
-    /超出大小上限/,
+    /size limit/,
   );
 });
 
-test("extractZipBuffer 与 archive 入口对重复路径同样拒绝", (t) => {
+test("extractZipBuffer and the archive entry point reject duplicate paths alike", (t) => {
   const dir = tmpdir(t);
   const zip = path.join(dir, "dup.zip");
   const bytes = buildZip([
@@ -157,6 +157,6 @@ test("extractZipBuffer 与 archive 入口对重复路径同样拒绝", (t) => {
     { name: "pkg/a.txt", data: "2" },
   ]);
   fs.writeFileSync(zip, bytes);
-  assert.throws(() => extractZipArchive(zip, path.join(dir, "out")), /重复路径/);
-  assert.throws(() => extractZipBuffer(bytes, path.join(dir, "out2")), /重复路径/);
+  assert.throws(() => extractZipArchive(zip, path.join(dir, "out")), /duplicate paths/);
+  assert.throws(() => extractZipBuffer(bytes, path.join(dir, "out2")), /duplicate paths/);
 });

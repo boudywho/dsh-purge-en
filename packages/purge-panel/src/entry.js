@@ -142,7 +142,7 @@ export function apply(ctx) {
       PanelOverlays,
     ),
   );
-  // 左侧栏入口：图标 + 整页。右侧抽屉不再注册，避免两处重复。
+  // Left sidebar entry: icon + full page. The right-side drawer is no longer registered, avoiding duplicates.
   ctx.slots.inject("sidebar.panellist", () =>
     ctx.slots.register(
       {

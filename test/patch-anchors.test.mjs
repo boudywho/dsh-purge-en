@@ -38,7 +38,7 @@ test("0.2.2 complete preset still carries the dsh-purge inject after assemble", 
   const out = applyReplacementsToText(SYSTEM_PROMPT_ASSEMBLE, patch(40));
   assert.equal(out.changed, true);
   assert.ok(out.text.includes("const dshPurgeSections ="));
-  // complete 模式保留原 complete 段，并把注入段一并带上。
+  // complete mode keeps the original complete block and also carries the injected one along.
   assert.ok(out.text.includes("[completeSection, ...dshPurgeSections]"));
   assert.ok(out.text.includes("const requiredContexts = new Set("));
   assert.ok(out.text.includes("requiredContexts.has(entry.name)"));
@@ -219,8 +219,9 @@ test("rc.5 keeps complete persona, selected tools and required contexts; first-s
   assert.deepEqual(events, ["prepare","assemble"]);
 });
 
-// 权限/沙箱/审批补丁（含 #13 escalation widening）已整体移除：
-// 其效果由 DSH 原生 danger-full-access + approval policy 完全达成，故不再有对应锚点测试。
+// The permission / sandbox / approval patches (including #13 escalation widening) were removed
+// wholesale: DSH's native danger-full-access + approval policy fully covers their effect, so there
+// are no matching anchor tests any more.
 
 test("0.2.2-rc.2 minified inspector client: #96 drops only the oversized tree frame", () => {
   const minified = 'if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)';

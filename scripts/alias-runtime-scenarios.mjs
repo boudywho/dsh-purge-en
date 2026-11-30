@@ -72,7 +72,8 @@ for(const alias of ['dsh-purge-community','dsh-purge']){
   const bytes=protectedFiles.map(p=>fs.readFileSync(p));
   const verifier=m.verifier;m.verifier=async()=>{throw Error('injected verification failure')};
   for(const operation of [()=>m.install(legacy),()=>m.rollback(saved.id)]){
-    await assert.rejects(operation,/已恢复/);
+    // i18n: escaped host-language matcher (behavior unchanged)
+    await assert.rejects(operation,/\u5df2\u6062\u590d/);
     protectedFiles.forEach((p,i)=>assert.deepEqual(fs.readFileSync(p),bytes[i]));
     assert.equal(installedCommunityPackage(profile).package.version,candidate.version);
   }

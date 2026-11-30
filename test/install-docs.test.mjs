@@ -92,5 +92,5 @@ test('source installation identifies a missing yaml dependency and preserves oth
   const broken = run();
   assert.equal(broken.status, 1);
   assert.match(broken.stderr, /missing-internal/);
-  assert.doesNotMatch(broken.stderr, /源码安装缺少 yaml/);
+  assert.doesNotMatch(broken.stderr, /A source install is missing yaml/);
 });

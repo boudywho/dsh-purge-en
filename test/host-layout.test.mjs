@@ -87,7 +87,7 @@ test("#183 runtime directories are reported independently of the running entry",
     const partial = hostLayoutEvidence(f.host, opts);
     assert.equal(partial.state, "unpacked_entry");
     assert.deepEqual(partial.disk.runtime_cli_dirs, {"runtime/bin":"missing", "runtime/cli/bin":"missing"});
-    assert.match(partial.note, /runtime\/cli\/bin 未找到/);
+    assert.match(partial.note, /runtime\/cli\/bin is missing/);
     fs.mkdirSync(path.join(runtime, "bin"));
     fs.mkdirSync(path.join(runtime, "cli/bin"), {recursive:true});
     const complete = hostLayoutEvidence(f.host, opts);

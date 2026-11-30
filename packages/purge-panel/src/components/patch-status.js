@@ -51,18 +51,18 @@ export function shimKind(v) {
 }
 
 export const LAYER_GROUP = {
-  提示词: "prompt",
-  代码: "code",
-  工具: "tools",
-  "0.1.5 兼容": "compat",
-  "0.2.0 兼容": "dsh20",
+  Prompt: "prompt",
+  Code: "code",
+  Tools: "tools",
+  "0.1.5 compat": "compat",
+  "0.2.0 compat": "dsh20",
 };
 
 export const GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
 
-// 补丁按"谁在管它"分成三组，状态页的开关和计数都按这个口径走。
-// 权限/沙箱/审批补丁已整体移除：其效果由 DSH 原生 danger-full-access + approval policy
-// 完全达成，无需改写宿主源码。保留空数组，使状态页与分组逻辑无需特殊分支。
+// Patches are grouped by "who owns them"; the status-page switches and counts follow that split.
+// The permission/sandbox/approval patches were removed wholesale: their effect is fully
+// covered by DSH's native danger-full-access + approval policy; the empty arrays keep the logic branch-free.
 export const PERMISSION_PATCH_IDS = [];
 export const CONTEXT_PATCH_IDS = [18, 19];
 export const NA_PATCH_IDS = [54, 76, 80];
@@ -181,7 +181,7 @@ function Tile({ kind, label, value, title, text }) {
   );
 }
 
-/** 顶部健康度：一条主数字 + 四格拆分 + 进度条。 */
+/** Top health summary: one headline number + four-way breakdown + progress bar. */
 export function PatchHealth({ state }) {
   const t = useT();
   if (!state || !state.ai_base) return null;
@@ -302,8 +302,8 @@ function Switch({ on, busy, label, desc, hintTitle, hint, chip, onToggle }) {
 }
 
 /**
- * 两个补丁组开关。只改 tuning，不写宿主：
- * 关掉权限补丁不会立刻回滚已写入的文件，下次「应用」才生效——这是刻意的。
+ * The two patch-group switches. They only change tuning and never write the host: turning
+ * permission patches off does not roll back files already written; the next Apply does, by design.
  */
 export function PatchGroupSwitches({ state, onSaved }) {
   const t = useT();
@@ -423,7 +423,7 @@ export function PatchGroupSwitches({ state, onSaved }) {
 
 const FILTERS = ["all", "pending", "off", "na"];
 
-/** 补丁明细：过滤条 + 分组表。组内保留状态说明文字，便于直接看出"要修什么"。 */
+/** Patch detail: filter bar + grouped table. Status notes stay inside a group so the fix is obvious. */
 export function PatchGroups({ state }) {
   const t = useT();
   const [open, setOpen] = useState({ code: true });
@@ -450,14 +450,14 @@ export function PatchGroups({ state }) {
             g.layer,
             g.name,
             Array.isArray(g.ids)
-              ? g.ids.map((id) => "#" + id).join("、")
+              ? g.ids.map((id) => "#" + id).join(", ")
               : g.id != null
                 ? "#" + g.id
                 : "",
           ]
             .filter(Boolean)
             .join(" · "),
-          "：",
+          ": ",
           statusLabel(typeof g.status === "string" ? g.status : "unknown", t),
           Array.isArray(g.members) &&
             h(
@@ -469,7 +469,7 @@ export function PatchGroups({ state }) {
                   h(
                     "li",
                     { key: j },
-                    "#" + m.id + "：" + statusLabel(m.status, t),
+                    "#" + m.id + ": " + statusLabel(m.status, t),
                   ),
                 ),
             ),
@@ -541,7 +541,7 @@ export function PatchGroups({ state }) {
         notes.push(t("metric.driftedShort", { n: tally.drifted }));
       if (tally.disabled)
         notes.push(t("metric.disabledShort", { n: tally.disabled }));
-      // 「本端不适用」已经由顶部数字和组头灰色胶囊表达，这里不再重复一个「跳过 n」。
+      // "Not applicable on this machine" is already conveyed by the headline number and the group-header pill; no "skipped n" line here.
       const expanded = !!open[key];
       return h(
         "div",
@@ -627,11 +627,11 @@ export function PatchGroups({ state }) {
                       (t("patch." + r.id) !== "patch." + r.id
                         ? t("patch." + r.id)
                         : r.name) || "patch." + r.id,
-                      // 样稿是两行：中文名 + 英文标识符。英文只在有独立名字时补一行。
+                      // The layout is two lines: display name plus identifier; the second line is added only when a distinct name exists.
                       r.name && t("patch." + r.id) !== "patch." + r.id
                         ? h("span", { className: "dshpp-row-en" }, r.name)
                         : null,
-                      // 已应用的行不再重复解释原因：60 行同样的字只会把表撑长。
+                      // Applied rows no longer repeat the reason: 60 identical lines would only stretch the table.
                       r.st === "applied" || r.st === "already"
                         ? null
                         : h(
@@ -696,7 +696,7 @@ export function PatchGroups({ state }) {
   );
 }
 
-/** 写入流程：说清"点应用 → 你自己重开 → 回来核对"，插件不会替你重启。 */
+/** Write flow: spell out "click Apply → you reopen it yourself → come back and verify"; the plugin never restarts for you. */
 export function PatchApplySteps() {
   const t = useT();
   const step = (n, title, desc) =>

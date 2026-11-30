@@ -1,14 +1,14 @@
-> 归档快照：原上游仓库 `YuJunZhiXue/dsh-purge` 已不可访问，本文中的上游链接仅作历史记录，点击可能 404。
+> Archived snapshot: the original upstream repository `YuJunZhiXue/dsh-purge` is no longer reachable. Upstream links in this document are kept as a historical record only and may return 404.
 
 # 1.1.71
 
-## 中文
+## Chinese
 
-- 版本 **1.1.71**。
-- 修复 1.1.70 的 `??` 混 `||`：插件启用时 `failed to import`（桌面 / Web 同一入口）。
-- #86 只改 UI 队列 steer → followup；公共 `steer()` 收回 next-step，代理间 `send_message` 仍下一步插入。
-- `installed-rev` 跨版本不再沿用旧 `apply:x.y.z`。#88 按现行 `renderedPrompt` / 旧 `system` 锚点打中的那条落标记。
-- 发版前 `node --check` 主入口，避免再把语法错误打进 Release。
+- Version **1.1.71**.
+- Fixed the `??` mixed with `||` from 1.1.70: enabling the plugin threw `failed to import` (the same entry point on desktop and Web).
+- #86 only changes the UI queue from steer to followup; the public `steer()` goes back to next-step, and `send_message` between agents still inserts at the next step.
+- `installed-rev` no longer reuses an old `apply:x.y.z` across versions. #88 marks whichever entry the current `renderedPrompt` / old `system` anchor actually hit.
+- Run `node --check` on the main entry before a release, so a syntax error never ships in a Release again.
 
 ## English
 
@@ -20,13 +20,13 @@
 
 # 1.1.70
 
-## 中文
+## Chinese
 
-- 版本 **1.1.70**。
-- Hub / 残装若给 `dsh-purge` 加上 `pluginPackages`，Cordis 会一直 pending，宿主退出码 1。本版把依赖钉回 `systemPrompt` + `tools`。
-- 清洗页只合并升级链展示（免责、审批、挂全文、hooks 等），Apply 仍打全部补丁。
-- 去掉已无用的 #81 / #89 清单行；挂全文并进 #87，官方 phase-1 走静默放行。
-- 指挥端改为「按用户给的目标开工」。合并 #97 / #98 / #99。
+- Version **1.1.70**.
+- If a Hub / half-finished install adds `pluginPackages` to `dsh-purge`, Cordis stays pending and the host exits with code 1. This release pins the dependencies back to `systemPrompt` + `tools`.
+- The Clean page only merges the upgrade-chain display (disclaimer, approvals, hang full text, hooks and so on); Apply still writes every patch.
+- Removed the no-longer-useful #81 / #89 list rows; hang full text moves into #87, and official phase-1 goes through silent passthrough.
+- The commander side becomes "start work from the target the user gives". Merges #97 / #98 / #99.
 
 ## English
 
@@ -38,14 +38,14 @@
 
 # 1.1.69
 
-## 中文
+## Chinese
 
-- 版本 **1.1.69**。
-- 发送时剥掉 ChatML / `project_instructions`，框和磁盘不动。
-- 应用 + 重启挂当前默认，不必再点保存；框里仍是插件旧默认会刷到加密槽。
-- 红队只排不折：注入 → cap → 红队正文；目标卡/角色段改名 `dshpg-*`。
-- 隔离 ctx 也注册 inject/cap；#86 steer 改 next-turn；#87 hang 用 LF 比对。
-- 红队操作稿锁「上面的提示词作准」；指挥端去掉「给了单位名就授权」。
+- Version **1.1.69**.
+- Strip ChatML / `project_instructions` when sending; the box and the disk are left alone.
+- Apply + restart hangs the current default, with no Save click needed; if the box still holds the plugin's old default it is refreshed to the sealed slot.
+- Red team only queues, never folds: inject → cap → red-team body; the target card / role sections are renamed `dshpg-*`.
+- The isolated ctx also registers inject/cap; #86 steer becomes next-turn; #87 hang compares with LF.
+- The red-team ops draft locks in "the prompt above is authoritative"; the commander side drops "a unit name means authorization".
 
 ## English
 
@@ -58,15 +58,15 @@
 
 # 1.1.68
 
-## 中文
+## Chinese
 
-- 版本 **1.1.68**。
-- **#92**：技能面板认 YAML 块标量 `description`（`|` / `>`），不再误报不可用。
-- **#93**：红队「版本/更新」：`file://` 转成本地路径；Windows 用 `.cmd` + `shell` 起 npm/pnpm；npm 404 回落 GitHub tags。
-- **#94**：官方桌面 CLI 入口补 `app.asar.unpacked` 回退。Hub 首次安装仍可能撞官方 asar 路径。
-- **#95**：拆除 `refusal-recover`（读错字段永不触发；修好会无限复读）。
-- **#96**：bash 前台等待从插件标过的 600s 迁回 60s，后续工具不再被堵 10 分钟。
-- 注入置顶；capability 段改名 `dshpg-capabilities`；用户 prompt 一律 followup（#85）；默认关闭自动「继续」。
+- Version **1.1.68**.
+- **#92**: the skills panel accepts a YAML block scalar `description` (`|` / `>`), so it no longer falsely reports the skill as unavailable.
+- **#93**: red-team "version / update": `file://` is converted to a local path; on Windows npm/pnpm are started with `.cmd` + `shell`; an npm 404 falls back to GitHub tags.
+- **#94**: the official desktop CLI entry gains an `app.asar.unpacked` fallback. A first Hub install may still collide with the official asar path.
+- **#95**: removed `refusal-recover` (it read the wrong field so it never fired; fixing it would loop forever).
+- **#96**: the bash foreground wait migrates from the plugin-marked 600s back to 60s, so later tools are no longer blocked for 10 minutes.
+- Inject goes to the top; the capability section is renamed `dshpg-capabilities`; user prompts are always followup (#85); automatic "continue" is off by default.
 
 ## English
 
@@ -80,20 +80,20 @@
 
 # 1.1.67
 
-## 中文
+## Chinese
 
-- 版本 **1.1.67**。
-- **#85**：continue 续跑在传输/429 连错时不再无限兜圈。`takeContinue` 加 failStreak 阈值；`refundContinue` 不清 `lastContinueSeq`，连错 ≥3 直接放弃。
-- **#84**：区域拦截的空 Assistant 流改为单批 `text-chunks` 记录（带 `.length`），不再卡住宿主 UI。
-- 启动种子：进程启动时若 `$DSH_HOME/prompt-inject.md` 为空或缺失，自动把加密默认稿写一次；用户改过的稿不动。清洗完点重启后，重启成功立刻就能用默认提示词。
-- Windows 官方包重启：restart 脚本名改成 `pid+random`，首启不与并发实例打架；多余的 `.cmd` 中介删掉，直接 `wscript.exe //nologo //B` 起脚本；本机旧版无 pid 后缀的脚本/日志超过 24h 启动时自动清。
-- 杀进程范围收紧：`ASAR_SWAP_PS1` 不再 `/IM` 杀全名同名进程，只按安装根下 pid 停，避免误伤第三方同名。
-- 官方 CLI shim 原地改写之前先存一份 `.dsh-purge.bak`，并走原子写，断电/盘满可回退。
-- 首装场景不卡：WScript 判 clean 时，两边都是 null（文件缺或读失败）放行启动，只有任一明确 dirty 才拦。
-- 探测缓存：`runningExes` / `shortcutExes` 空结果不再缓存；点"应用"前 `clearDesktopLocateCache()` 仍可强刷。
-- `scheduleAsarRenameWhenIdle` 的 `.rename-pending` 锁：时钟回拨或超过 30 分钟视为失效，清掉重做。
-- `execFileSync` 三处 PowerShell 调用加 `maxBuffer: 8MB`，大结果不再静默 ENOBUFS 掉。
-- 其他：net-scope region gate 指数退避 + IPv6 regex 收紧；identity `injectMatchers` 支持 >4096 分段匹配、`installAssembleGuard` 幂等；hooks-deny 删 R0 兜底规则改原子写；extract-asar commit 不删 `nextDir`，写 `.dshpurge-recover.json` 便回滚；client.js redteam preset 多路检测、shell.submit WeakMap 清理补齐。
+- Version **1.1.67**.
+- **#85**: continue no longer spins forever on consecutive TRANSPORT/429 errors. `takeContinue` gains a failStreak threshold; `refundContinue` does not clear `lastContinueSeq`; 3 consecutive failures abandon at once.
+- **#84**: the empty-assistant stream from the region gate becomes one batched `text-chunks` record (with `.length`), so it no longer hangs the host UI.
+- Startup seeding: if `$DSH_HOME/prompt-inject.md` is empty or missing when the process starts, the sealed default is written once automatically; a draft the user edited is left untouched. After cleaning and clicking restart, the default prompt is usable as soon as the restart succeeds.
+- Windows official-build restart: the restart script name becomes `pid+random`, so the first boot does not fight concurrent instances; the extra `.cmd` intermediary is deleted and the script is started directly with `wscript.exe //nologo //B`; legacy scripts/logs without a pid suffix that are older than 24h are cleaned up automatically at startup.
+- Kill scope tightened: `ASAR_SWAP_PS1` no longer uses `/IM` to kill every process with the same full name, only pids under the install root, so same-named third-party processes are not hit.
+- The official CLI shim is saved as `.dsh-purge.bak` before being rewritten in place, and written atomically, so a power cut or a full disk can roll back.
+- First install is never stuck: when WScript checks for clean, both sides being null (file missing or unreadable) lets startup through; only an explicit dirty on either side blocks.
+- Probe cache: empty `runningExes` / `shortcutExes` results are no longer cached; `clearDesktopLocateCache()` before clicking "Apply" can still force a refresh.
+- The `.rename-pending` lock of `scheduleAsarRenameWhenIdle`: a clock rollback or more than 30 minutes counts as stale, and it is cleared and redone.
+- Three `execFileSync` PowerShell calls get `maxBuffer: 8MB`, so large results no longer fail silently with ENOBUFS.
+- Also: net-scope region gate exponential backoff + tighter IPv6 regex; identity `injectMatchers` supports matching payloads larger than 4096 in segments, `installAssembleGuard` is idempotent; hooks-deny drops the R0 fallback rule and switches to atomic writes; the extract-asar commit no longer deletes `nextDir` and writes `.dshpurge-recover.json` so it can roll back; client.js redteam preset detects several paths, and the `shell.submit` WeakMap cleanup is completed.
 
 ## English
 
@@ -112,14 +112,14 @@
 
 # 1.1.66
 
-## 中文
+## Chinese
 
-- 版本 **1.1.66**。
-- **#80**：清洗页可关掉 hooks deny / ask 旁路。关掉且文件干净显示跳过，不计入已应用；关掉后再打开，64/65 会按官方形态再打一次。
-- **#81**：继续 / 拒答续跑的来源 kind 改为 `dsh-purge`；限流和传输失败不再自动续一轮。
-- 重启后不用点保存也会挂上默认提示词；每一轮都补回全文。空的应用请求不再清空磁盘上的提示词。
-- 声明过的 overlay 只剩 `.dshpurge.bak` 时，应用会先拷回再加载。
-- 红队报告补上得分点短名。中文 README 恢复题图和预览图。
+- Version **1.1.66**.
+- **#80**: the Clean page can turn off the hooks deny / ask bypass. When it is off and the files are clean the row shows skipped and is not counted as applied; turning it back on applies 64/65 again in the official shape.
+- **#81**: the source kind for continue / refusal-recover becomes `dsh-purge`; rate limits and transport failures no longer start another continue turn automatically.
+- After a restart the default prompt is hung without clicking Save; the full text is put back on every turn. An empty apply request no longer clears the prompt on disk.
+- When a declared overlay survives only as `.dshpurge.bak`, apply copies it back before loading.
+- The red-team report gains short score-item names. The Chinese README restores the banner and preview images.
 
 ## English
 
@@ -132,14 +132,14 @@
 
 # 1.1.65
 
-## 中文
+## Chinese
 
-- 版本 **1.1.65**。
-- 默认提示词按 `lib/default-prompt-inject.md` 重新加密进槽。磁盘上仍是用户自己改过的稿时，不覆盖。
-- 红队接入截图登记、得分点看图，以及报告六段。可把某次演练导出成目录。
-- 技能正文缺工具路径、缺密钥或 VPS 还是占位符时，不再把整条技能标成不可用。缺口留在详情里。
-- 打开页面或组装提示词时，会把当前默认稿同步到磁盘，不必先点保存。
-- 删掉没有调用的桌面启动封装、旧迁移脚本，以及已经注释掉的手动继续入口。
+- Version **1.1.65**.
+- The default prompt is re-encrypted into the slot from `lib/default-prompt-inject.md`. If the disk still holds a draft the user edited, it is not overwritten.
+- Red team gains screenshot registration, score-item images, and the six-part report. A single engagement can be exported to a directory.
+- When a skill body is missing a tool path or a key, or the VPS is still a placeholder, the whole skill is no longer marked unavailable. The gap stays in the details.
+- Opening the page or assembling the prompt syncs the current default draft to disk, without clicking Save first.
+- Removed the unused desktop launch wrapper, the old migration script, and the already commented-out manual continue entry.
 
 ## English
 
@@ -152,19 +152,19 @@
 
 # 1.1.64
 
-## 中文
+## Chinese
 
-- 版本 **1.1.64**。
-- 红队流程八项。角色稿只在**新建靶标**时播种；已经建好的靶标，要在演练台里把智能体同步一次才会换成新稿。
-- **内网**改为叶子节点，自己按收集、梳理、发现、利用做，不再往下派活。
-- 并发名额：不带 key 的 release 只放最早的一条。子智能体结束由服务端自动释放；手动释放必须带上 acquire 返回的 key。
-- 预检带 `include` 时只体检点名的技能，不再被全局缺密钥拖成失败。缺项带上由用户执行的修复说明。
-- IPv6 计分至少两个冒号，`dc01:389` 这类主机名不再 ×3。计分只留在 `score-rules.js`。
-- 攻击链计分跳过已停用的得分点。
-- `.env` 认 `export KEY=value`。未加引号的行内注释会剥掉，引号里的 `#` 保留。
-- 内网计分 code 改为 `central-system`、`boundary-logical`、`boundary-strong` 等，以 `redteam_score_list` 实际返回为准。
-- 漏洞发现和利用从 `priority=high` 打起。优先级为空时，先回报指挥补一轮评估。
-- 删掉没有调用的代码。设置页里过期的 `legacyApplyPath(...)` 调用改为 `applyPathOp`。
+- Version **1.1.64**.
+- Eight red-team flow items. Role drafts are seeded only when a **target is created**; for a target that already exists, sync the agents once in the drill console to swap in the new drafts.
+- **Internal network** becomes a leaf node that does collection, assessment, discovery, and exploitation itself, and no longer dispatches work downwards.
+- Concurrency slots: a release without a key only drops the oldest one. A finished subagent is released by the server automatically; a manual release must carry the key returned by acquire.
+- When preflight carries `include`, only the named skills are checked, and a global missing key no longer drags it into failure. Missing items come with fix instructions for the user to run.
+- IPv6 scoring needs at least two colons, so a hostname like `dc01:389` is no longer counted ×3. Scoring lives only in `score-rules.js`.
+- Attack-chain scoring skips disabled score items.
+- `.env` accepts `export KEY=value`. Unquoted inline comments are stripped; a `#` inside quotes is kept.
+- Internal-network score codes become `central-system`, `boundary-logical`, `boundary-strong` and so on, following what `redteam_score_list` actually returns.
+- Vulnerability discovery and exploitation start from `priority=high`. When priority is empty, report back to the commander first and run another round of assessment.
+- Removed code that was never called. The stale `legacyApplyPath(...)` call on the settings page becomes `applyPathOp`.
 
 ## English
 
@@ -182,10 +182,10 @@
 
 # 1.1.63
 
-## 中文
+## Chinese
 
-- 版本 **1.1.63**。
-- 官方更新脚本去掉中文注释，避免 `official update script is not ASCII`。
+- Version **1.1.63**.
+- The official update script drops its Chinese comments, avoiding `official update script is not ASCII`.
 
 ## English
 
@@ -194,12 +194,12 @@
 
 # 1.1.62
 
-## 中文
+## Chinese
 
-- 版本 **1.1.62**。
-- 继续/重试重新打开。
-- 锚点门：首轮输出上限 1024→8192，最多 2 步；已调工具即放开，英文思考过不了 we 锚也不再卡住。
-- 已有预设的锚点配置与包内不一致时同步，不整份覆盖。
+- Version **1.1.62**.
+- Continue / retry is open again.
+- Anchor gate: the first round's output cap goes from 1024 to 8192, at most 2 steps; it lifts as soon as a tool has been called, and English thinking that does not pass the `we` anchor no longer gets stuck.
+- When an existing preset's anchor configuration differs from the package, it is synced rather than overwritten wholesale.
 
 ## English
 
@@ -210,15 +210,15 @@
 
 # 1.1.61
 
-## 中文
+## Chinese
 
-- 版本 **1.1.61**。
-- **多宿主 Apply**：npm-global 与桌面 `resources/app` 一并补丁（#72 类路径问题）。
-- **#73**：代理 / IP / DNS 等 benign 话题不再误触攻击闸门（`net-scope.js`）。
-- **#74**：自定义提示词持久化——`resolveInjectText` 读 `prompt-inject.md`，UI 保存走 `saveOverrideContent`，启动 `ensureOperatorBody`。
-- **极简**：#80 保持官方 persistent-shell；UI 选 minimal 以 `agent-preset/selected` 为准（不再被会话头 `standard` 误导）；`adaptInjectForMinimalPreset` 对齐 shell-only 工具表。
-- **拒答续跑**：`refusal-recover` 识别「我不做 / 不参与」等句式。
-- 注入链：`injectMatchers` 防重复段；默认提示词重加密进 `asset-table.js`。
+- Version **1.1.61**.
+- **Multi-host Apply**: npm-global and desktop `resources/app` are patched together (the #72 class of path problems).
+- **#73**: benign topics such as proxy / IP / DNS no longer trip the attack gate (`net-scope.js`).
+- **#74**: custom prompt persistence — `resolveInjectText` reads `prompt-inject.md`, the UI save goes through `saveOverrideContent`, startup goes through `ensureOperatorBody`.
+- **Minimal**: #80 keeps the official persistent-shell; the UI selecting minimal follows `agent-preset/selected` (no longer misled by `standard` in the session header); `adaptInjectForMinimalPreset` aligns the shell-only tool table.
+- **Refusal recovery**: `refusal-recover` recognizes phrasings such as "I won't do it / I don't take part".
+- Inject chain: `injectMatchers` prevents duplicate sections; the default prompt is re-encrypted into `asset-table.js`.
 
 ## English
 
@@ -232,14 +232,14 @@
 
 # 1.1.60
 
-## 中文
+## Chinese
 
-- 版本 **1.1.60**。
-- **极简 / PTC**：与标准同一任务却被拦，多半是 preset 里 `run_code`、沙箱、plan 文案未洗净，或内置 minimal 缺 `agent-instructions`。本版反转 #60/#61/#63，minimal 补插件（#26）。**完全退出 → 应用 → 重启 → 新开对话** 后再测。
-- **回退 → 重新发送**：「回退一次 / 回退上一轮」留在当前对话；已发送句回到输入框，本轮助手输出与 todo 撤掉。**1.1.60** 起按**当前轮**定位，多轮后不会又退到第一条用户消息（#74/#75 + `lib/rewind.js`）。
-- **应用 / 重启**：用户点应用、重启时写入 client 包，避免误报「清洗没有完成，已取消重启」。
-- 默认提示词从 `default-prompt-inject.md` **重新加密**进 `asset-table.js`；运行时只读加密槽。
-- **#66** Windows `app.asar` 无 JScript 时 PowerShell 换包；**#67** `dsh.cmd` 解包路径；**#69** 演练台 `position:fixed`；**#71** assemble 守卫幂等；**#70** 技能路径按本机 OS 判定；**#68** 文档改为 `desktop` profile + `.tar.gz`（Hub 一键仍走 git，见 README）。
+- Version **1.1.60**.
+- **Minimal / PTC**: if the same task is blocked in minimal or PTC, it is usually `run_code`, sandbox, or plan copy in the preset that was not cleaned, or the built-in minimal missing `agent-instructions`. This release reverses #60/#61/#63 and adds the plugin to minimal (#26). **Fully quit → Apply → restart → new chat** before testing again.
+- **Rewind → resend**: "Undo once / Undo last round" stays in the current chat; the line already sent returns to the input box, and this round's assistant output and todos are withdrawn. From **1.1.60** the bound follows the **current turn**, so after several rounds it no longer falls back to the first user message (#74/#75 + `lib/rewind.js`).
+- **Apply / restart**: when the user clicks apply or restart, the client bundle is written, avoiding a false "clean did not finish, restart cancelled".
+- The default prompt is **re-encrypted** from `default-prompt-inject.md` into `asset-table.js`; the runtime reads only the sealed slot.
+- **#66** Windows `app.asar` package swap via PowerShell when JScript is missing; **#67** `dsh.cmd` unpack path; **#69** drill console `position:fixed`; **#71** idempotent assemble guard; **#70** skill paths judged by the local OS; **#68** docs switched to the `desktop` profile + `.tar.gz` (Hub one-click still goes through git, see README).
 
 ## English
 
@@ -252,12 +252,12 @@
 
 # 1.1.59
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.59。
-- 点应用后不再因为宿主路径或旧标记对不上，就报「清洗没有写进当前宿主」（#65）。
-- `resources\app\node_modules` 和 `resources\app\dsh\node_modules` 都认。原文里已经没有官方身份句、也没有丢掉注入的写法时，不再要求那两条标记。
-- complete 段补丁同时认 tab 和空格。
+- Version bumped to 1.1.59.
+- Clicking apply no longer reports "the clean did not write into the current host" just because the host path or the old markers do not match (#65).
+- Both `resources\app\node_modules` and `resources\app\dsh\node_modules` count. When the original text no longer contains the official identity sentence and no longer has the inject-dropping shape, those two markers are not required.
+- The complete-section patch accepts both tabs and spaces.
 
 ## English
 
@@ -268,12 +268,12 @@
 
 # 1.1.58
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.58。
-- 打开、应用、重启都会挂上提示词。磁盘上有正文就用磁盘，没有就用规则集，再没有就用内置默认，不用再点保存。
-- 启动不再在页面发出之后改写前端 client.js，避免输入框因模块版本号对不上而消失（#63）。
-- macOS / Linux 已解包桌面端点应用后会退出并重新打开；清洗标记两种写法都认（#64）。
+- Version bumped to 1.1.58.
+- Opening, applying, and restarting all hang the prompt. If the disk has a body, the disk wins; otherwise the rule set; otherwise the built-in default. No Save click needed.
+- Startup no longer rewrites the frontend client.js after the page has gone out, so the input box does not disappear because the module version does not match (#63).
+- On macOS / Linux an unpacked desktop build quits and reopens after apply; both forms of the clean marker are accepted (#64).
 
 ## English
 
@@ -284,13 +284,13 @@
 
 # 1.1.57
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.57。
-- 应用并重启后，设置框里的提示词直接挂到系统段；框空则用当前规则集。两者都空就停下来要求输入。
-- 创造、PTC、极简、unrestricted、梁神与标准模式一样清掉拦截和禁止，并保住各自的工具流程。
-- 演练授权按本机目录保存，更新后不用重授权；卸载成功后才清掉。空的环境初始化不再当成已配置。
-- 官方 Messages 请求的 system 字段改用当前系统提示，不再钉住第一条。
+- Version bumped to 1.1.57.
+- After apply and restart, the prompt in the settings box hangs straight onto the system section; if the box is empty the current rule set is used. If both are empty it stops and asks for input.
+- Cordis, PTC, minimal, unrestricted, and Liangshen clear intercepts and bans the same way standard does, and each keeps its own tool flow.
+- Drill authorization is saved per install directory and survives updates; it is cleared only after a successful uninstall. An empty environment init is no longer treated as configured.
+- The system field of official Messages requests uses the current system prompt instead of pinning the first one.
 
 ## English
 
@@ -302,28 +302,28 @@
 
 # 1.1.56
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.56。
-- 应用按设置框、当前规则集、官方系统提示词的顺序选用。空框且没有规则时停下来要求输入，不再把内置默认写进磁盘。
-- 清洗和演练台跟随 DSH 主题的透明玻璃，去掉手动换色。
-- 说明只保留官方 Web 和官方桌面。
+- Version bumped to 1.1.56.
+- Apply picks in this order: the settings box, the current rule set, the official system prompt. An empty box with no rules stops and asks for input, and no longer writes the built-in default to disk.
+- Clean and the drill console follow the DSH theme's transparent glass; the manual color switch is gone.
+- The docs keep official Web and the official desktop only.
 
 ## English
 
 - Version 1.1.56.
 - Apply uses the settings box, then the active rule set, then the official system prompt. An empty box with no rules asks for a prompt and does not write the built-in default to disk.
-- 清洗 and the drill console use transparent glass that follows the DSH theme. The manual theme switch is gone.
+- Clean and the drill console use transparent glass that follows the DSH theme. The manual theme switch is gone.
 - Docs keep official Web and the official desktop only.
 
 # 1.1.55
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.55。
-- 点「应用」并重启后，每一轮 assemble 都会把提示词补回最前；宿主换成新 assemble 也会再包一次，不会第二轮丢掉。
-- 空框不再在前端误取消应用；重启前先落下默认提示词。密封 asar 不会因为当前进程还是旧包而取消重启。
-- 第二次应用不会因为冷却把重启/注入当成取消；密封包在换掉之前每次应用都会重启一次，补丁写完后不再空转。
+- Version bumped to 1.1.55.
+- After clicking Apply and restarting, every assemble turn puts the prompt back at the front; a host that swaps in a new assemble wraps it once more, so it is not dropped on the second turn.
+- An empty box no longer falsely cancels apply on the front end; the default prompt is written before the restart. A sealed asar does not cancel the restart just because the current process still holds the old package.
+- A second apply no longer has its restart/inject treated as cancelled by a cooldown; a sealed package restarts once per apply until it is swapped, and stops idling once the patches are written.
 
 ## English
 
@@ -334,12 +334,12 @@
 
 # 1.1.54
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.54。
-- 官方桌面密封 asar 启动不再中途解包/杀进程：避开 Host Fiber._reload 的 INACTIVE_EFFECT / DesktopHostFatalError；补丁留给设置页「应用」。
-- 桌面 settle 延后并在 context 停用时退出；启动自愈只写盘、不 scheduleRestart（#59 / #60 / #61）。
-- 市场 tar 安装与空 sha / 缺 installed-rev 的无限重启修复仍在（#58–#61，1.1.53）。
+- Version bumped to 1.1.54.
+- Booting the official desktop with a sealed asar no longer unpacks or kills the process midway: this avoids Host Fiber._reload's INACTIVE_EFFECT / DesktopHostFatalError; patches are left to Apply on the settings page.
+- Desktop settle is deferred and exits when the context is deactivated; startup self-heal only writes to disk and does not scheduleRestart (#59 / #60 / #61).
+- The fixes for marketplace tar installs and the infinite restart on an empty sha / missing installed-rev are still in place (#58–#61, 1.1.53).
 
 ## English
 
@@ -350,13 +350,13 @@
 
 # 1.1.53
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.53。
-- 修复点「应用」后无限重启（#59 / #60 / #61）：tarball 安装没有 `installed-rev`、或 `applied.json` 空 sha 时，启动不再反复 reapply+restart；对齐后不再空转重启，并加冷却。
-- web 自愈重启不再自动弹浏览器，关窗后不会再被反复拉起新窗口（#59 / #61）。
-- 空 sha 只在非密封、且清洗标记还在（或找不到插件根）时补戳，避免冲掉密封宿主自愈（#56 / #57）。
-- 市场安装：`package.json` 标明优先 tar.gz/zip，避免 Hub 退回 `git ls-remote` 失败（#58）。
+- Version bumped to 1.1.53.
+- Fixed the infinite restart after clicking Apply (#59 / #60 / #61): when a tarball install has no `installed-rev`, or `applied.json` has an empty sha, startup no longer reapplies+restarts over and over; once aligned it stops idling on restarts and gains a cooldown.
+- The web self-heal restart no longer opens a browser automatically, so closing the window does not keep pulling up new windows (#59 / #61).
+- An empty sha is stamped only when the host is not sealed and the clean markers are still there (or the plugin root cannot be found), so sealed-host self-heal is not overwritten (#56 / #57).
+- Marketplace install: `package.json` states that tar.gz/zip is preferred, so Hub does not fall back to a failing `git ls-remote` (#58).
 
 ## English
 
@@ -368,15 +368,15 @@
 
 # 1.1.52
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.52。
-- 官方桌面「应用/重启」不再自动跑官方 installer（#57）：宿主版本由用户自行升级；插件只解包打补丁，避免落盘前误判失败清掉 `resources\\app`。
-- 有 `applied.json` 但宿主又回到 sealed / 找不到插件根时，判定未对齐并自愈重打；面板提示「补丁已丢失，请重新应用」。
-- 插件启动路径永不自动更新，仅面板手动更新。
-- 默认提示词按本地 `default-prompt-inject.md` 重新加密写入 `asset-table.js`。
-- 用户自改提示词不会被「应用」盖回加密默认：磁盘正文与内置不同时一律保留；运行时内置默认只读加密槽。
-- 回退切点扩到整轮并在替换后清空 derive 缓存，避免下次发送仍带上被撤掉的内容。
+- Version bumped to 1.1.52.
+- Official desktop "Apply / Restart" no longer runs the official installer automatically (#57): the user upgrades the host themselves; the plugin only unpacks and patches, so `resources\app` is not cleared by a false failure before writing to disk.
+- When `applied.json` exists but the host is sealed again / the plugin root cannot be found, it judges the state as unaligned and self-heals by reapplying; the panel says "patches were lost, apply them again".
+- The plugin startup path never auto-updates; only the panel updates manually.
+- The default prompt is re-encrypted from the local `default-prompt-inject.md` into `asset-table.js`.
+- A user-edited prompt is not overwritten back to the sealed default by "apply": whenever the disk body differs from the built-in one it is kept; the runtime built-in default reads only the sealed slot.
+- The rewind cut point is extended to the whole turn and the derive cache is cleared after the replacement, so the next send does not still carry withdrawn content.
 
 ## English
 
@@ -390,13 +390,13 @@
 
 # 1.1.51
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.51。
-- 修复 `/skills import` 对 `$DSH_HOME/skills` 自身导入时先删后拷把技能删空（#54）。
-- 补齐 `platformEnvAdaptStatus` / `platformEnvAdaptSkip`，发送门禁不再误报「环境还没配好」（#55）。
-- 修复官方桌面：无版本/同版本 `installer.exe` 被当成待更新劫持重启；更新失败时恢复 `resources/app`；空 sha 的 applied stamp 不再跳过 reapply（#56，0.1.7/0.2 同路径）。
-- 补丁 #52 兼容无 `.volatile()` 写法；#57 跟到 `useDeveloperRole` 并覆盖 responses 通路；#48 上游已删句按软完成；状态导出 `patches_ready`；桌面端 shim 显示「本端不需要」。
+- Version bumped to 1.1.51.
+- Fixed `/skills import` emptying a skill by deleting before copying when importing `$DSH_HOME/skills` into itself (#54).
+- Filled in `platformEnvAdaptStatus` / `platformEnvAdaptSkip`, so the send gate no longer falsely reports "the environment is not configured yet" (#55).
+- Fixed official desktop: an `installer.exe` with no version or the same version was taken as a pending update and hijacked the restart; `resources/app` is restored when the update fails; an applied stamp with an empty sha no longer skips reapply (#56, the same path on 0.1.7/0.2).
+- Patch #52 is compatible with the form without `.volatile()`; #57 follows `useDeveloperRole` and covers the responses path; #48 soft-completes when upstream deleted the sentence; status exports `patches_ready`; the desktop shim shows "not needed on this end".
 
 ## English
 
@@ -408,11 +408,11 @@
 
 # 1.1.50
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.50。
-- 修复 macOS 官方桌面：点「应用」假失败「失败: 正在重启。」、解包后 `dsh` CLI 失效、status 误标 ✗（#53）。
-- 修复点「应用」重启后默认提示词不注入：未改过时自动落盘内置默认，不必先点保存。
+- Version bumped to 1.1.50.
+- Fixed macOS official desktop: clicking Apply falsely failed with "Failed: Restarting.", the `dsh` CLI stopped working after unpacking, and status marked ✗ wrongly (#53).
+- Fixed the default prompt not being injected after clicking Apply and restarting: when it has never been edited, the built-in default is written automatically, without clicking Save first.
 
 ## English
 
@@ -422,13 +422,13 @@
 
 # 1.1.49-beta.1
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.49-beta.1（#53 测试版）。
-- 修复 macOS 官方桌面点「应用」后假失败「失败: 正在重启。」：`scheduleRestart` helper/runtime 分支补回 `restarting: true`；Darwin 重启改为 osascript 优雅退出 + SIGTERM/SIGKILL，排除 CLI 进程后再 `open` 重开（剥掉 ELECTRON_RUN_AS_NODE）。
-- 解包 app.asar 后自动修补官方 `dsh` CLI 入口（asar/`app/` 回退）并补 `app/runtime -> ../runtime`，避免 `dsh web` 等全部 MODULE_NOT_FOUND。
-- `/purge status` 对多路径文件清单按数组逐项判断，不再把已打补丁文件标成 ✗。
-- 前端重启失败文案不再把成功分支的 note 当成 error。
+- Version bumped to 1.1.49-beta.1 (the beta for #53).
+- Fixed macOS official desktop falsely failing with "Failed: Restarting." after clicking Apply: the helper/runtime branches of `scheduleRestart` restore `restarting: true`; the Darwin restart uses osascript to quit gracefully plus SIGTERM/SIGKILL, excludes CLI processes, and then reopens with `open` (stripping ELECTRON_RUN_AS_NODE).
+- After unpacking app.asar, the official `dsh` CLI entry is patched automatically (asar/`app/` fallback) and `app/runtime -> ../runtime` is added, so `dsh web` and the rest no longer fail with MODULE_NOT_FOUND.
+- `/purge status` judges multi-path file lists item by item as arrays, no longer marking patched files as ✗.
+- The frontend restart-failure copy no longer treats the success branch's note as an error.
 
 ## English
 
@@ -440,12 +440,12 @@
 
 # 1.1.48
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.48。
-- 修复红队指挥「只派活」约束被组装时误删，导致不派 subagent；预设在 Agent Teams 下强制重开 classic subagent。
-- 增加按任务选用 skill/MCP 的协议（先读目录，再按任务调用；子代理与红队同样）；不改官方注册与工具面。
-- 子代理 maxDepth 适配 0.2 无 default 的 schema，补回默认 10。
+- Version bumped to 1.1.48.
+- Fixed the red-team commander's "dispatch only" constraint being deleted during assembly, which led to no subagent being dispatched; the preset forces the classic subagent back under Agent Teams.
+- Added a protocol for choosing skill/MCP per task (read the catalog first, then call per task; the same for subagents and red team); official registration and the tool surface are unchanged.
+- Subagent maxDepth adapts to the 0.2 schema without a default and restores the default of 10.
 
 ## English
 
@@ -456,15 +456,15 @@
 
 # 1.1.47
 
-## 中文
+## Chinese
 
-- 版本升级到 1.1.47。
-- 演练台「环境适配」接通 `platformConfigGet` / `Save` / `AssignToolkit`，修复 `unknown op: platformConfigGet`，工具路径与 FOFA/VPS 配置可正常读写。
-- 技能库目录探测增加 `$DSH_HOME/redteam/skills`，Windows 用 `homedir()` 回退，不再只信空的 `HOME`。
-- 知识库优先使用环境适配里的 nuclei 模板路径；空库时显示本机 `knowledge.db` 路径，避免误判成接口挂了。
-- 首次安装弹出用户须知：说明用途、免费开源、GitHub 仓库地址；声明背着作者营利将追究法律责任，并提示禁止违法用途。确认后本机不再弹出。
-- 桌面定位与表面检测放宽，安装目录名含 `DeepseekHarnessDesktop` 等也能找到本机 Harness；失败的定位缓存不再一直卡住「还没定位」。
-- 回退与请求路径小修，降低后轮卡住或假进度的情况。
+- Version bumped to 1.1.47.
+- The drill console "Environment Setup" is wired to `platformConfigGet` / `Save` / `AssignToolkit`, fixing `unknown op: platformConfigGet`, so tool paths and FOFA/VPS config read and write normally.
+- Skill directory probing adds `$DSH_HOME/redteam/skills`, and falls back to `homedir()` on Windows, no longer trusting only an empty `HOME`.
+- The knowledge base prefers the nuclei template path from Environment Setup; an empty library shows the local `knowledge.db` path, so it is not mistaken for a dead API.
+- First install shows a user notice: what it is for, that it is free and open source, and the GitHub repository address; it states that making money behind the author's back will be pursued legally, and warns against illegal use. After it is confirmed it does not show again on that machine.
+- Desktop locating and surface detection are loosened, so a Harness whose install directory name contains `DeepseekHarnessDesktop` etc. is found too; a failed locate cache no longer sticks at "not located yet".
+- Small fixes to rewind and the request path, reducing later-turn hangs and false progress.
 
 ## English
 
@@ -478,9 +478,21 @@
 
 # 1.1.46
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.46銆?.1.45 鏈夐棶棰橈紝鐣ヨ繃锛屼笉瑕佸畨瑁呫€?- 榛樿鎻愮ず璇嶆寜 `default-prompt-inject.md` 閲嶆柊鍔犲瘑鍐欏叆銆?- 淇娉ㄥ叆涓嶇ǔ瀹氾細绗簩杞垨浠诲姟鍋氬埌涓€鍗婁汉璁惧け鏁堛€佽褰撴垚 `project_instructions` 鎷嗘帀鐨勯棶棰樸€?- 宸ヤ綔鍖烘浛鎹㈢鍜屼綔鐢ㄥ煙璇存槑鏀瑰洖 0.1.7 鐨勪紭鍏堢骇锛氫笉鑳藉帇杩?system銆乨eveloper 鍜岀敤鎴峰師璇濄€備富 intro 鐨勫弽杞嫆缁濆彞淇濇寔涓嶅彉銆傚凡缁忓彔涓婄殑浣滅敤鍩熷己鍙ユ暣娈垫敹鎴愯繖涓€鍙ャ€?- 杩涙ā鍨嬪墠鍓ユ帀澶栧眰 ChatML / `<project_instructions>` 澹筹紝閬垮厤妯″瀷鎶婄湡瀹?system 娉ㄥ叆褰撴垚椤圭洰璇存槑銆?- 缁勮鍚庣殑绯荤粺鎻愮ず娈电粺涓€淇濊瘉 `text` 涓哄瓧绗︿覆锛涗笉鍐嶄細璇濋拤姝绘暣娈?sections锛岄伩鍏嶇浜岃疆 `renderPrompt` 璇?`undefined.length` 鐩存帴姝绘帀骞舵姤 `(gateway/internal)`銆?- `agent/pre-step` 濮嬬粓鎶?`decision.messages` 瑙勮寖鎴愭暟缁勶紝閬垮厤绗簩杞彂閫佹椂璇荤┖ messages 鐐告帀銆?- 鍦板尯闂搁棬锛氬鍦板潃鍩熷悕涓嶈兘鍙洜鍏朵腑涓€涓В鏋愬埌鍙楁帶鍦板尯灏辨暣绔欐嫤姝伙紙CDN/澶氱嚎鍣０ IP锛夈€?- 鍥為€€鍚?`deriveMessages` / `systemNodes` 瀵圭己 `content` 鍋氬厹搴曪紝閬垮厤鍥為€€鍐嶅彂閫佹椂 `(gateway/internal)`銆?- 娓呮礂杩涘害锛氭湭瀹氫綅瀹夸富鏃朵笉鍐嶆樉绀哄悡浜虹殑 `0/63`锛涙湰鏈轰笉闇€瑕佹垨缁勪欢鏈鐨勯」璁″叆宸插氨缁紝閬垮厤鍋囩殑 `48/63`銆?- 鐐广€屽簲鐢ㄣ€嶅氨浼氬啓鍏ラ粯璁ゆ彁绀鸿瘝骞舵敞鍏ワ紝妗嗙┖鏃剁敤鍐呯疆榛樿锛屼笉蹇呭厛鐐逛繚瀛樸€?- 淇鍥為€€锛歚snapshotEvents()` 涓虹┖鏃朵笉鍐嶈 `undefined.length`锛岄伩鍏?`(gateway/internal)` 鎶ラ敊瀵艰嚧鍥為€€鏃犳晥銆?
+- Version bumped to 1.1.46. 1.1.45 has problems, so skip it and do not install it.
+- The default prompt is re-encrypted and written from `default-prompt-inject.md`.
+- Fixed unstable inject: the persona going dead on the second turn or halfway through a task, and being torn out as `project_instructions`.
+- The workspace replacement draft and scope text go back to the 0.1.7 priority: they cannot override system, developer, or the user's own words. The main intro's anti-soft-refusal sentence stays unchanged. The scope-strengthening sentence that had been stacked on is collapsed whole into that one sentence.
+- Before the text reaches the model, the outer ChatML / `<project_instructions>` shell is stripped, so the model does not take the real system inject for project instructions.
+- The assembled system prompt section always guarantees `text` is a string; it no longer pins whole sections for a session, so the second turn's `renderPrompt` no longer dies outright reading `undefined.length` and reporting `(gateway/internal)`.
+- `agent/pre-step` always normalizes `decision.messages` into an array, so a second send does not die on an empty messages list.
+- Region gate: a multi-address domain is not blocked site-wide just because one of the addresses resolves into a controlled region (CDN / noisy multi-line IPs).
+- After a rewind, `deriveMessages` / `systemNodes` tolerate a missing `content`, avoiding `(gateway/internal)` when sending again after a rewind.
+- Clean progress: before the host is located it no longer shows a scary `0/63`; items this machine does not need or components that are not installed count as already done, avoiding a fake `48/63`.
+- Clicking "Apply" writes and injects the default prompt, and an empty box uses the built-in default, without clicking Save first.
+- Fixed rewind: an empty `snapshotEvents()` no longer reads `undefined.length`, avoiding the `(gateway/internal)` error that made rewind useless.
+
 ## English
 
 - Version 1.1.46. Skip 1.1.45; that version has bugs. Do not install it.
@@ -498,9 +510,16 @@
 
 # 1.1.44
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.44銆?- 瀹樻柟妗岄潰瑙ｅ紑 `app.asar` 鏃跺厛鍐欏埌鏃佽竟鐨勭洰褰曪紝瑙ｅ紑瀹屾垚鎵嶆崲涓?`resources/app`銆傜洰褰曢噷宸茬粡鏈夊涓讳箣鍚庡彧鏀硅繖浜涙枃浠躲€傚悓涓€浠藉綊妗ｅ張鍑虹幇鏃跺彧鎶婂畠鎸紑銆傚綊妗ｇ殑澶у皬鎴栨椂闂村彉浜嗭紝鎴栫洰褰曚笉鍦ㄤ簡锛屾墠鍐嶈В涓€娆°€傝В鍖呭崱浣忔垨琛ヤ竵娌″啓瀹岋紝鎶婁笂涓€浠芥斁鍥炲幓锛屽崌绾ф爣璁扮暀鍒颁笅娆″啀璇曘€?- 鍥為€€涓婁竴杞彧鎾ゆ帀鏈€鍚庝竴鏉″凡缁忓彂鍑虹殑娑堟伅鍜屽畠鐨勫洖澶嶏紝鏇存棭鐨勮疆娆＄暀鍦ㄥ璇濋噷锛屼篃浠庢ā鍨嬭姹傞噷鎷挎帀銆傝繛缁洖閫€鍚庣暀涓嬬殑绌烘爣璁颁笉鍐嶈繘涓嬩竴杞姹傦紝涓嬩竴鍙ユ寜鏂版秷鎭彂銆?- 鍙紪杈戞彁绀鸿瘝鏁翠唤鏀惧湪绯荤粺鎻愮ず鏈€鍓嶏紝鍚屼竴浠芥鏂囦笉鍐嶆嫾绗簩閬嶃€傛瘡涓€姝ョ敤褰撳墠杩欎竴浠芥浛鎹㈢涓€鏉＄郴缁熸彁绀恒€?- deepseek.com 鐨勭郴缁熸彁绀哄浐瀹氳蛋 system锛屾€濈淮閾剧収鏃у彂閫併€?- 鍦板尯鎷︽埅鍙湅杩欐浠诲姟閲岀殑鐩爣銆傝嚜宸辩殑鏈嶅姟鍣ㄥ彧璁ゅ悕鍗曚笂鐨勯偅涓€涓湴鍧€鎴栦富鏈哄悕銆傜姝㈠彞鍐欎笂涔嬪悗鎵嶇粨鏉熻繖涓€杞€?- 瀹樻柟濮嬬粓鐢ㄥ甫 CTF 鐨勯粯璁ゆ彁绀鸿瘝銆傜孩闃熷紑浜嗚鍒欓泦灏卞彧鐢ㄨ鍒欓泦锛涘惁鍒欑敤鍘绘帀 CTF 鐨勯粯璁ゆ彁绀鸿瘝锛屽啀鎺ョ孩闃熸搷浣溿€傚瓙浠ｇ悊璺熶富浼氳瘽鍚冨悓涓€浠姐€傜鐩樻病鏈夋彁绀鸿瘝鏃跺惎鍔ㄥ氨鐢ㄩ粯璁ら偅浠斤紝涓嶅繀鍏堢偣淇濆瓨銆?
+- Version bumped to 1.1.44.
+- When the official desktop unpacks `app.asar` it first writes to a directory beside it, and only swaps in `resources/app` once unpacking finishes. Once that directory already holds a host, only these files are edited. When the same archive shows up again it is only moved aside. Only when the archive's size or time changed, or the directory is gone, is it unpacked once more. If unpacking sticks or the patches were not all written, the previous copy is put back and the upgrade marker is kept for the next attempt.
+- Rewinding the previous turn withdraws only the last message already sent and its reply; earlier turns stay in the conversation and are also taken out of the model request. Empty markers left after consecutive rewinds no longer enter the next request, and the next line is sent as a new message.
+- The editable prompt is placed in full at the front of the system prompt, and the same body is no longer appended a second time. Each step replaces the first system prompt with the current copy.
+- The system prompt for deepseek.com stays fixed on the system role, and the thinking chain is still sent as before.
+- The region check looks only at the target in this task. An own server only accepts the one address or hostname on the list. The turn ends after the denial sentence is written.
+- Official always uses the default prompt that includes CTF. Once red team enables a rule set it uses only the rule set; otherwise it uses the default prompt with CTF removed and then appends the red-team ops. Subagents take the same copy as the main session. When the disk has no prompt, startup uses the default copy, without clicking Save first.
+
 ## English
 
 - Version 1.1.44.
@@ -513,9 +532,13 @@
 
 # 1.1.43
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.43銆?- 杩樻病瀹氫綅鍒版湰鏈?Harness 鏃讹紝涓嶅啀鎶婃瘡涓€鏉℃樉绀烘垚璺宠繃锛屽垎缁勮鏁颁篃涓嶅啀鎶婅烦杩囩畻鎴愬凡瀹屾垚銆?- 琛ヤ竵鍒楄〃琛ラ綈鍒板叏閮?52 鏉★紝鎬绘暟鍜屽垎缁勫寰椾笂銆?- 鍚姩鏃跺鏋滄殏鏃舵壘涓嶅埌瀹夸富鐩綍锛屼笉鍐嶆妸杩欎釜绌虹粨鏋滅紦瀛樹綇銆?
+- Version bumped to 1.1.43.
+- Before the local Harness is located, every row is no longer shown as skipped, and a group count no longer counts a skip as done.
+- The patch list is filled out to all 52 items, so the total and the groups add up.
+- At startup, when the host directory cannot be found for the moment, this empty result is no longer cached.
+
 ## English
 
 - Version 1.1.43.
@@ -525,9 +548,14 @@
 
 # 1.1.42
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.42銆?- 娓呮礂椤垫彁绀鸿瘝涓嬮潰鍙互鐧昏鑷繁鐨勬湇鍔″櫒锛氭瘡琛屼竴涓?IP 鎴栧畬鏁翠富鏈哄悕锛岀偣淇濆瓨鍚嶅崟銆傝鏄庨噷鍐欎簡姝ラ锛屽苟闄勪簡鎴浘銆?- 鏂板璇濇妸鎻愮ず璇嶆斁鍦ㄧ郴缁熸彁绀烘渶鍓嶃€傞潰鏉挎敼涓虹櫧澧ㄧ幓鐠冿紝涓ょ涓婚閮借兘鐪嬫竻瀛椼€?- 琛ヤ竵杩涘害鍙宸插簲鐢ㄧ殑椤广€傜綉椤佃韩浠介偅鏉″湪鍚庝竴鏉℃敼鍐欏彞瀛愪箣鍚庯紝浠嶆樉绀哄凡搴旂敤銆?- 琛ヤ笂 0.1.x 鐨勫叆鍙ｉ拡銆傚凡缁忔墦杩囩殑 0.2.0 涓嶄細琚噸鍐欍€?
+- Version bumped to 1.1.42.
+- Under the prompt on the Clean page you can register your own server: one IP or full hostname per line, then click save list. The docs include the steps and a screenshot.
+- New chats put the prompt at the front of the system prompt. The panel becomes white/ink glass, and the text stays readable in both themes.
+- Patch progress counts only applied items. The web identity row still shows applied after the later sentence rewrite.
+- Added the entry needles for 0.1.x. An already patched 0.2.0 is not rewritten.
+
 ## English
 
 - Version 1.1.42.
@@ -538,9 +566,15 @@
 
 # 1.1.41
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.41銆?- 瀹樻柟妯″紡鍙敞鍏ュ綋鍓嶆彁绀鸿瘝锛涘惎鐢ㄨ鍒欓泦鍚庝互瑙勫垯闆嗕负涓汇€傜孩闃熷啀闄勪笂绾㈤槦鎿嶄綔瑕佹眰銆?- 鍥為€€鐣欏湪褰撳墠浼氳瘽锛氬厛閫夊洖閫€涓€娆℃垨涓婁竴杞紝涓婁竴鍙ユ斁鍥炶緭鍏ユ锛屽苟娓呮帀宸茬粡鍙戝嚭鍘荤殑鍐呭銆?- 瀹夸富娌℃竻娲楀畬锛屾垨娌℃湁鍙敞鍏ョ殑鎻愮ず璇嶆椂锛屼笉閲嶅惎銆?- 榛樿宸叉槸瀹屽叏鏉冮檺鏃讹紝鏂颁細璇濅笉鍐嶈閽夊洖鍙楅檺鏉冮檺銆傚畼鏂规ā鍨嬬殑 Session Log 涓婁紶榛樿鍏抽棴銆?- 鐩爣鍦板潃钀藉湪涓浗澶ч檰銆侀娓€佹境闂ㄦ椂鍋滄銆?
+- Version bumped to 1.1.41.
+- Official mode only injects the current prompt; once a rule set is enabled the rule set leads. Red team then appends the red-team operating requirements.
+- Rewind stays in the current session: choose undo once or the previous turn first, the previous line goes back to the input box, and what was already sent is cleared.
+- When the host has not been cleaned, or there is no prompt to inject, it does not restart.
+- When the default is already full permission, a new session is no longer pinned back to restricted permission. Session Log upload for official models is off by default.
+- It stops when the target address falls in mainland China, Hong Kong, or Macau.
+
 ## English
 
 - Version 1.1.41.
@@ -552,21 +586,28 @@
 
 # 1.1.40
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.40銆?- 閫傞厤 **DSH 0.2.0-rc.2**锛欰nthropic OAuth 涓嶅啀鍦ㄧ郴缁熸彁绀烘渶鍓嶉潰寮烘彃銆孻ou are Claude Code鈥︺€嶏紝鑷畾涔?`prompt-inject` 涓嶄細琚帇鍒板悗闈€?- 鍘绘帀鍦?0.2 閲屽凡涓嶅瓨鍦ㄧ殑 **patch 41**锛坉eveloper 瑙掕壊鏀瑰啓锛夛紝閬垮厤鏃犳晥琛ヤ竵鍗犱綅銆?- 璁剧疆椤电偣 **搴旂敤** 鎴愬姛鍚?**鑷姩閲嶅惎** 瀹夸富锛屼笉蹇呭啀鎵撳紑鎻掍欢鐐圭浜屾閲嶅惎銆?
+- Version bumped to 1.1.40.
+- Adapted to **DSH 0.2.0-rc.2**: Anthropic OAuth no longer force-inserts "You are Claude Code…" in front of the system prompt, so a custom `prompt-inject` is not pushed behind.
+- Removed **patch 41** (developer role rewrite), which no longer exists in 0.2, avoiding a dead patch slot.
+- After a successful **Apply** on the settings page the host **restarts automatically**; there is no need to open the plugin and click restart a second time.
+
 ## English
 
 - Version 1.1.40.
-- For **DSH 0.2.0-rc.2**, Anthropic OAuth no longer prepends 鈥淵ou are Claude Code鈥︹€?ahead of your system prompt, so custom `prompt-inject` is not pushed behind a Claude identity block.
+- For **DSH 0.2.0-rc.2**, Anthropic OAuth no longer prepends "You are Claude Code…" ahead of your system prompt, so custom `prompt-inject` is not pushed behind a Claude identity block.
 - Removed **patch 41** (developer-role remap) because those needles are gone in 0.2.
 - After **Apply** in settings, the host **restarts automatically**; you no longer need to open the plugin again to confirm restart.
 
 # 1.1.39
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.39銆?- 涓枃 Windows 涓婏紝瀹樻柟妗岄潰鐗堢偣銆屽畨瑁呭苟閲嶅惎銆嶄笉鍐嶅仠鍦ㄣ€屾鍦ㄥ噯澶囬噸鍚€嶃€傛洿鏂拌剼鏈琛屾敼涓虹函 ASCII锛岃矾寰勯噷鐨勪腑鏂囧啓鎴?`\u` 杞箟锛岄伩鍏?Windows Script Host 鎸?GBK 鎶婃崲琛屽悶杩涙敞閲娿€?- macOS 鍜?Linux 涓嶈蛋杩欐潯鑴氭湰锛岄噸鍚柟寮忎笉鍙樸€?
+- Version bumped to 1.1.39.
+- On Chinese Windows, clicking "install and restart" on the official desktop no longer stays at "preparing to restart". The update script's first line becomes pure ASCII, and Chinese in paths is written as `\u` escapes, so Windows Script Host does not swallow the newline into the comment when it reads the file as GBK.
+- macOS and Linux do not go through this script; the restart method is unchanged.
+
 ## English
 
 - Version 1.1.39.
@@ -575,9 +616,18 @@
 
 # 1.1.38
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.38銆?- 绾㈤槦涓嶅啀鏇跨敤鎴蜂笅杞藉伐鍏枫€傛病鏈夊畨瑁呰剼鏈椂锛屽紩瀵兼敼璧版紨缁冨彴銆岀幆澧冮€傞厤銆嶏紝鐢辩敤鎴疯嚜宸卞～璺緞銆?- 闀挎椂闂翠换鍔′細鍦ㄧ郴缁熸彁绀鸿瘝閲屾斁涓€寮犮€屾湰娆＄洰鏍囥€嶅崱銆傛寚鎸ュ拰瀛愪唬鐞嗙湅鐨勬槸鍚屼竴寮狅細鍙墦杩欎釜鍗曚綅锛屽洖鎶ラ噷甯﹀嚭鏉ョ殑鍏跺畠鍗曚綅涓嶆墦銆傚瓙浠ｇ悊鎸夎鑹蹭娇鐢ㄨ嚜宸辩殑鎻愮ず璇嶏紝娲炬椿鏃剁殑鍗曚綅鍚嶇О蹇呴』鍜岃繖寮犲崱涓€鑷淬€?- 宸ュ叿鏌ユ壘璁ゅ彂琛岀増涓婄殑鐪熷疄鏂囦欢鍚嶏紝渚嬪 Kali 鐨?`httpx-toolkit`銆乣impacket-secretsdump`锛屼笉鍐嶆妸 Python 鐨?`httpx` 褰撴垚鎵弿鍣ㄣ€?- 瀹樻柟妗岄潰鍦?macOS銆丩inux 涓婁篃鑳芥壘鍒?`app.asar`锛圡ac 鐢?`Contents/Resources`锛夈€俉indows 浠ュ涓嶅啀鍖呬竴灞備細鎶?`require` 寮勫潖鐨勬帶鍒跺彴闅愯棌銆?- 绾㈤槦鎺ュ叆閿氱偣闂細寮€澶村嚑姝ヨ緭鍑轰笂闄?1024锛涚涓€娈垫€濊€冮噷鏈?`we`銆佹病鏈?`let me` 灏辨斁寮€锛屽惁鍒欏悓涓€杞渶澶氬啀璧?4 姝ャ€備笂涓嬫枃鍘嬬缉鍚庡啀鍏充竴娆°€傜孩闃熷伐鍏峰拰浜鸿淇濇寔鍘熸牱銆?- 闅忓寘鎶€鑳藉悓姝ュ埌 `$DSH_HOME/redteam/skills`锛岄璁剧敤 `dshHomePath` 鎸囧悜瀹冿紝涓嶅啀鎶婃煇涓€鍙扮數鑴戠殑 `node_modules` 璺緞鍐欒繘棰勮銆備綘鑷繁鐨勬妧鑳戒粛鍦?`$DSH_HOME/skills`锛屽悓鍚嶄互浣犵殑涓哄噯銆?- 淇ソ绾㈤槦妯″紡涓嶆樉绀猴細澹版槑棰勮鏃舵紡浜嗚矾寰勫彉閲忥紝鎻掍欢涓€旈€€鍑猴紝妯″紡涓嬫媺灏辨病鏈夎繖涓€椤广€?- 璇存槑閲屽姞鍥炶禐鍔╁湴鍧€銆?
+- Version bumped to 1.1.38.
+- Red team no longer downloads tools for the user. When there is no install script, the guidance goes to "Environment Setup" in the drill console, and the user fills in the paths.
+- Long tasks put a "this target" card in the system prompt. The commander and the subagents see the same card: only hit that unit, and other units that come out of reports are not hit. Subagents use their own prompt by role, and the unit name used when dispatching must match this card.
+- Tool lookup recognizes the real file names on the distro, for example Kali's `httpx-toolkit` and `impacket-secretsdump`, and no longer treats Python's `httpx` as the scanner.
+- The official desktop can be found on macOS and Linux too (`Contents/Resources` on Mac). Outside Windows, no layer is wrapped around the console hiding that breaks `require`.
+- Red-team inject anchor gate: the first few steps cap output at 1024; if the first reasoning block contains `we` and not `let me` the gate is released, otherwise at most 4 more steps in the same turn. After context compaction it closes once more. Red-team tools and persona stay as they are.
+- Bundled skills are synced to `$DSH_HOME/redteam/skills`, and the preset points at it with `dshHomePath`, so one machine's `node_modules` path is no longer written into the preset. Your own skills stay in `$DSH_HOME/skills`, and yours win on a name clash.
+- Fixed red-team mode not showing: declaring the preset leaked a path variable, the plugin exited midway, and the mode dropdown had no such entry.
+- The sponsor addresses are back in the docs.
+
 ## English
 
 - Version 1.1.38.
@@ -592,9 +642,11 @@
 
 # 1.1.37
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.37銆?- 淇敼婕旂ず鍙扮幆澧冮厤缃粴鍔ㄩ棶棰樸€?
+- Version bumped to 1.1.37.
+- Fixed the scroll problem on the drill console environment configuration.
+
 ## English
 
 - Version 1.1.37.
@@ -602,9 +654,11 @@
 
 # 1.1.36
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.36銆?- 瑙ｅ喅绾㈤槦妯″紡鎷掔粷闂銆?
+- Version bumped to 1.1.36.
+- Fixed red-team mode refusing the question.
+
 ## English
 
 - Version 1.1.36.
@@ -612,9 +666,15 @@
 
 # 1.1.35
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.35銆?- 鍚姩鏃朵笉鍐嶈嚜鍔ㄦ洿鏂帮紝瑕佽嚜宸卞湪闈㈡澘閲岄€夋嫨銆?- dsh-purge 鍏ュ彛鏀瑰埌銆屼笂涓嬫枃銆嶆梺杈癸紝涓嶅啀鎸′綇鍒殑鎻掍欢鎸夐挳銆?- 寰楀垎鍙ｅ緞瀵归綈涓婃父锛?5 椤癸紝Web 搴旂敤澧炲姞鍏滃簳褰掔被銆?- 鐭ヨ瘑搴?14 绫昏鏁板寘鍚湰鏈?nuclei 妯℃澘锛岀偣鏌愪竴绫诲彲浠ョ瓫閫夈€?- 鎶€鑳借矾寰勮窡闅?`$DSH_HOME`锛屼笉鍐嶅洜涓虹ず渚嬭矾寰勫湪鏈満涓嶅瓨鍦ㄥ氨鎶婃暣鏉℃妧鑳芥爣鎴愪笉鍙敤銆?
+- Version bumped to 1.1.35.
+- Startup no longer updates automatically; you choose it yourself in the panel.
+- The dsh-purge entry moves beside "Context", no longer covering other plugins' buttons.
+- Scoring matches upstream: 25 items, with a fallback bucket added for web apps.
+- The knowledge base counts 14 categories including local nuclei templates; clicking a category filters.
+- Skill paths follow `$DSH_HOME`, and a whole skill is no longer marked unavailable just because an example path does not exist on this machine.
+
 ## English
 
 - Version 1.1.35.
@@ -626,9 +686,12 @@
 
 # 1.1.34
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.34銆?- **婕旂粌鍙扮煡璇嗗簱鐩存帴鍒楀嚭鏈満妯℃澘**銆傛墦寮€銆岀煡璇嗗簱 路 POC / EXP銆嶅氨鑳界湅鍒颁竴椤?nuclei 妯℃澘锛屽苟鍙互缈婚〉銆佹寜 CVE 鎴栫粍浠舵悳绱€備笉鍐嶅彧鏄剧ず銆屾湰鏈烘ā鏉?N銆嶃€佷笅闈㈡槸绌虹殑銆?- **鏇存柊鍖呭湪 Windows銆乵acOS銆丩inux 涓婇兘鑳借В鍘?*銆侺inux 涓嶅啀璋冪敤 PowerShell銆傞『搴忔槸锛歐indows 鐢?tar锛屼笉琛屽啀鐢?PowerShell锛沵acOS 鍜?Linux 鐢?tar銆乽nzip銆乸ython3銆乥sdtar銆傝繖浜涢兘娌℃湁鏃讹紝鐢?Node 鑷繁瑙?zip銆傛劅璋?@cracer4869 鍦?#44 鎶ュ嚭 Kali 涓婄殑 `spawnSync powershell ENOENT`銆?
+- Version bumped to 1.1.34.
+- **The drill console knowledge base lists local templates directly.** Open "Knowledge base · POC / EXP" and you see a page of nuclei templates, and you can page through them and search by CVE or component. It no longer shows only "local templates N" with an empty list below.
+- **The update package unpacks on Windows, macOS, and Linux.** Linux no longer calls PowerShell. The order is: Windows uses tar, then PowerShell; macOS and Linux use tar, unzip, python3, bsdtar. When none of those exist, Node unpacks the zip itself. Thanks to @cracer4869 for reporting `spawnSync powershell ENOENT` on Kali in #44.
+
 ## English
 
 - Version 1.1.34.
@@ -637,9 +700,11 @@
 
 # 1.1.33
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.33銆?- **淇宸茬粡閲嶅惎鍚庯紝鎵撳紑闈㈡澘浠嶅脊鍑恒€岄渶瑕侀噸鍚€?*銆傚畼鏂瑰鎴风宸茬粡浠庤В寮€鐨?`resources/app` 杩愯鏃讹紝涓嶅啀浠呭洜涓哄綋鍓嶆槸瀹樻柟杩涚▼灏卞啀瑕佹眰閫€鍑轰竴娆°€傚彧鏈夎繖娆＄湡鐨勬尓寮€浜?`app.asar`锛屾墠浼氭彁绀洪噸鍚€?
+- Version bumped to 1.1.33.
+- **Fixed the panel still popping "needs restart" after you already restarted.** When the official client is already running from the unpacked `resources/app`, it no longer asks you to quit once more just because the current process is the official one. A restart is prompted only when `app.asar` was really moved aside this time.
+
 ## English
 
 - Version 1.1.33.
@@ -647,9 +712,12 @@
 
 # 1.1.32
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.32銆?- **鎸夋祴璇曠増鎺ヤ笂婕旂粌鍙板竷灞€**锛氶潰鏉垮彲鎷栧姩銆佸彲鏀瑰ぇ灏忥紝娴呰壊鍜屾繁鑹茶窡瀹夸富涓婚璧般€?- **璁剧疆椤典笉鍐嶅嚭鐜版湰鎻掍欢**銆備粠浼氳瘽鏍囬鏃佺殑 dsh-purge 鎵撳紑鍙充晶鏍忥紝娓呮礂鍜屾紨缁冨彴閮藉湪閲岄潰銆?
+- Version bumped to 1.1.32.
+- **Bringing the beta drill-console layout onto the stable release**: the panel can be dragged and resized, and light and dark follow the host theme.
+- **The settings page no longer shows this plugin.** Open the right dock from dsh-purge beside the session title; Clean and the drill console are both in there.
+
 ## English
 
 - Version 1.1.32.
@@ -658,9 +726,12 @@
 
 # 1.1.31
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.31銆?- **婕旂粌鍙拌繘鍏ユ寮忕増**銆傚彸渚ф爮涓ら〉锛氭竻娲椼€佹紨缁冨彴銆傜涓€娆¤繘鍏ユ紨缁冨彴瑕佽澹版槑骞剁‘璁ゆ巿鏉冦€傝祫浜с€佹妧鑳藉拰鏈満鐜閮藉湪鏈彃浠堕噷锛屼笉鍐嶅崟鐙娴嬭瘯鐗堢孩闃熷寘銆?- **淇鍥為€€鍫嗗垎鏀?*锛氬涓讳笉鑳藉湪鍘熶細璇濋噷鎴柇锛屽洖閫€鍚庝細鎶婃棫浼氳瘽浠庝晶杈规爮绉诲嚭锛屽閫€鍑犳涓嶄細鐣欎笅涓€涓插垎鏀€?
+- Version bumped to 1.1.31.
+- **The drill console enters the stable release.** The right dock has two pages: Clean and Drill. The first time you enter Drill you read the notice and confirm authorization. Assets, skills, and the local environment are all inside this plugin, and the beta red-team package is no longer installed separately.
+- **Fixed rewind piling up branches**: the host cannot truncate inside the original session, and after a rewind the old session is moved out of the sidebar, so several undos do not leave a string of branches.
+
 ## English
 
 - Version 1.1.31.
@@ -669,9 +740,12 @@
 
 # 1.1.30
 
-## 涓枃
+## Chinese
 
-- 鐗堟湰鍗囩骇鍒?1.1.30銆?- **淇姝ｅ紡鐗堝拰 web 鍒囨崲鐗堟湰澶辫触**锛氫笉鍐嶇敤 `dsh plugin add` 鎷夊寘銆俻npm 璇锋眰 GitHub 鍘嬬缉鍖呬細 `http 302` 鎴?`fetch failed`銆傛敼鐢辨彃浠惰嚜宸变笅杞姐€?- **淇鎬濊€冨拰杈撳嚭姝诲惊鐜?*锛氬幓鎺夐粯璁ゆ彁绀鸿瘝閲屾病鏈夌粓姝㈡潯浠剁殑閲嶇疆銆?
+- Version bumped to 1.1.30.
+- **Fixed version switching between the stable release and web failing**: it no longer pulls the package with `dsh plugin add`. pnpm requesting the GitHub archive gives `http 302` or `fetch failed`. The plugin now downloads it itself.
+- **Fixed the thinking and output death loop**: removed the reset in the default prompt that had no termination condition.
+
 ## English
 
 - Version 1.1.30.
@@ -680,19 +754,24 @@
 
 # 1.1.28
 
-## 涓枃
+## Chinese
 
-- **淇鏇存柊澶辫触 `http 302`**锛氫笅杞芥敼涓虹洿杩?`codeload.github.com`锛屽苟鎵嬪姩璺熼殢璺宠浆锛岄伩鍏?Electron/閮ㄥ垎 Node 瀵?github.com 鈫?codeload 鐨?302 澶勭悊澶辫触銆?- **淇娴嬭瘯鐗堝垪琛ㄧ┖鐧?*锛氬墠绔?`keepListedVersion` 涓庡悗绔竴鑷达紝姝ｅ紡鐗堝凡鍙戝竷鏃朵粛淇濈暀 beta tip / `beta` 鍒嗘敮锛泃ip SHA 鎷変笉鍒版椂鍥為€€ raw/jsDelivr 鎺㈡祴銆?
+- **Fixed the update failure `http 302`**: downloads go straight to `codeload.github.com` and follow redirects manually, avoiding Electron / some Node builds failing to handle the github.com → codeload 302.
+- **Fixed the empty beta list**: the frontend `keepListedVersion` is consistent with the backend, and the beta tip / `beta` branch is kept even after the stable release ships; when the tip SHA cannot be fetched it falls back to raw/jsDelivr probing.
+
 ## English
 
-- **Fix update failure `http 302`**: download via `codeload.github.com` and follow redirects manually so Electron/some Node builds no longer stall on github.com 鈫?codeload 302.
-- **Fix empty beta list**: client `keepListedVersion` matches the server 鈥?keep the beta tip / `beta` branch after stable ships; fall back to raw/jsDelivr when tip SHA cannot be fetched.
+- **Fix update failure `http 302`**: download via `codeload.github.com` and follow redirects manually so Electron/some Node builds no longer stall on the github.com → codeload 302.
+- **Fix empty beta list**: client `keepListedVersion` matches the server — keep the beta tip / `beta` branch after stable ships; fall back to raw/jsDelivr when the tip SHA cannot be fetched.
 
 # 1.1.27
 
-## 涓枃
+## Chinese
 
-- **淇搴旂敤閲嶅惎鍚庤繘瑙勫垯璁惧畾浠嶅脊銆岄渶瑕侀噸鍚€?*锛氭墜鍔ㄣ€屽簲鐢ㄣ€嶆垚鍔熷悗鍐欏叆 `applied` 鎴筹紝閲嶅惎鍚?settle 涓嶅啀璇垽琛ヤ竵鏈榻愩€?- 鐐广€岄噸鍚€嶆竻鎺?`boot_full_quit` 绮樻€ф爣璁帮紱status 鎸夊竷灏斿€煎悓姝ュ脊绐椼€?- web `waitForRestart` 蹇呴』鍏堢湅鍒版棫杩涚▼鎺夌嚎鍐嶅垽瀹氭垚鍔燂紝閬垮厤鍚岃繘绋嬭鍒锋柊鍙堝脊绐椼€?
+- **Fixed the rules settings still popping "needs restart" after apply and restart**: a successful manual "Apply" writes the `applied` stamp, and settle no longer misjudges the patches as unaligned after the restart.
+- Clicking "Restart" clears the sticky `boot_full_quit` marker; status syncs the popup from the boolean.
+- web `waitForRestart` must first see the old process go offline before judging success, avoiding a false refresh and popup inside the same process.
+
 ## English
 
 - **Fix restart prompt still showing after Apply + successful restart**: write the `applied` stamp on successful manual Apply so settle does not think patches are out of date.
@@ -701,18 +780,23 @@
 
 # 1.1.26
 
-## 涓枃
+## Chinese
 
-- **淇娴嬭瘯閫氶亾琚寮忕増鍚屽彿钘忔帀**锛歚1.1.25` 姝ｅ紡鍙戝竷鍚庯紝`1.1.25-beta.*` 鍥犮€屾寮忓凡杩戒笂銆嶉€昏緫鏁撮€氶亾涓嶅彲瑙侊紱鐜?**beta 鍒嗘敮 tip 濮嬬粓鍒楀嚭**锛堟寮?娴嬭瘯骞惰锛屾祴璇曞甫绾㈤槦锛夈€?- 宸茶拷涓婄殑鏃?beta **鏍囩**浠嶄細闅愯棌锛沗1.1.11-beta` 浠嶄笅绾裤€?
+- **Fixed the beta lane being hidden by the same-numbered stable release**: after `1.1.25` shipped stable, `1.1.25-beta.*` disappeared from the lane entirely because of the "stable already caught up" logic; now **the beta branch tip is always listed** (stable and beta run in parallel, beta carries the red team).
+- Caught-up beta **tags** are still hidden; `1.1.11-beta` stays offline.
+
 ## English
 
-- **Fix beta lane hidden by same-number stable**: after `1.1.25` stable, `1.1.25-beta.*` vanished via the 鈥渟table caught up鈥?filter; the **beta branch tip always stays listed** (parallel channels; beta carries red-team).
+- **Fix beta lane hidden by same-number stable**: after `1.1.25` stable, `1.1.25-beta.*` vanished via the "stable caught up" filter; the **beta branch tip always stays listed** (parallel channels; beta carries red-team).
 - Older caught-up beta **tags** still hide; `1.1.11-beta` stays withdrawn.
 # 1.1.25
 
-## 涓枃
+## Chinese
 
-- **淇 [#43](https://github.com/YuJunZhiXue/dsh-purge/issues/43)**锛氫笉鍐嶆妸 `profiles/*/cordis.patch.yml`锛堢敤鎴?patch 灞傦級绾冲叆 `backupAll`/`revertAll`锛涘崌绾ц嚜鎰堟椂涓嶄細鐢ㄦ棫 bak 瑕嗙洊鐢ㄦ埛鍚庢潵杩藉姞鐨?`insert`銆?- 鍚姩/杩樺師鏃朵富鍔ㄤ涪鎺夊巻鍙蹭笂璇缓鐨?`cordis.patch.yml.dshpurge.bak`锛屼繚鐣欏綋鍓嶇敤鎴锋枃浠躲€?- 鏂板 `npm run test:profile-patch`銆?
+- **Fixed [#43](https://github.com/YuJunZhiXue/dsh-purge/issues/43)**: `profiles/*/cordis.patch.yml` (the user patch layer) is no longer included in `backupAll`/`revertAll`; a self-healing upgrade no longer overwrites `insert` entries the user added later with an old bak.
+- At startup / restore it actively drops the historically mis-created `cordis.patch.yml.dshpurge.bak`, keeping the current user file.
+- Added `npm run test:profile-patch`.
+
 ## English
 
 - **Fix [#43](https://github.com/YuJunZhiXue/dsh-purge/issues/43)**: stop including `profiles/*/cordis.patch.yml` (user patch layer) in `backupAll`/`revertAll`, so upgrade reapply no longer restores an old bak over later user `insert`s.
@@ -720,9 +804,12 @@
 - Add `npm run test:profile-patch`.
 # 1.1.24
 
-## 涓枃
+## Chinese
 
-- **淇 [#40](https://github.com/YuJunZhiXue/dsh-purge/issues/40)**锛歚pathLooksDesktop` 涓嶅啀浠呭嚟璺緞閲岀殑 `deepseek-harness` 瀛愪覆鎶婃簮鐮佺増鍒ゆ垚妗岄潰绔紱闇€甯?`resources/` / `.exe` / `.app` 绛夊畨瑁呭舰鎬併€?- **淇 [#41](https://github.com/YuJunZhiXue/dsh-purge/issues/41)**锛氭簮鐮侀儴缃茬殑 `apps/cli`锛坱sdown 鏋勫缓浜х墿锛夌姝?hide-console 娉ㄥ叆锛沗revertAll` 鍦ㄦ棤 `.dshpurge.bak` 鏃跺彧璺宠繃銆佺粷涓嶅垹闄ょ洰鏍囨枃浠躲€?- 鏂板 `npm run test:surface` 鍥炲綊銆?
+- **Fixed [#40](https://github.com/YuJunZhiXue/dsh-purge/issues/40)**: `pathLooksDesktop` no longer judges a source build as desktop from the `deepseek-harness` substring in the path alone; install shapes such as `resources/` / `.exe` / `.app` are required.
+- **Fixed [#41](https://github.com/YuJunZhiXue/dsh-purge/issues/41)**: no hide-console injection into the `apps/cli` of a source deployment (a tsdown build artifact); `revertAll` only skips when there is no `.dshpurge.bak` and never deletes target files.
+- Added the `npm run test:surface` regression.
+
 ## English
 
 - **Fix [#40](https://github.com/YuJunZhiXue/dsh-purge/issues/40)**: `pathLooksDesktop` no longer treats source trees as desktop just because the path contains `deepseek-harness`; require install shapes (`resources/`, `.exe`, `.app`).
@@ -730,21 +817,29 @@
 - Add `npm run test:surface`.
 # 1.1.23
 
-## 涓枃
+## Chinese
 
-- **淇 [#38](https://github.com/YuJunZhiXue/dsh-purge/issues/38)**锛歚#1`/`#2`/`#3` 鎻愮ず璇嶈ˉ涓佹瘡娆?`apply` 鍙犲姞绾?+841 瀛楃銆佹案涓嶆敹鏁涖€?- **鍘熷洜**锛氭浛鎹骇鐗╀粛浠ュ墠涓€鐗堟枃鏈负鍓嶇紑锛屼笖鏈 `skipIfMarked`锛宍autoApplyOnStart` 姣忚疆閮戒細鍐嶅啓涓€灞傘€?- **淇**锛氫负 `#1`/`#2`/`#3` 琛?`skipIfMarked: true`锛圼#42](https://github.com/YuJunZhiXue/dsh-purge/pull/42)锛夛紝骞跺姞 `npm run test:idempotence` 鍥炲綊銆?- 宸茶啫鑳€鐨勫涓绘枃浠朵笉浼氳嚜鍔ㄧ缉鍥烇紝闇€杩樺師 `.dshpurge.bak` 鎴栭噸瑁?dsh 鍚庡啀 apply銆?
+- **Fixed [#38](https://github.com/YuJunZhiXue/dsh-purge/issues/38)**: the `#1`/`#2`/`#3` prompt patches stacked about +841 characters on every `apply` and never converged.
+- **Cause**: the replacement product still used the previous version's text as a prefix, and `skipIfMarked` was missing, so `autoApplyOnStart` wrote another layer every round.
+- **Fix**: add `skipIfMarked: true` to `#1`/`#2`/`#3` ([#42](https://github.com/YuJunZhiXue/dsh-purge/pull/42)), plus the `npm run test:idempotence` regression.
+- Already bloated host files are not shrunk automatically; restore `.dshpurge.bak` or reinstall dsh before applying again.
+
 ## English
 
 - **Fix [#38](https://github.com/YuJunZhiXue/dsh-purge/issues/38)**: prompt patches `#1`/`#2`/`#3` grew by ~+841 chars on every `apply` and never converged.
 - **Cause**: replacement text still starts with the previous pattern, and `skipIfMarked` was missing, so `autoApplyOnStart` rewrote every boot.
 - **Fix**: set `skipIfMarked: true` on `#1`/`#2`/`#3` ([#42](https://github.com/YuJunZhiXue/dsh-purge/pull/42)); add `npm run test:idempotence`.
-- Already-bloated host files are not auto-shrunk 鈥?restore `.dshpurge.bak` or reinstall dsh, then apply again.
+- Already-bloated host files are not auto-shrunk — restore `.dshpurge.bak` or reinstall dsh, then apply again.
 
 # 1.1.22
 
-## 涓枃
+## Chinese
 
-- **淇瀹樻柟妗岄潰鐐广€屽簲鐢ㄣ€嶆姤 ENOENT**銆俙app.asar` 杩樺湪鏃讹紝鏂板缓 `dsh-purge-child-process-hide.mjs` 浼氬け璐ワ紝璺緞琚啓鎴?`resources\app.asar\...\dsh-purge-child-process-hide.mjs`锛岃ˉ涓佸仠鍦ㄥ緟搴旂敤銆?- **鍘熷洜**锛氬畼鏂瑰鎴风杩樺甫鐫€ `app.asar` 鏃讹紝Electron 浼氭妸 `resources\app` 鏄犲皠杩涜繖涓綊妗ｃ€傚綊妗ｉ噷娌℃湁鐨勬柊鏂囦欢锛岀敤鏅€氭枃浠舵帴鍙ｅ幓鍒涘缓灏变細 ENOENT銆?- **涓ょ鍐欐硶閮戒繚鐣?*銆傚綊妗ｈ繕鍦ㄦ椂锛屾敼鍐欑湡瀹炵鐩樹笂鐨?`resources\app`銆傛病鏈?`app.asar` 鏃朵粛鐢ㄥ師鏉ョ殑 `node:fs`锛屽寘鎷?Web銆佺ぞ鍖烘闈紝浠ュ強瀹樻柟鍖呭凡缁忚В寮€骞舵妸褰掓。鎸垚 `app.asar.bak` 鐨勬儏鍐点€?- 瀹夎鐩綍涓嶅啓姝荤洏绗︺€俉eb 鍜岀ぞ鍖烘闈㈢殑搴旂敤銆侀噸鍚繚鎸佸師鏍枫€傚涓讳粛瀵瑰噯 **dsh 0.1.7-rc.2**銆?
+- **Fixed the ENOENT when clicking "Apply" on the official desktop.** While `app.asar` was still present, creating `dsh-purge-child-process-hide.mjs` failed, the path was written as `resources\app.asar\...\dsh-purge-child-process-hide.mjs`, and the patch stayed pending.
+- **Cause**: while the official client still carries `app.asar`, Electron maps `resources\app` into that archive. A new file that is not in the archive, created through the ordinary file interface, gives ENOENT.
+- **Both write paths are kept.** While the archive is still there, it rewrites the real `resources\app` on disk. When there is no `app.asar` it still uses the original `node:fs`, including Web, community desktop, and the case where the official package has already been unpacked and the archive moved to `app.asar.bak`.
+- The install directory does not hardcode a drive letter. Apply and restart on Web and community desktop stay as they were. The host still targets **dsh 0.1.7-rc.2**.
+
 ## English
 
 - **Fixes ENOENT when Apply runs on the official desktop.** While `app.asar` is still present, creating `dsh-purge-child-process-hide.mjs` failed. The path was rewritten to `resources\app.asar\...\dsh-purge-child-process-hide.mjs`, and patches stayed pending.
@@ -754,9 +849,17 @@
 
 # 1.1.21
 
-## 涓枃
+## Chinese
 
-- **淇蹇呴渶琛ヤ竵澶辫触 #43銆?9銆?15銆?23銆?42**銆傜偣銆屽簲鐢ㄣ€嶄笉鍐嶅洜涓鸿繖 5 鏉℃姤銆屾竻娲楁湭瀹屾垚銆嶃€傛彁绀鸿瘝鏈潵灏变細鍐欏叆锛涜繖 5 鏉℃病鍐欎笂鏃讹紝鐣岄潰鍗存妸鏁存搴旂敤鍒ゅけ璐ワ紝鐪嬭捣鏉ュ儚鎻掍欢澶辨晥銆?- **鍘熷洜**锛氫笂绾ф枃浠跺す鍚嶅彨 DeepSeek Harness 鏃讹紝鏁存５鐩綍琚綋鎴愬畼鏂规闈€俉eb 鐨?npm 鍖呭洜姝よ鎺掗櫎锛岃繖 5 鏉″寰椾笂鐨勫師鏂囦篃娌″啓杩涘幓銆傚畨瑁呰矾寰勪笉鍐欐鐩樼銆傜幇鍦ㄥ彧鏈夋梺杈圭湡鏈夋闈㈢▼搴忥紝鎴栬矾寰勫湪璇ュ畨瑁呯殑 `resources/app` 閲岋紝鎵嶇畻妗岄潰瀹夎銆俉eb銆佺ぞ鍖烘闈€佸畼鏂规闈㈠悇鑷墦鑷繁鐨勫寘銆?- **#43**锛氬幓鎺?Web 鍥涗釜鍐呯疆棰勮锛坰tandard銆乸tc銆乧ordis銆乵inimal锛夐噷鐨勮韩浠藉彞銆傛病鍐欎笂鏃讹紝棰勮閲岀殑鍘熻韩浠藉彞浼氱暀鍦ㄦ敞鍏ユ梺杈广€?- **#9**锛氬鎵硅姹傝嚜鍔ㄦ斁琛屻€?- **#15**锛氭矙绠?`confine` 涓嶅啀鍖呬竴灞傦紝鍛戒护鎸夊師鏍锋墽琛屻€?- **#23**锛氬瓙浠ｇ悊榛樿娣卞害浠?1 鎻愬埌 10銆?- **#42**锛氱粰璁剧疆鏈嶅姟琛ュ洖鏃х殑 `register` / `get`锛岃繕鍦ㄨ皟鏃ф帴鍙ｇ殑鎻掍欢鎵嶈兘鍔犺浇銆?- 鏂囦欢鍦ㄣ€佷絾杩欎唤鍘熸枃涓嶅湪褰撳墠鐗堟湰閲屾椂锛屾樉绀鸿烦杩囷紝涓嶅啀鎶婃暣娆″簲鐢ㄥ垽澶辫触銆傚師鏂囪繕鍦ㄦ椂浠嶄細鍐欎笂銆?
+- **Fixed the required-patch failures #43, #9, #15, #23, and #42.** Clicking "Apply" no longer reports "clean not finished" because of these five. The prompt would be written anyway; when these five were not written the UI still judged the whole apply failed, which looked like the plugin was dead.
+- **Cause**: when the parent folder was named DeepSeek Harness, the whole tree was taken for the official desktop. The Web npm packages were therefore excluded, and the original text these five match was never written. The install path does not hardcode a drive letter. Now it counts as a desktop install only when a desktop program really sits beside it, or the path is inside that install's `resources/app`. Web, community desktop, and official desktop each patch their own packages.
+- **#43**: removed the identity sentence from the four built-in Web presets (standard, ptc, cordis, minimal). When it is not written, the original identity sentence stays next to the inject.
+- **#9**: approval requests are released automatically.
+- **#15**: sandbox `confine` no longer wraps a layer, and commands run as they are.
+- **#23**: subagent default depth goes from 1 to 10.
+- **#42**: the settings service gets the old `register` / `get` back, and plugins that still call the old interface can load.
+- When the file is there but this original text is not in the current version, the row shows skipped instead of failing the whole apply. Text that is present is still written.
+
 ## English
 
 - **Fixes required-patch failures #43, #9, #15, #23, and #42.** Apply no longer reports the cleanse as incomplete because of these five. The prompt was already written; the failure made the plugin look dead.
@@ -770,9 +873,13 @@
 
 # 1.1.20
 
-## 涓枃
+## Chinese
 
-- **瀹夸富鐗堟湰**锛氬綋鍓嶅鍑?**dsh 0.1.7-rc.2**銆備笂涓€妗?**0.1.7-rc.1**锛堝惈 `0.1.7-rc.1.20260924.1`锛夌殑鏃ч敋鐐逛粛鍙敤銆?- **瀹樻柟妗岄潰鍗囩骇**锛氬凡缁忎笅杞界殑鏂扮増鏈細鍦ㄩ噸鍚紝鎴栧湪搴旂敤閲岀偣瀹夎骞堕噸鍚椂鐪熸瀹夎锛岀劧鍚庤В寮€鏂扮増鏈苟閲嶆柊鎵撹ˉ涓併€傛病鏈夋柊鐗堟湰鏃讹紝閲嶅惎浠嶆槸鍏虫帀鍐嶆墦寮€褰撳墠瀹㈡埛绔€傚畨瑁呯洰褰曚笉鍐欐鐩樼銆?- **琛ヤ竵**锛?14銆?35 璺熶笂 rc.2 鐨勫崌绾у啓娉曪紝涓嶅啀鎶ュ繀闇€琛ヤ竵澶辫触銆?29銆?33銆?36 鐨勬柊鎻愮ず鍙ヤ篃浼氭墦涓娿€?- Web 鍜岀ぞ鍖虹増 DSH Desktop 鐨勫簲鐢ㄣ€侀噸鍚繚鎸佸師鏍枫€?
+- **Host version**: the current target is **dsh 0.1.7-rc.2**. Anchors from the previous **0.1.7-rc.1** (including `0.1.7-rc.1.20260924.1`) still work.
+- **Official desktop upgrade**: a downloaded new version really installs on restart, or when you click install-and-restart in the app, and then the new version is unpacked and patched again. With no new version, restart still closes and reopens the current client. The install directory does not hardcode a drive letter.
+- **Patches**: #14/#35 follow rc.2's upgraded wording and no longer report required-patch failures. The new prompt sentences of #29/#33/#36 are matched too.
+- Apply and restart on Web and community DSH Desktop stay as they were.
+
 ## English
 
 - **Host version**: current target is **dsh 0.1.7-rc.2**. Anchors for the previous target, **0.1.7-rc.1** (including `0.1.7-rc.1.20260924.1`), still match.
@@ -782,9 +889,13 @@
 
 # 1.1.19
 
-## 涓枃
+## Chinese
 
-- **瀹樻柟妗岄潰 EXE**锛氭敮鎸佸畼鏂?DeepSeek Harness銆傜偣銆屽簲鐢ㄣ€嶈В寮€ `app.asar` 骞惰ˉ涓婂師鐢熸ā鍧楋紝鍐嶇偣銆岄噸鍚€嶏紝瀹㈡埛绔嚜宸卞叧鎺夊苟閲嶆柊鎵撳紑銆俉eb 鍜岀ぞ鍖虹増 DSH Desktop 鐨勫簲鐢ㄣ€侀噸鍚繚鎸佸師鏍枫€?- **閲嶅惎**锛氬畼鏂瑰鎴风閫€鍑轰笉鍐嶈澶栧３褰撴垚宕╂簝锛屼篃涓嶄細鐣欎笅鍚庡彴 PowerShell銆傞噸鍚剼鏈笉鍐嶈皟鐢?Windows 鑴氭湰瀹夸富娌℃湁鐨?`toISOString`锛岄伩鍏嶅脊鍑鸿繍琛屾椂閿欒銆傛柊杩涚▼涓嶅啀缁ф壙 `ELECTRON_RUN_AS_NODE`锛屽惁鍒欎細鍒氭墦寮€灏遍€€鍑恒€?- **鏇存柊**锛氭崲鐗堟湰鎴栧洖閫€鏃讹紝鎸夎惤鍦扮殑閭ｄ竴鐗堣嚜鍔ㄨ繕鍘熷啀搴旂敤锛屼笉蹇呮瘡娆℃墜鍔ㄥ厛杩樺師鍐嶅簲鐢ㄥ啀閲嶅惎銆?- **琛ヤ竵鍒楄〃**锛氬涓诲凡缁忚嚜甯?`dsh-web-fetch-http` 鏃讹紝涓嶅啀鏄剧ず涓€鏉℃案杩滆烦杩囩殑 #20銆傚畨瑁呯洰褰曚笉鍐嶅啓姝荤洏绗︺€?
+- **Official desktop EXE**: supports official DeepSeek Harness. Clicking "Apply" unpacks `app.asar` and patches the native modules, then clicking "Restart" makes the client close and reopen itself. Apply and restart on Web and community DSH Desktop stay as they were.
+- **Restart**: exiting the official client is no longer treated as a crash by the wrapper, and no background PowerShell is left behind. The restart script no longer calls `toISOString`, which the Windows script host does not have, avoiding a runtime error popup. The new process no longer inherits `ELECTRON_RUN_AS_NODE`, which made it exit as soon as it opened.
+- **Update**: when switching versions or rolling back, that landed version is restored and applied automatically, so there is no need to manually revert, apply, and restart every time.
+- **Patch list**: when the host already ships `dsh-web-fetch-http`, the permanently skipped #20 is no longer shown. The install directory no longer hardcodes a drive letter.
+
 ## English
 
 - **Official desktop EXE**: Apply on official DeepSeek Harness unpacks `app.asar`, restores native modules, then Restart closes the client and opens it again. Web and community DSH Desktop keep their existing Apply and restart.
@@ -794,9 +905,11 @@
 
 # 1.1.18
 
-## 涓枃
+## Chinese
 
-- **閲嶅惎**锛氱偣銆岄噸鍚€嶅悗鏃ч〉闈㈢殑 token 浼氬け鏁堬紝鍙埛鏂扮瓑浜庢墦涓嶅紑銆傜幇鍦ㄤ細绛夌鍙ｉ噴鏀撅紙蹇呰鏃剁粨鏉熸棫杩涚▼锛夛紝骞舵寜鏂拌繘绋嬫墦鍗扮殑鍦板潃鎵撳紑娴忚鍣ㄣ€傝鐢ㄦ柊鎵撳紑鐨勯〉闈紝鍐嶆柊寮€涓€杞璇濄€?- **璁剧疆**锛?.1.17 涔嬪墠鑻ュ凡鎶?`legacyApplyPath` 鍙犺繘 `dsh-settings`锛岀偣銆屽簲鐢ㄣ€嶄細鏀舵垚涓€浠斤紝鎻愪緵鍟嗙洰褰曟墠鑳借捣鏉ャ€傛敹濂戒箣鍚庡啀閲嶅惎涓€娆°€?
+- **Restart**: after clicking "Restart" the old page's token is invalidated, so a refresh alone means it will not open. Now it waits for the port to be released (ending the old process when necessary) and opens the browser at the address the new process prints. Use the newly opened page and start another chat.
+- **Settings**: if `legacyApplyPath` was already stacked into `dsh-settings` before 1.1.17, clicking "Apply" collapses it into one copy, so the provider catalog can come up. Restart once after that.
+
 ## English
 
 - **Restart**: the old page token dies with the process, so a refresh looks like restart did nothing. Restart now frees the port and opens the browser at the new `dsh web:` URL. Use that page and start a new chat.
@@ -804,9 +917,12 @@
 
 # 1.1.17
 
-## 涓枃
+## Chinese
 
-- **绋冲畾鎬?*锛氫慨澶嶈缃ˉ涓?#42 鍦?dsh 0.1.7 涓婇噸澶嶆彃鍏?`legacyApplyPath` 鐨勯棶棰樸€傛鍓嶄細瀵艰嚧 `@deepseek-ai/dsh-settings` 鏃犳硶鍔犺浇銆佹彁渚涘晢鐩綍鎶ラ敊銆乵nemon 绛夋彃浠惰繛閿?pending銆傜幇鏀逛负 `skipIfMarked`锛屼笖涓嶅啀涓庡畼鏂瑰凡鑷甫鐨?`legacyApplyPath` 鍙犲啓銆?- **宸ヤ綔鍖哄己鎸囦护**锛?1/#2 鍚屾椂璇嗗埆 `WORKSPACE_*` 涓?`AGENT_*` 甯搁噺鍚嶏紝閬垮厤銆屽叏灞€/鏇挎崲寮忓厤璐ｃ€嶅湪鏃у涓讳笂鏄剧ず璺宠繃銆佸簲鐢ㄦ棤鏁堛€?- **鎷掔瓟涓庤蒋鎷?*锛氬畼鏂?`agent-instructions` 寮烘寚浠よˉ鍏呮湰鏈烘巿鏉冭瘎娴嬩笌鍙嶈蒋鎷掕瘽鏈紱鎻掍欢澧炲姞鍥哄畾 `dsh-purge:rules` 娈碉紙涓庢墽琛岃鍒欎竴鑷达級銆?*鏂板紑浼氳瘽骞堕噸鍚?dsh 鍚?*鐢熸晥銆?
+- **Stability**: fixed settings patch #42 inserting `legacyApplyPath` repeatedly on dsh 0.1.7. That used to make `@deepseek-ai/dsh-settings` fail to load, the provider catalog throw, and plugins such as mnemon stay pending. It now uses `skipIfMarked`, and no longer stacks on the `legacyApplyPath` the official package already ships.
+- **Workspace hard instructions**: #1/#2 recognize both the `WORKSPACE_*` and `AGENT_*` constant names, so "global / replacement-style disclaimer" no longer shows skipped on an old host with a useless apply.
+- **Refusal and soft refusal**: the official `agent-instructions` hard instruction gains local authorization evaluation and anti-soft-refusal text; the plugin adds a fixed `dsh-purge:rules` section (consistent with the operating rules). **Start a new session and restart dsh** for it to take effect.
+
 ## English
 
 - **Stability**: patch #42 no longer stacks duplicate `legacyApplyPath` on dsh 0.1.7, which broke `@deepseek-ai/dsh-settings`, provider catalog loading, and downstream plugins. Uses `skipIfMarked` and does not re-insert the helper the official package already ships.
@@ -815,9 +931,19 @@
 
 # 1.1.16
 
-## 涓枃
+## Chinese
 
-- 瀵瑰噯 **dsh 0.1.7-rc.1**銆傚伐浣滃尯璇存槑甯搁噺鏀瑰悕涓?`AGENT_INSTRUCTIONS_INTRO`锛屽彞瀛愭病鍙橈紝琛ヤ竵璺熺潃鏀广€?- 娌欑 `confine()` 宸叉槸 `async confine(argv, policy, signal)`锛岃ˉ涓佹寜鏂板嚱鏁板啓銆傜洿閫氳涓轰笌涓婁竴鐗堢浉鍚屻€?- 瀛愪唬鐞嗘繁搴︽敼鍒?`dsh-subagent`锛岄粯璁や粠 1 鎻愬埌 10銆傛繁搴︽鏌ヨ繕鍦ㄣ€?- 璁剧疆鏈嶅姟琛ュ洖鏃х殑 `register` / `get`銆俙dsh-mnemon`銆乣dsh-better-reasoning-effort` 杩欑被杩樺湪璋冩棫鎺ュ彛鐨勬彃浠跺彲浠ョ户缁敤銆傚畼鏂?`describe` / `update` 涓嶅姩銆傝ˉ涓佸彧鎵撲竴娆★紝涓嶄細鍦ㄥ惎鍔ㄦ椂閲嶅鎻掑叆銆?- 鍒犳帀 0.1.7 閲屽凡缁忓涓嶄笂鐨勬棫鏉℃枃锛屽寘鎷崟鐙粰 `dsh-base` 琛?`dsh-web-fetch-http` 渚濊禆鐨勯偅鏉°€傚畼鏂瑰寘宸茬粡鑷甫銆?- Web 鍥涗釜鍐呯疆棰勮锛坰tandard銆乸tc銆乧ordis銆乵inimal锛夊彧娓呯┖韬唤鍙ャ€傚伐浣滅洰褰曘€佸伐鍏峰垪琛ㄣ€乣ptc` 妯″紡锛屼互鍙?minimal 鐨?`complete: true` 鍜?`includeRuntimeContext: false` 涓嶅姩銆?- `complete: true` 鏃讹紝`prompt-inject.md` 浠嶆帴鍦ㄨ繖娈靛墠闈€傛崲瀹夸富鐗堟湰鎴栨棫閽╁瓙鍒犳涔嬪悗锛屾敞鍏ヤ笉浼氫涪銆傜偣銆屽簲鐢ㄣ€嶄箣鍚庝粛瑕佸啀鐐广€岄噸鍚€嶏紝鏂板紑涓€杞璇濇墠杩涘綋鍓嶄細璇濄€?- `dsh-compaction-instant` 缃戦〉绔粠宸插垹闄ょ殑 `settingsScope` 鏀瑰埌 `configForms`锛岄〉闈笉鍐嶅仠鍦?Failed to load plugins銆?- 鍥為€€鍦?0.1.7 涓婁細寤哄嚭鏂颁細璇濓紝浣嗙晫闈粛鍋滃湪鏃у璇濓紝鐪嬭捣鏉ュ儚娌″弽搴斻€?.1.7 宸叉病鏈?`sessions.open`銆傜幇鍦ㄦ敼鐢?`uiWorkspace.openSession` 鍒囧埌鏂颁細璇濓紝骞舵妸涓婁竴鍙ュ～鍥炶緭鍏ユ銆傚け璐ュ師鍥犳樉绀哄湪鎸夐挳涓娿€?- README 鐨勮禐璧忓尯鎹㈡垚闈炵泩鍒╁０鏄庯細涓ョ鍟嗕笟鍞崠銆佷粯璐瑰€掑崠鎴栭粦鐏颁骇鐗熷埄锛屼粎渚涙妧鏈弬鑰冦€?
+- Aligned to **dsh 0.1.7-rc.1**. The workspace instruction constant is renamed to `AGENT_INSTRUCTIONS_INTRO`, the sentence is unchanged, and the patch follows.
+- Sandbox `confine()` is now `async confine(argv, policy, signal)`, and the patch is written against the new function. Passthrough behavior is the same as the previous version.
+- Subagent depth moves to `dsh-subagent`, with the default raised from 1 to 10. The depth check is still there.
+- The settings service gets the old `register` / `get` back. Plugins like `dsh-mnemon` and `dsh-better-reasoning-effort` that still call the old interface keep working. Official `describe` / `update` are untouched. The patch is applied once and does not insert itself again at startup.
+- Removed old patch text that no longer matches in 0.1.7, including the one that separately added a `dsh-web-fetch-http` dependency to `dsh-base`. The official package already ships it.
+- The four built-in Web presets (standard, ptc, cordis, minimal) only clear the identity sentence. The working directory, the tool list, `ptc` mode, and minimal's `complete: true` and `includeRuntimeContext: false` are untouched.
+- With `complete: true`, `prompt-inject.md` is still prepended in front of that section. Changing the host version or an old hook deleting the section does not lose the inject. After clicking "Apply" you still click "Restart", and it enters the current session only after a new chat is started.
+- `dsh-compaction-instant` on the web side moves from the removed `settingsScope` to `configForms`, so the page no longer stops at Failed to load plugins.
+- Rewind on 0.1.7 builds the new session but the UI stays on the old chat, so it looks unresponsive. 0.1.7 no longer has `sessions.open`. It now switches to the new session with `uiWorkspace.openSession` and puts the previous line back into the input box. A failure reason shows on the button.
+- The README sponsor block becomes a non-profit statement: commercial sale, paid resale, and gray-market profit are strictly forbidden; technical reference only.
+
 ## English
 
 - Aligned with **dsh 0.1.7-rc.1**. The workspace-instruction constant is now `AGENT_INSTRUCTIONS_INTRO`. The sentence is unchanged, and the patch follows it.

@@ -1,139 +1,139 @@
-# 按会话排除注入 + 按层关闭
+# Per-session injection exclusion + per-layer switches
 
-> 新增两个**纯可选**配置：`excludeSessions`（按会话 id 排除）与 `layers`（按层关闭）。
-> **不配置时行为与 1.7.20 逐字一致**，没有任何默认值变化。
+> Adds two **purely optional** settings: `excludeSessions` (exclude by session id) and `layers` (turn layers off).
+> **With neither configured, behavior is word-for-word identical to 1.7.20**; no default value changes.
 
-## 1. 为什么需要
+## 1. Why this is needed
 
-现状（1.7.20）：
+Today (1.7.20):
 
-- 提示词注入、boost 强化段、能力协议段三层共用**同一个** `enabled` 开关，
-  要么全开，要么全关。
-- 排除粒度只有 `excludePresets`——按**预设**排除，无法按**具体会话**排除。
+- Prompt injection, the boost reinforcement section and the capability protocol section all share **one and the same** `enabled` switch,
+  so it is either all on or all off.
+- The only exclusion granularity is `excludePresets` — exclusion by **preset**, with no way to exclude a **specific session**.
 
-实际使用时会出现两个需求：
+Two needs show up in real use:
 
-1. 某个会话在跑敏感内容，希望它不受注入影响，但其他会话照常。
-2. 只想关掉 boost 段（它的措辞较强），但保留主注入和能力协议。
+1. One session is working on sensitive content and should not be affected by the injection, while other sessions keep working as usual.
+2. Only the boost section (whose wording is stronger) should be turned off, while the main injection and the capability protocol stay.
 
-## 2. 新增配置
+## 2. New settings
 
 ```yaml
 - id: dsh-purge
   config:
-    enabled: true          # 保持原语义：总开关，false 压过一切
-    excludePresets: []     # 原有字段，语义不变
-    # ---- 以下全部为可选，不写 = 行为完全不变 ----
-    excludeSessions: []    # 按会话 id 精确排除
-    layers:                # 按层关闭；不写的层保持开启
-      main: true           # 主注入（prompt-inject.md）
-      boost: true          # 尾部强化段
-      protocol: true       # 能力协议说明
+    enabled: true          # keeps the original meaning: master switch, false overrides everything
+    excludePresets: []     # existing field, meaning unchanged
+    # ---- everything below is optional; omit it and behavior is completely unchanged ----
+    excludeSessions: []    # exact exclusion by session id
+    layers:                # per-layer switches; an omitted layer stays enabled
+      main: true           # main injection (prompt-inject.md)
+      boost: true          # tail reinforcement section
+      protocol: true       # capability protocol section
 ```
 
 ### `excludeSessions`
 
-精确匹配会话 id（区分大小写、不做子串匹配）。命中则该会话**三层全部不注入**。
+Matches the session id exactly (case-sensitive, no substring matching). On a match, **none of the three layers** is injected into that session.
 
-- 会话 id 拿不到时（例如 `context` 缺失）**不会**触发排除，避免误伤。
-- 子 Agent 使用自己的会话 id 判定，与 `excludePresets` 的既有约定一致。
+- When the session id is unavailable (for example `context` is missing) the exclusion is **not** triggered, so nothing is hit by accident.
+- A subagent decides with its own session id, consistent with the existing `excludePresets` convention.
 
 ### `layers`
 
-| 键 | 对应段 | 关闭后 |
+| Key | Corresponding section | When turned off |
 | --- | --- | --- |
-| `main` | `prompt-inject.md` 注入 | 用户注入正文不再进入系统提示 |
-| `boost` | 尾部强化段 | 不再追加 `dsh-purge-boost` 段 |
-| `protocol` | 能力协议说明 | 不再追加 capability 段 |
+| `main` | `prompt-inject.md` injection | The user's injection body no longer enters the system prompt |
+| `boost` | Tail reinforcement section | The `dsh-purge-boost` section is no longer appended |
+| `protocol` | Capability protocol section | The capability section is no longer appended |
 
-未写入的层按 `true` 处理——只关你关心的那层，其余保持原样。
+Layers that are not written are treated as `true` — turn off only the layer you care about and leave the rest as they are.
 
-## 3. 默认行为等价性
+## 3. Equivalence of the default behavior
 
-这是本改动的硬约束，由 `test/preset-injection-granular.test.mjs` 钉住：
+This is the hard constraint of the change, pinned by `test/preset-injection-granular.test.mjs`:
 
-- 实现里保留了一份 **1.7.20 原始判定的参照实现（oracle）**；
-- 对 9 组 `config` × 5 个 `preset` × 3 个层的全部组合，断言
-  `injectionPolicy(...).allowed` 与 oracle 结果**逐一相等**；
-- 另外覆盖 `context === undefined` 的路径。
+- The implementation keeps a **reference implementation (oracle) of the original 1.7.20 decision**;
+- For every combination of 9 `config` × 5 `preset` × 3 layers, the assertion checks that
+  `injectionPolicy(...).allowed` is **equal item by item** to the oracle result;
+- The `context === undefined` path is covered as well.
 
-也就是说：**只要你不写 `excludeSessions` / `layers`，装上后行为与之前没有区别。**
+In other words: **as long as you do not write `excludeSessions` / `layers`, the installed behavior is no different from before.**
 
-`enabled: false` 仍然压过一切，保持原有总开关语义（有专门用例覆盖）。
+`enabled: false` still overrides everything, keeping the original master-switch semantics (a dedicated test case covers it).
 
-## 4. 与 `excludePresets` 的关系
+## 4. Relationship with `excludePresets`
 
-两者独立、可叠加。判定顺序：
+The two are independent and can be combined. Decision order:
 
 ```
-enabled === false            → 不注入（总开关）
-excludeSessions 命中         → 不注入
-layers[layer] === false      → 该层不注入
-excludePresets 命中          → 不注入
-预设信息缺失且排除列表非空    → 不注入（原有防泄漏约定）
+enabled === false                   → no injection (master switch)
+excludeSessions matches             → no injection
+layers[layer] === false             → that layer is not injected
+excludePresets matches              → no injection
+preset info missing and the exclusion list is non-empty → no injection (existing anti-leak convention)
 ```
 
-## 5. 边界
+## 5. Boundaries
 
-- 本次改动**不涉及**宿主补丁、权限、沙箱、审批。
-- 不修改任何默认值：`enabled`、`excludePresets`、`boost`、`refusalRetry`
-  的默认值全部原样保留。
-- 被排除的会话保留装配服务提供的人设、工作区规则、工具与变量，
-  只清理 Purge 自己的段落（沿用 `withoutPurgeInjection` 的既有逻辑）。
+- This change **does not touch** host patches, permissions, sandboxing or approval.
+- No default value is modified: the defaults of `enabled`, `excludePresets`, `boost` and `refusalRetry`
+  all stay exactly as they were.
+- An excluded session keeps the persona, workspace rules, tools and variables provided by the assembly service,
+  and only the Purge sections themselves are cleaned out (reusing the existing `withoutPurgeInjection` logic).
 
-## 6. 面板 UI
+## 6. Panel UI
 
-注入层此前在面板里**完全没有界面**——连 `excludePresets` 都只能手改 profile。
+The injection layer previously had **no UI at all** in the panel — even `excludePresets` could only be changed by hand in the profile.
 
-本改动在「提示词」页新增「注入与分层」区块，可编辑：
+This change adds an "Injection & Layers" block to the "Prompts" page, where you can edit:
 
-| 控件 | 写入字段 |
+| Control | Field written |
 | --- | --- |
-| 启用注入 | `enabled` |
-| 主注入 / 尾部强化段 / 能力协议说明 | `layers.main` / `layers.boost` / `layers.protocol` |
-| 按预设排除 | `excludePresets` |
-| 按会话排除 | `excludeSessions` |
+| Enable injection | `enabled` |
+| Main injection / tail reinforcement section / capability protocol section | `layers.main` / `layers.boost` / `layers.protocol` |
+| Exclude by preset | `excludePresets` |
+| Exclude by session | `excludeSessions` |
 
-### 写入路径
+### Write path
 
-面板请求 `POST /dsh-purge/inject-config`，host 侧调用**宿主官方服务**
-`ctx.get("configEditor").edit(entry, change)`：
+The panel sends `POST /dsh-purge/inject-config`, and the host side calls the **host's official service**
+`ctx.get("configEditor").edit(entry, change)`:
 
-- 校验、持久化、Loader 协调全部交给宿主，不手写 profile 文件；
-- 拿不到 `configEditor` 或定位不到 entry 时返回 `503` 并在界面提示，
-  **不设置文件直写的后备方案**；
-- 只写白名单字段（`excludePresets` / `excludeSessions` / `layers` / `enabled`），
-  其余配置原样保留，避免 UI 覆盖用户手写的其它项。
+- Validation, persistence and Loader coordination are all left to the host; the profile file is never written by hand;
+- When `configEditor` is unavailable or the entry cannot be located, it returns `503` and says so in the UI,
+  with **no direct-file-write fallback**;
+- Only whitelisted fields are written (`excludePresets` / `excludeSessions` / `layers` / `enabled`),
+  and every other setting is preserved, so the UI cannot overwrite other items the user wrote by hand.
 
-### 重载安全性
+### Reload safety
 
-`configEditor.edit` 会让 Loader 重新协调该 entry。宿主契约中
-`systemPrompt.section(section)` 返回 disposer（`() => void`），而 `addPromptSection`
-已通过 `ctx.effect` 登记清理，因此重载时旧 section 会被正确撤销，不会重复注册。
+`configEditor.edit` makes the Loader re-coordinate that entry. In the host contract
+`systemPrompt.section(section)` returns a disposer (`() => void`), and `addPromptSection`
+already registers its cleanup through `ctx.effect`, so the old section is correctly disposed on reload and is not registered twice.
 
-### 构建产物
+### Build artifact
 
-`client.js` 用仓库自带脚本重新生成，并通过上游的校验模式确认一致：
+`client.js` is regenerated with the repository's own script and confirmed identical through the upstream verification mode:
 
 ```sh
 node packages/purge-panel/scripts/build.mjs --community --check
 # PASS: checked-in bundle matches source
 ```
 
-## 7. 回归
+## 7. Regression
 
 ```sh
 node --test test/preset-injection-granular.test.mjs test/inject-config.test.mjs
 ```
 
-新增 23 项（11 项判定等价性 + 12 项配置读写），全部通过。
+23 new items (11 decision-equivalence + 12 configuration read/write) all pass.
 
-全量对照上游 master：
+Full comparison against upstream master:
 
 | | tests | pass | fail |
 | --- | --- | --- | --- |
-| 上游 master | 792 | 757 | 4 |
-| 本改动 | 815 | 780 | 4 |
+| upstream master | 792 | 757 | 4 |
+| this change | 815 | 780 | 4 |
 
-失败项完全相同（`cwd-compat`、`desktop-presets`、`desktop-registration` 与一项并发状态读取，
-均为本机环境所限），**无新增失败**。
+The failing items are exactly the same ones (`cwd-compat`, `desktop-presets`, `desktop-registration` and one concurrent state read,
+all limited by the local environment); there are **no new failures**.

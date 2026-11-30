@@ -9,7 +9,8 @@ import { repairOfficialCliAfterUnpack } from "../lib/desktop.js";
 import { PNPM_ENTRY } from "../lib/runtime-layout.js";
 import { hostFs } from "../lib/extract-asar.js";
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "purge permissions 中文 "));
+// i18n: non-ASCII temp-dir name kept as \uXXXX escapes (bytes unchanged).
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "purge permissions \u4e2d\u6587 "));
 const mode = file => fs.statSync(file).mode & 0o777;
 
 test("sync and async replacement preserve executable/private modes and rollback bytes", async () => {

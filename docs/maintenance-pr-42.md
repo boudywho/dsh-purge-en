@@ -1,18 +1,18 @@
-# PR #42：Linux 安装与卸载边界
+# PR #42: Linux Install and Uninstall Boundaries
 
-此变更增加 Linux CLI/Web 安装入口，未更改补丁表、提示词、权限选择或用户设置，也不会自动应用补丁或重启宿主。
+This change adds a Linux CLI/Web install entry point; it does not change the patch table, prompts, permission choices or user settings, and it does not apply patches or restart the host automatically.
 
-## 审查发现与修复
+## Review Findings and Fixes
 
-- **卸载跟随符号链接**：清理列表曾对链接再次执行 realpath，绕过外部目录保护。现在按链接原路径删除链接（含失效链接和 Windows junction），不删除外部源码、共享依赖或外部 profile。普通插件目录仅在当前 DSH home 内清理。还原或注销失败时不执行清理。
-- **安装失败提前切换入口**：创建用户宿主副本与激活入口分离。先校验包、准备副本并运行迁移；只有迁移成功才原子切换 `~/.local/bin/dsh`。失败时原入口保持原样；首次安装失败不会留下新入口。未激活的完整副本保留，供重试复用，不自动删除可能被其他进程使用的副本。
-- **并发修改**：迁移期间若入口被用户替换，停止激活并明确报错，不覆盖用户命令。此时插件迁移可能已成功，但启动入口没有切换，应检查当前入口后重试，不应把错误当作全部回滚成功。
-- **路径别名**：测试和用户副本定位都按真实路径处理，兼容 macOS 的 `/var` 别名及 Linux 的符号链接 home。
+- **Uninstall followed symlinks**: the cleanup list used to run realpath on links again, bypassing the external-directory protection. Links are now deleted at their original path (including dangling links and Windows junctions), without deleting external source, shared dependencies or external profiles. Ordinary plugin directories are only cleaned inside the current DSH home. When restore or unregistration fails, no cleanup is performed.
+- **Install failure switched the entry point too early**: creating the user host copy and activating the entry point are now separate. First validate the package, prepare the copy and run the migration; only on migration success is `~/.local/bin/dsh` switched atomically. On failure the original entry point stays as it was; a failed first install leaves no new entry point. A complete but unactivated copy is kept for a retry to reuse, and copies that other processes may be using are not deleted automatically.
+- **Concurrent modification**: if the entry point is replaced by the user during migration, stop activating and report an explicit error rather than overwriting the user's command. At that point the plugin migration may already have succeeded while the launch entry point was not switched; check the current entry point and retry, do not treat the error as a full rollback success.
+- **Path aliases**: both the tests and user-copy targeting work on real paths, accommodating macOS's `/var` alias and symlinked homes on Linux.
 
-## 验证范围
+## Verification Scope
 
-`npm test` 包含实际文件系统链接/卸载测试与解压后迁移子进程的成功、失败测试，覆盖原有入口不变、首次安装不激活、设置字节不变、并发入口冲突、复制失败清理、无关文件保留，以及原有诊断和功能回归。Linux 只读目录测试必须在非 root Linux 用户下执行；Windows 用 junction 验证卸载边界，不能把平台跳过算作通过。
+`npm test` includes real filesystem link/uninstall tests and success and failure tests of the migration subprocess after extraction, covering the original entry point staying unchanged, no activation on first install, unchanged settings bytes, concurrent entry conflicts, cleanup after copy failure, preservation of unrelated files, plus the existing diagnostics and functional regressions. Linux read-only directory tests must run as a non-root Linux user; Windows validates uninstall boundaries with junctions, and platform skips must not be counted as passes.
 
-GitHub 三平台 installer 矩阵执行完整测试和打包 smoke；Windows 另有两种 PowerShell 与真实 Electron 交接测试，macOS 有真实 Electron 诊断测试。Linux shell 入口和下载包装测试包含隔离替身，并不等价于登录真实模型完成任务；`linux-runtime` 作业另外安装官方 `@deepseek-ai/dsh@0.2.1-rc.2`，将隔离副本设为只读，实际运行 bootstrap、用户副本 CLI、插件导入、备份/回滚和失败恢复。它不启动模型服务，也不等价于完整图形界面或模型能力验收。
+The three-platform GitHub installer matrix runs the full test suite and a packaging smoke test; Windows additionally has two PowerShell variants and a real Electron handoff test, and macOS has a real Electron diagnostics test. The Linux shell entry and download wrapper tests include isolated stand-ins and are not equivalent to logging into a real model to complete a task; the `linux-runtime` job separately installs the official `@deepseek-ai/dsh@0.2.1-rc.2`, makes the isolated copy read-only, and actually runs bootstrap, the user-copy CLI, plugin import, backup/rollback and failure recovery. It does not start a model service and is not equivalent to full GUI or model capability acceptance.
 
-维护时不要改用户全局 npm 源、代理、权限、提示词或启动中的服务。准备副本不需要 sudo；系统目录始终保持原状。
+During maintenance, do not change the user's global npm registry, proxy, permissions, prompts, or a running service. Preparing the copy does not need sudo; system directories always stay untouched.

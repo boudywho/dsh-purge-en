@@ -67,7 +67,7 @@ test("real Cordis late service, replacement and parent reload retain commands an
       await routes.get("/dsh-purge/update").handler(req,res);
       assert.equal(res.code,500);
       // Windows can reject this plaintext fixture at file protection before JSON parsing.
-      assert.match(JSON.parse(res.body).error,/无法读取更新密钥设置.*JSON|Windows 更新密钥文件保护失败/);
+      assert.match(JSON.parse(res.body).error,/unable to read the update secret settings.*JSON|Windows update secret file protection failed/);
       assert(!res.body.includes("FAKE_SECRET"));
       assert.equal(fs.readFileSync(path.join(tmp,"dsh-purge/update-channel.json"),'utf8'),"FAKE_SECRET_broken_json");
     }

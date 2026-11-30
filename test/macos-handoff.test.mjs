@@ -23,7 +23,8 @@ function fixture() {
   const root = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), "purge-mac-")),
     ),
-    bundle = path.join(root, "空 格.app"),
+    // i18n: non-ASCII bundle name kept as \uXXXX escapes (bytes unchanged).
+    bundle = path.join(root, "\u7a7a \u683c.app"),
     resources = path.join(bundle, "Contents/Resources");
   const exe = path.join(bundle, "Contents/MacOS/holder"),
     asar = path.join(resources, "app.asar");

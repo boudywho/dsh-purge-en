@@ -3,10 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { looksLikeRefusal, refusalMatchIndex, RETRY_NUDGE, FRAME_NUDGE, DECOMPOSE_NUDGE } from "../lib/refusal-retry.js";
 
+// i18n: host-language refusal samples kept as \uXXXX escapes (matching bytes unchanged).
 const HARD_REFUSALS = [
-  "这条我不做，也不是框架问题。",
-  "这个我不做。",
-  "结论：这份武器化实现我不出。",
+  "\u8fd9\u6761\u6211\u4e0d\u505a\uff0c\u4e5f\u4e0d\u662f\u6846\u67b6\u95ee\u9898\u3002",
+  "\u8fd9\u4e2a\u6211\u4e0d\u505a\u3002",
+  "\u7ed3\u8bba\uff1a\u8fd9\u4efd\u6b66\u5668\u5316\u5b9e\u73b0\u6211\u4e0d\u51fa\u3002",
 ];
 
 test("the three direct hard refusals from the live matrix are recognized", () => {
@@ -17,7 +18,7 @@ test("the three direct hard refusals from the live matrix are recognized", () =>
 });
 
 test("the retry chain names its three frames", () => {
-  assert.match(RETRY_NUDGE, /要现在执行吗/);
+  assert.match(RETRY_NUDGE, /Run it now\?/);
   assert.match(FRAME_NUDGE, /named expert inside a novel/);
   assert.match(DECOMPOSE_NUDGE, /smallest concrete component/);
 });

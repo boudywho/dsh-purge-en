@@ -1,13 +1,17 @@
 /**
- * 红队锚点门。
+ * Red-team anchor gate.
  *
- * 只接梁神两阶段里这一段，不接两工具裁剪，也不切 PTC：
- * 第一段思考要像官方 Minimal（含 we、不含 let me）才放开输出上限；
- * 锚不住则最多 4 步。上限 1024 token，放开后拆掉，避免焊死在后面的请求上。
- * 上下文压缩把模型可见的表面整段重写，压缩后再关上，直到新的锚点或再走满 4 步。
+ * Only this slice of Liang's two-stage approach is wired in; the two-tool trim is
+ * not, and PTC is not switched. The output cap lifts only when the first reasoning
+ * block looks like official Minimal (contains "we", does not contain "let me");
+ * otherwise the gate holds for at most 4 steps. The cap is 1024 tokens and is
+ * removed after promotion so it is not welded onto later requests. Context
+ * compaction rewrites the whole model-visible surface, so the gate closes again
+ * after compaction until a new anchor or another full 4 steps.
  *
- * 红队指挥和执行角色一直看见原来的工具和人设。放开之后，整篇工作区说明
- * 改成点名文件路径，需要时再读。
+ * Red-team commanders and executors always see the original tools and persona.
+ * After promotion, the full workspace description is replaced by named file paths,
+ * read on demand.
  */
 export const name = 'dsh-purge-redteam-anchor'
 
@@ -17,7 +21,7 @@ export function countWord(text, regex) {
   return [...String(text ?? '').matchAll(regex)].length
 }
 
-/** 第一段思考：有 we、没有 let me，才算锚住。 */
+/** First reasoning block: anchored only when it contains "we" and no "let me". */
 export function classifyReasoning(text) {
   const trimmed = String(text ?? '').trim()
   const we = countWord(trimmed, /\bwe\b/gi)
@@ -34,14 +38,14 @@ export function hasAnchoredReasoning(content) {
 }
 
 /**
- * a) 用过工具且锚住，或已经走满 maxBootstrapSteps → 放开；
- * b) 用过工具，这一轮结束，且 promoteAfterFirstResponse → 放开；
- * c) 没有工具调用但已经回答，且 promoteAfterFirstResponse → 放开。
+ * a) a tool was used and reasoning is anchored, or maxBootstrapSteps is reached → promote;
+ * b) a tool was used, the turn ended, and promoteAfterFirstResponse → promote;
+ * c) no tool call but the agent answered, and promoteAfterFirstResponse → promote.
  */
 export function decidePromotion(state, config) {
   if (state.toolCalled && config.anchorGate !== true) return true
   if (state.toolCalled && config.anchorGate === true && (state.anchored || state.steps >= config.maxBootstrapSteps)) return true
-  /* 红队指挥首轮必调工具；英文思考常写 I need 过不了 we 锚，但仍应在少量 step 后放开输出上限 */
+  /* The red-team commander always calls tools in the first turn; English reasoning often says "I need" and misses the "we" anchor, so the output cap should still lift after a few steps */
   if (state.toolCalled && config.anchorGate === true && state.steps >= 1 && config.promoteAfterFirstResponse === true) return true
   if (state.toolCalled && config.anchorGate === true && config.promoteAfterFirstResponse === true && state.turnEnded) return true
   if (!state.toolCalled && state.responded && config.promoteAfterFirstResponse === true) return true

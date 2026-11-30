@@ -1,27 +1,27 @@
 ---
 name: dir-bruteforce
-description: 目录与文件爆破：后台入口、备份文件、配置泄露、源码与版本库暴露（ffuf/feroxbuster/dirsearch/gobuster）
-whenToUse: 已确认 Web 存活但指纹无直接 Nday 线索；需要找后台入口、备份、配置、源码、上传点等隐藏路径
+description: "Directory and file brute force: admin panels, backup files, configuration leaks, source code and VCS exposure (ffuf/feroxbuster/dirsearch/gobuster)"
+whenToUse: Web liveness is confirmed but the fingerprint gives no direct Nday lead; you need to find admin panels, backups, configs, source code, upload points and other hidden paths
 role: vuln-scan
 enabled: true
 ---
 
-# 目录与文件爆破（找入口的主力）
+# Directory and file brute force (the workhorse for finding entry points)
 
-**实战里大部分入口不是 CVE 打进去的，是目录爆破扫出来的**：后台 `/admin`、备份 `www.zip`、配置 `.env`、
-源码 `.git/`、接口文档 `swagger-ui.html`、上传点、调试页、actuator/druid 监控台。
-本技能覆盖本机已就位的四个工具，**不要只用一个**——它们的字典与判定逻辑不同，互补。
+**In real engagements most entry points are not opened by a CVE but swept up by directory brute force**: admin panels `/admin`, backups `www.zip`, configs `.env`,
+source `.git/`, API docs `swagger-ui.html`, upload points, debug pages, actuator/druid consoles.
+This skill covers the four tools already in place locally, **do not use only one** — their wordlists and decision logic differ and complement each other.
 
-## 本机工具
+## Local tools
 
-| 工具 | 路径 | 版本 | 特点 |
+| Tool | Path | Version | Characteristics |
 | --- | --- | --- | --- |
-| **feroxbuster** | `/usr/bin/feroxbuster` | 2.13.1 | Rust，递归爆破最强，自动跟随目录层级，**首选** |
-| **ffuf** | `/usr/bin/ffuf` | 2.1.0-dev | 最快、最灵活，支持多字典/vhost/参数 fuzz |
-| **dirsearch** | `$DSH_HOME/redteam/toolkit/dirsearch/dirsearch` | v0.5.0 | Python。`setup.sh` 不下载，需自行放到该路径 |
-| **gobuster** | `/usr/bin/gobuster` | — | 轻量稳定，dir/dns/vhost 三模式 |
+| **feroxbuster** | `/usr/bin/feroxbuster` | 2.13.1 | Rust, best recursive brute force, follows directory levels automatically, **first choice** |
+| **ffuf** | `/usr/bin/ffuf` | 2.1.0-dev | Fastest, most flexible, supports multiple wordlists/vhost/parameter fuzzing |
+| **dirsearch** | `$DSH_HOME/redteam/toolkit/dirsearch/dirsearch` | v0.5.0 | Python. `setup.sh` does not download it, place it at that path yourself |
+| **gobuster** | `/usr/bin/gobuster` | — | Lightweight and stable, three modes dir/dns/vhost |
 
-## 一、feroxbuster（首选：递归 + 自动过滤）
+## 1. feroxbuster (first choice: recursion + automatic filtering)
 
 ```bash
 feroxbuster -u https://target.example.com \
@@ -32,27 +32,27 @@ feroxbuster -u https://target.example.com \
   -o runs/ferox-target.txt --json -o runs/ferox-target.json
 ```
 
-要点：`-d 3`（递归深度）别开太大；`--rate-limit` 交给服务器喘气；`-x` 后缀表必须带**备份与配置类**。
+Key points: do not set `-d 3` (recursion depth) too high; give the server room to breathe with `--rate-limit`; the `-x` suffix list must include **backup and configuration** types.
 
-## 二、ffuf（最快，多字典 / vhost / 参数）
+## 2. ffuf (fastest, multi-wordlist / vhost / parameters)
 
 ```bash
-# 目录与文件（两轮：先目录，再按命中的目录加后缀）
+# Directories and files (two rounds: directories first, then add suffixes on the directories that hit)
 ffuf -u https://target/FUZZ -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt \
   -mc 200,204,301,302,307,401,403,500 -fc 404 -t 40 -rate 80 -timeout 10 \
   -o runs/ffuf-dir.json -of json
 
-# 敏感文件（备份/配置/源码/密钥）
+# Sensitive files (backups/configs/source/keys)
 ffuf -u https://target/FUZZ -w /usr/share/seclists/Discovery/Web-Content/quickhits.txt \
   -mc all -fc 404 -t 40 -o runs/ffuf-quick.json -of json
 
-# vhost 虚拟主机发现（同 IP 多站点，边缘资产常从这里出来）
+# vhost discovery (several sites on one IP; edge assets often come out of here)
 ffuf -u https://target/ -H "Host: FUZZ.example.com" \
   -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-20000.txt \
   -fs 0 -mc all -t 50 -o runs/ffuf-vhost.json -of json
 ```
 
-## 三、dirsearch（字典全，适合补漏）
+## 3. dirsearch (big wordlists, good for filling gaps)
 
 ```bash
 $DSH_HOME/redteam/toolkit/dirsearch/dirsearch \
@@ -61,55 +61,55 @@ $DSH_HOME/redteam/toolkit/dirsearch/dirsearch \
   -r -R 3 --format json -o runs/dirsearch-target.json
 ```
 
-## 四、gobuster（轻量兜底）
+## 4. gobuster (lightweight fallback)
 
 ```bash
 gobuster dir -u https://target -w /usr/share/seclists/Discovery/Web-Content/common.txt \
   -x php,asp,aspx,jsp,zip,bak -t 30 -k -o runs/gobuster-target.txt
 ```
 
-## 字典（本机已有，优先用这些）
+## Wordlists (available locally, prefer these)
 
-| 用途 | 路径 |
+| Purpose | Path |
 | --- | --- |
-| 大目录字典 | `/usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt` |
-| 中目录字典 | `/usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt` |
-| 常见文件 | `/usr/share/seclists/Discovery/Web-Content/common.txt` |
-| 敏感文件（quickhits） | `/usr/share/seclists/Discovery/Web-Content/quickhits.txt` |
-| 子域（vhost 用） | `/usr/share/seclists/Discovery/DNS/subdomains-top1million-20000.txt` |
+| Large directory wordlist | `/usr/share/seclists/Discovery/Web-Content/raft-large-directories.txt` |
+| Medium directory wordlist | `/usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt` |
+| Common files | `/usr/share/seclists/Discovery/Web-Content/common.txt` |
+| Sensitive files (quickhits) | `/usr/share/seclists/Discovery/Web-Content/quickhits.txt` |
+| Subdomains (for vhost) | `/usr/share/seclists/Discovery/DNS/subdomains-top1million-20000.txt` |
 
-字典目录：`/usr/share/seclists`、`/usr/share/wordlists`。**缺字典时**用 `redteam_credential_list` 里已收集的
-单位词（品牌名、拼音缩写）自造小字典——针对性字典命中率往往高于通用大字典。
+Wordlist directories: `/usr/share/seclists`, `/usr/share/wordlists`. **When a wordlist is missing**, build a small one from the
+company terms already collected in `redteam_credential_list` (brand names, pinyin abbreviations) — a targeted wordlist often beats a generic large one.
 
-## 重点目标（扫到就要跟到底）
+## Key targets (once hit, follow through to the end)
 
-| 命中 | 下一步 |
+| Hit | Next step |
 | --- | --- |
-| `/admin`、`/manage`、`/login`、后台路径 | 交给账号权限路线：默认口令/弱口令（技能 `credential-attack`） |
-| `.git/`、`.svn/`、`.env`、`config.php.bak`、`www.zip`、`web.rar` | **源码与配置泄露**：拉下来找数据库连接串、密钥、硬编码账号 → `redteam_credential_add` |
-| `swagger-ui.html`、`/v2/api-docs`、`/openapi.json` | 提取全量接口清单 → 未授权与越权探测（技能 `unauth-exploit`） |
-| `actuator`、`druid`、`/console`、`/jmx` | 未授权监控台，常直通 RCE 或数据库 |
-| 上传点、导入、备份恢复、模板/报表设计 | 交给漏洞利用角色串 getshell 链 |
-| `.ssh/`、`id_rsa`、`*.pem`、`*.jks` | 私钥泄露 → 直接尝试登录（`ssh -i`） |
+| `/admin`, `/manage`, `/login`, admin paths | Hand over to the account/permission line: default/weak passwords (skill `credential-attack`) |
+| `.git/`, `.svn/`, `.env`, `config.php.bak`, `www.zip`, `web.rar` | **Source and configuration leak**: pull it down and look for database connection strings, keys, hard-coded accounts → `redteam_credential_add` |
+| `swagger-ui.html`, `/v2/api-docs`, `/openapi.json` | Extract the full endpoint inventory → unauthorized-access and IDOR testing (skill `unauth-exploit`) |
+| `actuator`, `druid`, `/console`, `/jmx` | Unauthenticated consoles, often a straight path to RCE or the database |
+| Upload points, import, backup restore, template/report designers | Hand to the exploitation role to chain into getshell |
+| `.ssh/`, `id_rsa`, `*.pem`, `*.jks` | Private key leak → try logging in directly (`ssh -i`) |
 
-## 降噪与自保
+## Noise reduction and self-preservation
 
-1. **必须先过滤 404 的软 404**：先请求一个不存在的随机路径，看返回状态码与响应长度，用它做 `--filter-size` / `-fs`。
-2. **限速**：`-rate 80` / `--delay 0.1` / `-t 30` 起步；被 WAF 拦（大量 403/429）先降到 5–10 req/s。
-3. **别碰危险路径**：`/logout`、`/reboot`、`/shutdown`、`/delete*`、`/reset*` 这类会改状态的不要爆破，
-   字典里遇到也要排除（会造成业务中断，且演练记分不认）。
-4. **被封 >3 次放弃**该资产（`redteam_asset_test` status=abandoned + blocked=true），转下一个。
-5. **内网目标走隧道**：feroxbuster `--proxy socks5://127.0.0.1:1080`、ffuf `-x socks5://127.0.0.1:1080`
-   （技能 `suo5-tunnel`）。
+1. **Filter soft-404s first**: request a random non-existent path, look at the returned status code and response length, and use that for `--filter-size` / `-fs`.
+2. **Rate limiting**: start at `-rate 80` / `--delay 0.1` / `-t 30`; if a WAF blocks you (lots of 403/429) drop to 5–10 req/s first.
+3. **Do not touch dangerous paths**: `/logout`, `/reboot`, `/shutdown`, `/delete*`, `/reset*` change state — do not brute-force them,
+   and exclude them when they appear in a wordlist (they cause outages, and the drill scoring does not acknowledge them).
+4. **Banned >3 times: abandon** the asset (`redteam_asset_test` status=abandoned + blocked=true) and move to the next one.
+5. **Internal targets go through the tunnel**: feroxbuster `--proxy socks5://127.0.0.1:1080`, ffuf `-x socks5://127.0.0.1:1080`
+   (skill `suo5-tunnel`).
 
-## 输出与落库（强制）
+## Output and recording (mandatory)
 
-1. **隐藏路径本身不是得分项**，但**每个拿到东西的路径都要落库**：
-   - 找到后台/上传点/接口文档 → 记进该资产 `redteam_asset_test` 的 `surface`（追加式），交给漏洞发现/利用的下一个动作；
-   - 泄露源码/配置/密钥/凭据 → `redteam_credential_add`（`source=配置泄露`，`tool` 写路径与命令，明文写 `secret_value`）；
-   - 未授权可访问的接口/监控台 → 直接 `redteam_vuln_add`（含 `evidence` 回显）+ `redteam_http_evidence_add`。
-2. 每个关键动作 `redteam_chain_add`：`stage_code=internet`（或 `internal`），
-   `tool` 写实际命令原文（例如 `feroxbuster -u https://target -w raft-large-directories.txt -x php,zip,bak -d 3 --rate-limit 80`），
-   `result` 写命中摘要（例如 `命中 /admin/、/backup/www.zip、/.env`）。
-3. 跑完立刻 `redteam_asset_test` 回写 `status`/`test`/`surface`——不写状态后面的人一定重复扫。
-4. 字典与结果文件一律放 `runs/`（报告要能复现）。
+1. **A hidden path by itself is not a score item**, but **every path that yields something must be recorded**:
+   - admin panel/upload point/API docs found → record in that asset's `redteam_asset_test` `surface` (appended), and hand to the next vulnerability discovery/exploitation action;
+   - leaked source/config/keys/credentials → `redteam_credential_add` (`source=config-leak`, `tool` holding the path and command, `secret_value` in plaintext);
+   - interfaces/consoles reachable without authorization → `redteam_vuln_add` directly (with `evidence` output) + `redteam_http_evidence_add`.
+2. `redteam_chain_add` for every key action: `stage_code=internet` (or `internal`),
+   with `tool` holding the verbatim command (e.g. `feroxbuster -u https://target -w raft-large-directories.txt -x php,zip,bak -d 3 --rate-limit 80`),
+   and `result` a summary of hits (e.g. `hits: /admin/, /backup/www.zip, /.env`).
+3. Write back `status`/`test`/`surface` with `redteam_asset_test` as soon as the run finishes — without the status written, the next person will definitely rescan it.
+4. Wordlists and result files always go in `runs/` (the report must be reproducible).

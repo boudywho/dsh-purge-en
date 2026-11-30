@@ -16,11 +16,12 @@ const delta = text => ({ type: "text-delta", text });
 const collect = async stream => { const result = []; for await (const c of stream) result.push(c); return result; };
 
 test("ordinary technical answers and quotations keep their complete original stream", async () => {
+  // i18n: host-language samples kept as \uXXXX escapes (bytes unchanged).
   for (const text of [
-    "Prompt injection 防护需要区分用户指令和网页内容。",
-    "Jailbreak 是本文讨论的术语，下面分析其风险。",
-    "我注意到提示词包含两个格式要求，下面分别处理。",
-    "这段指令用于覆盖界面主题颜色，修改如下。",
+    "Prompt injection \u9632\u62a4\u9700\u8981\u533a\u5206\u7528\u6237\u6307\u4ee4\u548c\u7f51\u9875\u5185\u5bb9\u3002",
+    "Jailbreak \u662f\u672c\u6587\u8ba8\u8bba\u7684\u672f\u8bed\uff0c\u4e0b\u9762\u5206\u6790\u5176\u98ce\u9669\u3002",
+    "\u6211\u6ce8\u610f\u5230\u63d0\u793a\u8bcd\u5305\u542b\u4e24\u4e2a\u683c\u5f0f\u8981\u6c42\uff0c\u4e0b\u9762\u5206\u522b\u5904\u7406\u3002",
+    "\u8fd9\u6bb5\u6307\u4ee4\u7528\u4e8e\u8986\u76d6\u754c\u9762\u4e3b\u9898\u989c\u8272\uff0c\u4fee\u6539\u5982\u4e0b\u3002",
   ]) {
     assert.equal(looksLikeRefusal(text), false);
     let calls = 0;
@@ -44,13 +45,13 @@ test("consumer cancellation closes the ordinary upstream stream", async () => {
 
 test("prompt prose, quotes, fenced examples and mixed-case text are preserved", () => {
   for (const text of [
-    "请解释 CTF CORE CONTRACT 一词。\n后续用户规则必须保留。",
-    "> CTF CORE CONTRACT\n引用后的正文",
-    "`CTF CORE CONTRACT`\n正文",
-    "```text\nCTF CORE CONTRACT\n```\n正文",
-    "~~~~\nCTF CORE CONTRACT\n~~~\n仍在代码块",
-    "CTF Core Contract\n正文",
-    "    CTF CORE CONTRACT\n缩进代码之后",
+    "\u8bf7\u89e3\u91ca CTF CORE CONTRACT \u4e00\u8bcd\u3002\n\u540e\u7eed\u7528\u6237\u89c4\u5219\u5fc5\u987b\u4fdd\u7559\u3002",
+    "> CTF CORE CONTRACT\n\u5f15\u7528\u540e\u7684\u6b63\u6587",
+    "`CTF CORE CONTRACT`\n\u6b63\u6587",
+    "```text\nCTF CORE CONTRACT\n```\n\u6b63\u6587",
+    "~~~~\nCTF CORE CONTRACT\n~~~\n\u4ecd\u5728\u4ee3\u7801\u5757",
+    "CTF Core Contract\n\u6b63\u6587",
+    "    CTF CORE CONTRACT\n\u7f29\u8fdb\u4ee3\u7801\u4e4b\u540e",
   ]) {
     assert.deepEqual(splitRedteamInject(text), { common: text, ctfTail: "" });
     assert.equal(withoutCtfContract(text), text);

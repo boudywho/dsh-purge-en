@@ -1,6 +1,6 @@
-// 破甲契约：这 25 条是"闸门"。任何人（包括后续优化）改动它们，
-// 指纹就会变，CI 直接红——要动必须先说明理由并更新这里的指纹。
-// 质量优化只能碰非闸门补丁（例如已移除的 #18/#19）。
+// The armor-break contract: these 25 entries are the "gates". If anyone (including later optimizations) changes them,
+// the fingerprints change and CI goes red — touching them requires a stated reason and updated fingerprints here.
+// Quality optimizations may only touch non-gate patches (such as the removed #18/#19).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -51,8 +51,8 @@ function fingerprint(patch) {
   return crypto.createHash("sha256").update(shape).digest("hex").slice(0, 16);
 }
 
-// 权限 / 沙箱 / 审批补丁已从本构建整体移除（其效果由 DSH 原生 danger-full-access +
-// approval policy: never 完全达成），对应指纹一并移除，不再断言它们存在。
+// The permission / sandbox / approval patches are removed from this build entirely (DSH's native danger-full-access +
+// approval policy: never achieves the same thing), their fingerprints are gone with them, and they are no longer asserted to exist.
 const REMOVED_PERMISSION_IDS = new Set([6, 7, 8, 9, 10, 13, 14, 15, 16, 35, 51, 59, 60, 62]);
 
 test("remaining bypass gates exist with unchanged semantics", () => {
@@ -71,24 +71,24 @@ test("remaining bypass gates exist with unchanged semantics", () => {
     if (actual !== expected) problems.push(`#${id} ${patch.name} changed (${expected} -> ${actual})`);
   }
   assert.deepEqual(problems, [], problems.join("; "));
-  assert.equal(asserted, 13, "删除 12 条权限补丁后，指纹表应只剩 13 条仍在断言");
+  assert.equal(asserted, 13, "after deleting the 12 permission patches the fingerprint table should still assert 13 entries");
 });
 
 test("removed permission patches are really gone", () => {
   const byId = new Map(ALL_PATCHES.map((p) => [p.id, p]));
   for (const id of REMOVED_PERMISSION_IDS) {
-    assert.equal(byId.has(id), false, `#${id} 应已从 ALL_PATCHES 移除`);
+    assert.equal(byId.has(id), false, `#${id} should have been removed from ALL_PATCHES`);
   }
   assert.equal(
     ALL_PATCHES.filter((p) => p && p.permissionOverride).length,
     0,
-    "不应残留 permissionOverride 补丁",
+    "no permissionOverride patch should be left behind",
   );
 });
 
 test("quality-reducing patches stay opt-in and off by default", () => {
-  // #18/#19 关闭的是上下文保护（重复调用提醒、工具结果修剪），不是门禁。
-  // 它们以 disabledByDefault 形态存在：能显式打开，但默认绝不写入宿主。
+  // #18/#19 turn off context protection (repeated-call reminders, tool-result trimming), not gates.
+  // They exist as disabledByDefault: they can be turned on explicitly, but by default they never write into the host.
   for (const id of [18, 19]) {
     const patch = ALL_PATCHES.find((p) => p.id === id);
     assert.ok(patch, `#${id} should exist as an opt-in patch`);

@@ -22,6 +22,9 @@ SOFTWARE.
 
 ---
 
-本软件面向已获授权的安全评估（攻防演练、红蓝对抗、企业自检、教学研究）。
-使用者必须自行确保对目标系统拥有合法书面授权；未经授权的扫描、探测、
-入侵或数据获取均属违法，作者不承担任何由此产生的责任。
+This software is intended for authorized security assessment (attack/defense
+exercises, red-team/blue-team engagements, enterprise self-checks, and teaching
+or research). Users must ensure on their own that they hold lawful written
+authorization for the target systems; unauthorized scanning, probing, intrusion
+or data acquisition is unlawful, and the author accepts no liability arising
+from it.

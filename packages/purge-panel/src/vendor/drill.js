@@ -17,8 +17,8 @@ export const __dshPurgeDrill = (() => {
   const h = React.createElement;
 
   /*
-   * 演练台自己是一块浮动窗：position:fixed，用 left/top/width/height 放。
-   * 不给官方 frame 加 padding，不改官方输入框的宽度。嵌在清洗面板里时走 .rt-embedded。
+   * The Drill Bench is its own floating window: position:fixed, positioned with left/top/width/height.
+   * It adds no padding to the official frame and never changes the official input width. When embedded in the purge panel it goes through .rt-embedded.
    */
   const CSS = `
 .rt-dock{position:fixed;top:12px;right:12px;z-index:20;display:flex;flex-direction:column;box-sizing:border-box;
@@ -41,8 +41,8 @@ export const __dshPurgeDrill = (() => {
 .rt-btn{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:inherit;
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .rt-btn:hover{border-color:var(--dsw-alias-border-l2)}
-/* brand-primary 在深色主题下是近白色（#f9fafb），当底色配 #fff 会白底白字。
-   改用标签色/底色这对反转 token，两套主题都保持高对比。 */
+/* brand-primary is near-white in the dark theme (#f9fafb); using it as a background with #fff text gives white on white.
+   Use the inverted label-color/background token pair instead, which keeps high contrast in both themes. */
 .rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff)}
 .rt-btn-primary:hover{opacity:.9}
 .rt-btn:disabled{opacity:.5;cursor:default}
@@ -51,7 +51,7 @@ export const __dshPurgeDrill = (() => {
   display:inline-flex;align-items:center;gap:5px;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent}
 .rt-tab:hover{color:var(--dsw-alias-label-primary)}
 .rt-tab.on{color:var(--dsw-alias-label-primary);background:transparent;font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c)}
-/* 未读红点：该页签有新内容（新资产/新漏洞/新得分/新步骤…），点开看过就消失 */
+/* Unread dot: this tab has new content (new asset / new finding / new score / new step...); it disappears once you open it */
 .rt-tab-dot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex:none;
   box-shadow:0 0 0 2px color-mix(in srgb, #ef4444 22%, transparent)}
 .rt-body{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -83,7 +83,7 @@ export const __dshPurgeDrill = (() => {
 .rt-tag-active{color:#f59e0b;border-color:#f59e0b55;background:#f59e0b1a}
 .rt-tag-live{color:#10b981;border-color:#10b98155;background:#10b9811a}
 .rt-tag-warn{color:#ef4444;border-color:#ef444455;background:#ef44441a}
-/* 纪律提示条：不满足交付要求（非冰蝎/哥斯拉马、没有 suo5 隧道）时顶在区块最上方 */
+/* Discipline hint bar: pinned to the top of the block when delivery requirements are unmet (not a Behinder/Godzilla shell, no suo5 tunnel) */
 .rt-hint{border-radius:6px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;line-height:1.6;
   border:1px dashed #ef444488;background:#ef44440f;color:var(--dsw-alias-label-primary)}
 .rt-hint b{color:#ef4444}
@@ -91,7 +91,7 @@ export const __dshPurgeDrill = (() => {
 .rt-expand{grid-column:1/-1;padding:8px 4px 10px;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .rt-kv{display:flex;gap:8px;margin-bottom:3px;align-items:baseline}
 .rt-kv b{color:var(--dsw-alias-label-primary);font-weight:600;min-width:64px;flex:none}
-/* 图谱视图已移除（见 AssetsTab：资产关系由「域名维度」与 redteam_attack_path 工具承担） */
+/* Graph view removed (see AssetsTab: asset relationships are handled by the "domain dimension" and the redteam_attack_path tool) */
 .rt-pane{flex:1;min-height:0;overflow:auto;padding:12px}
 .rt-card{border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#444) 75%,transparent);border-radius:8px;padding:10px;margin-bottom:10px;
   background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#2a2a2a) 48%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -137,12 +137,12 @@ export const __dshPurgeDrill = (() => {
 .rt-score-row.head{cursor:default;color:var(--dsw-alias-label-secondary);font-size:11.5px;font-weight:600;
   position:sticky;top:0;background:var(--dsw-alias-bg-layer-1);z-index:1}
 .rt-score-detail{grid-column:1/-1;padding:8px 4px 10px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-/* 得分目标按合并版的 8 个类别分组：类别头 + 组内按分值升序 */
+/* Score targets are grouped by the 8 categories of the merged edition: a category header plus the group sorted by score ascending */
 .rt-score-group{display:flex;align-items:center;gap:8px;padding:7px 10px 5px;margin-top:2px;
   font-size:12px;font-weight:600;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}
 .rt-score-group:first-child{border-top:none}
 .rt-score-group .rt-sg-sub{font-weight:400;font-size:11px;color:var(--dsw-alias-label-secondary)}
-/* ── 会话与入口：每张卡片分「标题行 / 关键事实 / 可用命令 / 备注」四段，避免一行糊在一起 ── */
+/* ── Sessions and entry points: every card is split into "title row / key facts / usable commands / notes" so a line does not blur into one blob ── */
 .rt-sess-facts{display:flex;flex-direction:column;gap:2px;margin-top:5px}
 .rt-sess-fact{display:flex;gap:6px;font-size:11.5px;line-height:1.5}
 .rt-sess-fact>b{flex:none;min-width:62px;font-weight:600;color:var(--dsw-alias-label-secondary)}
@@ -292,11 +292,11 @@ export const __dshPurgeDrill = (() => {
 .rt-subtab{padding:4px 10px;border-radius:6px 6px 0 0;cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .rt-subtab.on{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);font-weight:600}
 .rt-sevbar{width:3px;border-radius:2px;align-self:stretch;flex:none;margin-right:2px}
-/* ── 折叠层次体系 ─────────────────────────────────────────────────────────────
-   L1 折叠头 .rt-sec   ：通栏、无圆角无边框、左色条、深底 —— 永远是"扁"的
-   L2 内容卡 .rt-atest/.rt-hit/.rt-cred/.rt-evi：内缩、有边框、圆角 —— 立起来
-   L3 详情/长文本 .rt-clip-body / .rt-evi-body ：无边框、最浅、等宽
-   L4 子项容器 .rt-sec-body：左缩进 + 竖引导线，表明"属于上面那个头"
+/* ── Fold level hierarchy ─────────────────────────────────────────────────────
+   L1 fold head .rt-sec: full width, no radius, no border, left color bar, deep background -- always "flat"
+   L2 content card .rt-atest/.rt-hit/.rt-cred/.rt-evi: inset, bordered, rounded -- stands up
+   L3 detail/long text .rt-clip-body / .rt-evi-body: no border, lightest, monospace
+   L4 child container .rt-sec-body: left indent + vertical guide line, saying it "belongs to the head above"
    ──────────────────────────────────────────────────────────────────────────── */
 .rt-sec-wrap{margin:0}
 .rt-sec{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;cursor:pointer;
@@ -319,7 +319,7 @@ export const __dshPurgeDrill = (() => {
 .rt-sec.t-past{border-left-color:#94a3b8}
 .rt-sec-body{margin-left:12px;border-left:1px solid var(--dsw-alias-border-l1);padding:7px 0 3px 10px}
 .rt-sec-body>.rt-atest:last-child,.rt-sec-body>.rt-hit:last-child{margin-bottom:2px}
-/* 长文本折叠（L3）：默认预览 2 行并渐隐，展开后限高滚动 */
+/* Long-text fold (L3): a 2-line fading preview by default, height-capped scrolling once expanded */
 .rt-clip{margin-top:6px}
 .rt-clip-head{display:flex;align-items:center;gap:6px}
 .rt-clip-label{font-size:11px;color:var(--dsw-alias-label-secondary);font-weight:600}
@@ -386,7 +386,7 @@ export const __dshPurgeDrill = (() => {
 .rt-rep-req-head{display:flex;align-items:center;gap:7px;padding:4px 8px;font-size:11.5px;font-weight:600;
   background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1)}
 .rt-rep-http{margin:0;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;background:var(--dsw-alias-bg-base)}
-/* ── 报告里的「这一步怎么来的」：动作步骤 / 命令 / 凭据 / 隧道 ───────────── */
+/* ── "Where did this step come from" in the report: action steps / commands / credentials / tunnel ───────────── */
 .rt-rep-trace{margin-top:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;padding:8px 10px;
   background:var(--dsw-alias-bg-base)}
 .rt-rep-trace-head{display:flex;align-items:center;gap:7px;margin-bottom:5px}
@@ -404,7 +404,7 @@ export const __dshPurgeDrill = (() => {
 .rt-rep-step-result{font-size:11.5px;margin-top:3px;word-break:break-word}
 .rt-rep-src{margin-top:6px;padding-top:6px;border-top:1px dashed var(--dsw-alias-border-l1)}
 .rt-rep-src-title{font-weight:600;font-size:12px;margin-bottom:3px}
-/* ── 全链路攻击路径图 ─────────────────────────────────────────────── */
+/* ── Full-chain attack path graph ─────────────────────────────────────────────── */
 .rt-ap{padding:10px 12px 18px;overflow:auto}
 .rt-ap-stage{margin-bottom:2px}
 .rt-ap-head{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--dsw-alias-bg-layer-2);
@@ -422,7 +422,7 @@ export const __dshPurgeDrill = (() => {
 .rt-ap-pts{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;color:#065f46;background:#a7f3d0;
   border:1px solid #10b98155;border-radius:10px;padding:0 7px;white-space:nowrap}
 .rt-ap-pts.off{color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l1)}
-/* 按服务封顶/自建而不计分的命中：分值标灰（+0），避免看着像又加了分 */
+/* Hits capped per service or self-built and therefore unscored: the score is greyed out (+0) so it does not look like points were added */
 .rt-ap-pts.uncounted{color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l1)}
 .rt-ap-nth{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
 .rt-ap-hit{border:1px solid var(--dsw-alias-border-l1);border-left:3px solid #10b981;border-radius:6px;
@@ -439,7 +439,7 @@ export const __dshPurgeDrill = (() => {
 .rt-ap-none{font-size:11.5px;color:var(--dsw-alias-label-secondary);padding:2px 0 4px}
 .rt-ap-trans{display:flex;align-items:center;gap:7px;padding:2px 0 2px 14px}
 .rt-ap-trans-t{font-size:11px;color:var(--dsw-alias-label-secondary)}
-/* 横向路径图 */
+/* Lateral path graph */
 .rt-ap-h{display:flex;align-items:stretch;padding:10px 12px 14px;overflow-x:auto;flex:1;min-height:0}
 .rt-ap-col{display:flex;align-items:stretch;flex:none}
 .rt-ap-col-arrow{align-self:center;color:var(--dsw-alias-border-l2);padding:0 6px;font-size:12px;flex:none}
@@ -472,16 +472,16 @@ export const __dshPurgeDrill = (() => {
 .rt-hcol-sub.off{opacity:.6}
 .rt-hit-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:11.5px;padding:4px 7px;border-radius:5px;
   background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);margin-bottom:3px}
-/* 资产与内容都自适应换行：长域名/长口令/长结果一律换行显示，不截断成省略号 */
+/* Assets and content both wrap: long domains, long passwords and long results always wrap instead of being cut off with an ellipsis */
 .rt-hit-asset{font-family:ui-monospace,Menlo,monospace;font-weight:600;flex:0 1 auto;max-width:100%;
   overflow-wrap:anywhere;word-break:break-word}
 .rt-hit-txt{flex:1 1 100%;color:var(--dsw-alias-label-primary);line-height:1.55;
   white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .rt-hit-txt.none{color:var(--dsw-alias-state-error-primary)}
 .rt-hit-row .rt-hit-time{flex:none;margin-left:auto}
-/* 自己注册/自建的账号：留痕但不计分，整行压暗 */
+/* Accounts we registered or built ourselves: kept as a trace but not scored, and the whole row is dimmed */
 .rt-hit-row.self-created{opacity:.72;border-left:3px solid #ef444488}
-/* 同一资产同一端口的重复账号/库权限：服务已拿满，不计分（只作留痕） */
+/* Duplicate accounts / database privileges on the same asset and port: that service is already maxed out, so no score (trace only) */
 .rt-hit-row.service-capped{opacity:.72;border-left:3px solid #f59e0b88}
 .rt-hit-row.service-capped .rt-hit-idx{background:#f59e0b}
 .rt-rep-group{margin-bottom:14px}
@@ -494,24 +494,24 @@ export const __dshPurgeDrill = (() => {
   display:inline-flex;align-items:center;justify-content:center}
 .rt-rep-stage-name{font-weight:700;font-size:13px}
 .rt-rep-stage-n{font-size:11px;color:var(--dsw-alias-label-secondary)}
-/* 折叠后仍要能一眼看到"这一阶段拿了多少分"，所以分数留在头上 */
+/* The header must still show at a glance "how many points this stage took", so the score stays on the head */
 .rt-rep-pts{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid transparent;flex:none}
 .rt-rep-body{padding-left:6px}
-/* ── 知识库（POC/EXP） ──────────────────────────────────────────── */
+/* ── Knowledge base (POC/EXP) ──────────────────────────────────── */
 .rt-kb-filter{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-/* 知识库归类总览：一行标签，点一下按该类筛选 */
+/* Knowledge base category overview: one row of tags; click one to filter by that category */
 .rt-kb-cats{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-/* 知识库分组标题（按归类分组时每组一条） */
+/* Knowledge base group header (one per group when grouping by category) */
 .rt-kb-cat{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--dsw-alias-bg-layer-2);
   border-bottom:1px solid var(--dsw-alias-border-l1);position:sticky;top:0;z-index:1}
 .rt-kb-cat-name{font-weight:600;font-size:12.5px}
-/* 技能可用性徽章（技能库页签） */
+/* Skill availability badge (skill library tab) */
 .rt-avail{display:inline-block;padding:0 5px;border-radius:4px;font-size:10.5px;white-space:nowrap;
   border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
 .rt-avail-available{color:#10b981;border-color:#10b98155;background:#10b9811a}
 .rt-avail-broken{color:#ef4444;border-color:#ef444455;background:#ef44441a}
 .rt-avail-unknown{color:#94a3b8;border-color:#94a3b855;background:#94a3b81a}
-/* 版本 / 更新弹窗 */
+/* Version / update dialog */
 .rt-modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
 .rt-modal-box{width:min(560px,92vw);max-height:80vh;overflow:auto;background:var(--dsw-alias-bg-layer-1);
   border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:14px 16px;font-size:12.5px;line-height:1.7;
@@ -536,7 +536,7 @@ export const __dshPurgeDrill = (() => {
 .rt-kb-body{padding:0 9px 9px}
 .rt-kb-actions{display:flex;gap:6px;margin:7px 0}
 .rt-kb-body .rt-kv span{overflow-wrap:anywhere;word-break:break-word}
-/* 本机 nuclei 模板命中：路径要能完整看到（复制成命令直接跑） */
+/* Local nuclei template hits: the path must be fully visible (so it can be copied into a command and run as is) */
 .rt-kb-tpl{margin-top:12px;border-top:1px dashed var(--dsw-alias-border-l1);padding-top:8px}
 .rt-kb-tpl-row{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:3px 7px;border-radius:5px;
   background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);margin-bottom:3px}
@@ -560,8 +560,8 @@ export const __dshPurgeDrill = (() => {
 .rt-shot-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;cursor:zoom-out;padding:18px}
 .rt-shot-zoom img{max-width:96vw;max-height:86vh;border-radius:6px;box-shadow:0 18px 48px rgba(0,0,0,.5)}
-.rt-shot-zoom-cap{color:#e5e7eb;font-size:12px;text-align:center;max-width:90vw;overflow-wrap:anywhere}`; /* ---------------------------------------------------------- 桥接与状态 */
-  /** 是否在「全面浏览」独立窗口里（URL hash 标记，复用同一套界面代码）。 */
+.rt-shot-zoom-cap{color:#e5e7eb;font-size:12px;text-align:center;max-width:90vw;overflow-wrap:anywhere}`; /* ---------------------------------------------------------- Bridge and state */
+  /** Whether we are inside the standalone "Full Browse" window (URL hash marker; the same UI code is reused). */
   const isFullWindow = () => {
     try {
       return String(window.location.hash || "") === "#redteam-full";
@@ -610,7 +610,7 @@ export const __dshPurgeDrill = (() => {
       }
     }
   };
-  /* 保留导出。面板尺寸只写在自己的元素上，不再改官方 frame 的宽度。 */
+  /* Kept for export. Panel sizing is written only onto its own element; the official frame width is no longer touched. */
   let dockWidthTag = null;
   const setDockWidth = () => {};
   const useUI = () => {
@@ -626,32 +626,32 @@ export const __dshPurgeDrill = (() => {
     return st;
   };
 
-  /* 知识库归类（与 core.js 的 POC_CATEGORIES 一致；面板按它分组） */
+  /* Knowledge base categories (identical to POC_CATEGORIES in core.js; the panel groups by them) */
   const POC_CAT_NAME = {
-    rce: "远程命令执行",
-    deserialization: "反序列化",
-    "file-upload": "文件上传 getshell",
-    sqli: "SQL 注入",
-    unauthorized: "未授权访问",
-    "auth-bypass": "认证绕过 / 越权",
-    "weak-password": "弱口令 / 爆破",
+    rce: "Remote command execution",
+    deserialization: "Deserialization",
+    "file-upload": "File upload getshell",
+    sqli: "SQL injection",
+    unauthorized: "Unauthorized access",
+    "auth-bypass": "Auth bypass / broken access control",
+    "weak-password": "Weak password / brute force",
     ssrf: "SSRF",
     xxe: "XXE",
-    "path-traversal": "目录穿越 / 任意文件读",
-    "info-leak": "信息泄露",
-    privesc: "提权 / 横向",
-    tunnel: "隧道 / 代理",
-    other: "其它",
+    "path-traversal": "Path traversal / arbitrary file read",
+    "info-leak": "Information disclosure",
+    privesc: "Privilege escalation / lateral",
+    tunnel: "Tunnel / proxy",
+    other: "Other",
   };
   const POC_CAT_ORDER = Object.keys(POC_CAT_NAME);
-  /* 角色 code → 中文（报告/知识库都要标"谁发现的"） */
+  /* Role code -> label (reports and the knowledge base both have to mark "who found it") */
   const ROLE_LABEL = {
-    plan: "主会话（指挥）",
-    recon: "信息收集",
-    assess: "资产梳理",
-    "vuln-scan": "漏洞发现",
-    exploit: "漏洞利用",
-    internal: "内网渗透",
+    plan: "Main session (commander)",
+    recon: "Recon",
+    assess: "Asset inventory",
+    "vuln-scan": "Vulnerability discovery",
+    exploit: "Exploitation",
+    internal: "Internal network penetration",
   };
 
   const fmt = (s) => (s ? String(s).replace("T", " ").slice(0, 16) : "—");
@@ -684,7 +684,7 @@ export const __dshPurgeDrill = (() => {
       });
     shotLoading.set(key, p);
   };
-  const SHOT_KIND = { screenshot: "现场截图", card: "记录生成的证据摘录" };
+  const SHOT_KIND = { screenshot: "On-site screenshot", card: "Evidence excerpt generated from records" };
   const ShotImage = ({ eng, shot, height }) => {
     const [zoom, setZoom] = React.useState(false);
     const src = shotSrc(eng, shot.id);
@@ -702,12 +702,12 @@ export const __dshPurgeDrill = (() => {
               className: "rt-shot-thumb rt-shot-loading",
               style: { height: (height || 96) + "px" },
             },
-            "载入中…",
+            "Loading...",
           )
         : h("img", {
             className: "rt-shot-thumb",
             src: src,
-            alt: shot.label || "证据 " + shot.id,
+            alt: shot.label || "Evidence " + shot.id,
             style: { height: (height || 96) + "px", cursor: "zoom-in" },
             onClick: () => setZoom(true),
           }),
@@ -719,10 +719,10 @@ export const __dshPurgeDrill = (() => {
           {
             className: "rt-tag " + (card ? "rt-tag-warn" : "rt-tag-live"),
             title: card
-              ? "由当日记录生成的证据摘录，不是现场截图 —— 报告里同样会标注"
-              : "现场截图",
+              ? "Evidence excerpt generated from that day's records, not an on-site screenshot -- the report flags it the same way"
+              : "On-site screenshot",
           },
-          SHOT_KIND[shot.kind] || shot.kind || "证据",
+          SHOT_KIND[shot.kind] || shot.kind || "Evidence",
         ),
         h(
           "span",
@@ -739,9 +739,9 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-shot-zoom-cap" },
               (shot.label || shot.target || "") +
-                (card ? "　·　由当日记录生成（非现场截图）" : "") +
-                (shot.captured_at ? "　·　" + fmt(shot.captured_at) : "") +
-                "　·　点击任意处关闭",
+                (card ? "  ·  generated from that day's records (not an on-site screenshot)" : "") +
+                (shot.captured_at ? "  ·  " + fmt(shot.captured_at) : "") +
+                "  ·  click anywhere to close",
             ),
           )
         : null,
@@ -756,15 +756,15 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-shots-head" },
-        h("b", null, title || "证据截图"),
+        h("b", null, title || "Evidence screenshots"),
         h(
           "span",
           { className: "rt-shots-n" },
-          "显示 " +
+          "Showing " +
             list.length +
-            " 张" +
+            " shots" +
             (total && total > list.length
-              ? "（该得分点共 " + total + " 张，取代表图）"
+              ? " (" + total + " in total for this score item, representative images shown)"
               : ""),
         ),
       ),
@@ -777,26 +777,26 @@ export const __dshPurgeDrill = (() => {
       ),
     );
   };
-  /** 发现时间在列表里只留「月-日 时:分」：整行宽度紧张，完整时间进悬浮提示 */
+  /** Finding time keeps only "month-day hour:min" in the list: the row is tight on width, so the full timestamp goes into the hover tooltip */
   const fmtShort = (s) => {
     const t = String(s || "").replace("T", " ");
     return t.length >= 16 ? t.slice(5, 16) : t || "—";
   };
   const provLabel = (p) =>
-    p === "passive" ? "被动" : p === "active" ? "主动" : "未知";
+    p === "passive" ? "Passive" : p === "active" ? "Active" : "Unknown";
 
   /**
-   * 给「可点击但不是 <button>」的元素补上键盘可达性，返回可直接展开进 props 的对象。
+   * Adds keyboard reachability to elements that are "clickable but not a <button>", returning an object you can spread straight into props.
    *
-   * 为什么需要：面板里大量用 div/span 当按钮（表格行、页签、结论条、C 段条目…），
-   * 它们鼠标能点、键盘完全够不着 —— 而这类元素此前有 16 处是各写各的，
-   * 写法还不一致（有的只有 role、有的漏了 Space 键）。
-   * 统一到一个工厂后，新增可点击元素只要 `...clickable(fn, { label })` 就有完整语义。
+   * Why this exists: the panel uses div/span as buttons all over the place (table rows, tabs, conclusion rows, C-segment entries...),
+   * and they answer to the mouse while being completely unreachable by keyboard -- 16 of these elements used to be hand-written,
+   * each in a slightly different way (some only had a role, some missed the Space key).
+   * Unified into one factory, a new clickable element only needs `...clickable(fn, { label })` to get the full semantics.
    *
-   * 注意：**不要**用它包真正的 `<button>`（原生按钮自带全部语义）。
-   * @param onActivate - 激活回调（鼠标点击 / Enter / Space 都走它）。
-   * @param options - `{ label?, expanded? }`：label 进 aria-label，expanded 进 aria-expanded。
-   * @returns props 片段：role / tabIndex / onClick / onKeyDown / aria-*
+   * Note: do **not** use this to wrap a real `<button>` (native buttons carry all of that semantics already).
+   * @param onActivate - activation callback (mouse click / Enter / Space all go through it).
+   * @param options - `{ label?, expanded? }`: label goes into aria-label, expanded into aria-expanded.
+   * @returns props fragment: role / tabIndex / onClick / onKeyDown / aria-*
    */
   const clickable = (onActivate, options = {}) => {
     const props = {
@@ -804,7 +804,7 @@ export const __dshPurgeDrill = (() => {
       tabIndex: 0,
       onClick: onActivate,
       onKeyDown: (e) => {
-        /* Enter 与 Space 是按钮的标准激活键；Space 还要阻止页面滚动 */
+        /* Enter and Space are the standard activation keys for a button; Space must also stop the page from scrolling */
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onActivate(e);
@@ -819,12 +819,12 @@ export const __dshPurgeDrill = (() => {
   };
 
   /**
-   * 复制文本到剪贴板，**返回真实的成功与否**。
+   * Copies text to the clipboard and **returns whether it really worked**.
    *
-   * clipboard API 在非安全上下文（http + 非 localhost）、页面失焦、权限被拒时都会
-   * 返回被拒绝的 Promise —— 同步 try/catch 抓不到，于是界面会显示"已复制"而剪贴板是空的。
-   * 这里 await 真实结果，并在不可用时退回 execCommand('copy')（老浏览器/非安全上下文仍可用）。
-   * @param text - 要复制的文本。
+   * The clipboard API returns a rejected Promise in insecure contexts (http + non-localhost), when the page loses
+   * focus, or when permission is denied -- a synchronous try/catch cannot see that, so the UI would say "copied" while the clipboard is empty.
+   * This awaits the real result and falls back to execCommand('copy') when unavailable (still works in old browsers / insecure contexts).
+   * @param text - the text to copy.
    * @returns Promise<boolean>
    */
   const copyText = async (text) => {
@@ -839,9 +839,9 @@ export const __dshPurgeDrill = (() => {
         return true;
       }
     } catch (e) {
-      /* 落到下面的兜底方案 */
+      /* fall through to the fallback below */
     }
-    /* 兜底：临时 textarea + execCommand —— 非安全上下文里唯一还能用的办法 */
+    /* Fallback: a temporary textarea + execCommand -- the only thing still available in an insecure context */
     try {
       const ta = document.createElement("textarea");
       ta.value = value;
@@ -859,22 +859,22 @@ export const __dshPurgeDrill = (() => {
   };
 
   /**
-   * 复制并给出**如实**的界面反馈（成功/失败文案统一）。
-   * @param text - 要复制的文本。
-   * @param label - 成功时提示里显示的名字。
-   * @param onResult - 可选回调：`(ok, message) => void`；不传时返回 Promise<boolean>。
+   * Copies and gives **honest** UI feedback (the same wording for success and failure).
+   * @param text - the text to copy.
+   * @param label - the name shown in the success message.
+   * @param onResult - optional callback: `(ok, message) => void`; when omitted, returns Promise<boolean>.
    */
   const copyWithFeedback = async (text, label, onResult) => {
     const okFlag = await copyText(text);
     const message = okFlag
-      ? "已复制：" + label
-      : "复制失败（浏览器未授权剪贴板）—— 请手动选中文本复制";
+      ? "Copied: " + label
+      : "Copy failed (the browser did not grant clipboard access) -- select the text and copy it manually";
     if (typeof onResult === "function") onResult(okFlag, message);
     return okFlag;
   };
 
   function ProvTag(props) {
-    if (!props.p) return h("span", { className: "rt-tag" }, "未知");
+    if (!props.p) return h("span", { className: "rt-tag" }, "Unknown");
     return h(
       "span",
       { className: "rt-tag rt-tag-" + props.p },
@@ -883,18 +883,18 @@ export const __dshPurgeDrill = (() => {
   }
 
   const TEST_LABEL = {
-    untested: "未测试",
-    testing: "测试中",
-    tested: "已测试",
-    blocked: "被封禁",
-    abandoned: "已放弃",
-    no_surface: "无攻击面",
+    untested: "Untested",
+    testing: "In test",
+    tested: "Tested",
+    blocked: "Banned",
+    abandoned: "Abandoned",
+    no_surface: "No attack surface",
   };
-  const PRI_LABEL = { high: "高", medium: "中", low: "低" };
+  const PRI_LABEL = { high: "High", medium: "Medium", low: "Low" };
 
-  /** 资产易打性徽章。 */
+  /** Asset attackability badge. */
   function PriTag(props) {
-    if (!props.p) return h("span", { className: "rt-tag" }, "未评");
+    if (!props.p) return h("span", { className: "rt-tag" }, "Unrated");
     return h(
       "span",
       { className: "rt-pri rt-pri-" + props.p, title: props.title || "" },
@@ -902,7 +902,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /** 资产测试状态徽章。 */
+  /** Asset test status badge. */
   function TestTag(props) {
     const st = props.s || "untested";
     return h(
@@ -912,7 +912,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 资产测绘 */
+  /* ---------------------------------------------------------- Asset mapping */
   function AssetsTab(props) {
     const eng = props.engagement;
     const snapshot = props.snapshot;
@@ -941,7 +941,7 @@ export const __dshPurgeDrill = (() => {
     const [web, setWeb] = React.useState(null);
     const [openId, setOpenId] = React.useState(null);
     const [detail, setDetail] = React.useState(null);
-    /* 左侧「外网 C 段 / 内网 C 段」两组各自折叠，状态按靶标记住 */
+    /* The two left-hand groups "external C segment / internal C segment" collapse independently, and the state is remembered per target */
     const sideCollapse = useCollapse("assets-side:" + eng);
     const seq = React.useRef(0);
     const onData = props.onData;
@@ -970,7 +970,7 @@ export const __dshPurgeDrill = (() => {
           if (!r || r.ok === false) {
             setState({
               loading: false,
-              error: (r && r.error) || "查询失败",
+              error: (r && r.error) || "Query failed",
               total: 0,
               items: [],
             });
@@ -982,7 +982,7 @@ export const __dshPurgeDrill = (() => {
             total: r.total,
             items: r.items || [],
           });
-          /* C 段/统计可能因本轮采集新增：让外层重新拉一次快照，左侧分类立即更新 */
+          /* C segments/stats may have grown with this round of collection: make the outer layer refetch a snapshot so the left-hand grouping updates immediately */
           if (onData) onData();
         },
         (e) => {
@@ -1062,13 +1062,13 @@ export const __dshPurgeDrill = (() => {
               setCidr(null);
             },
             {
-              label: "全部 C 段",
+              label: "All C segments",
               expanded: cidr === null && view !== "testing",
             },
           ),
         ),
-        h("div", { className: "rt-seg-cidr" }, "全部 C 段"),
-        h("div", { className: "rt-seg-meta" }, segs.length + " 个网段"),
+        h("div", { className: "rt-seg-cidr" }, "All C segments"),
+        h("div", { className: "rt-seg-meta" }, segs.length + " segments"),
       ),
     );
     sideChildren.push(
@@ -1078,14 +1078,14 @@ export const __dshPurgeDrill = (() => {
           {
             key: "testing",
             className: "rt-seg" + (view === "testing" ? " on" : ""),
-            title: "正在跑的扫描 / 探测与进度（5 秒自动刷新）",
+            title: "Scans / probes currently running, with progress (auto-refresh every 5s)",
           },
           clickable(
             () => {
               setView("testing");
               setCidr(null);
             },
-            { label: "当前测试", expanded: view === "testing" },
+            { label: "Current test", expanded: view === "testing" },
           ),
         ),
         h(
@@ -1098,18 +1098,18 @@ export const __dshPurgeDrill = (() => {
             "span",
             {
               className: "rt-scope rt-scope-testing",
-              title: "当前测试（既非内网也非外网）",
+              title: "Current test (neither internal nor external)",
             },
-            "测",
+            "T",
           ),
-          h("span", { style: { flex: 1 } }, "当前测试"),
+          h("span", { style: { flex: 1 } }, "Current test"),
         ),
-        h("div", { className: "rt-seg-meta" }, "正在跑的扫描与探测"),
+        h("div", { className: "rt-seg-meta" }, "Scans and probes currently running"),
       ),
     );
-    /* C 段按内外网分组：先外网（互联网可达，通常是入口）再内网（打进去之后才看得到） */
+    /* C segments grouped by scope: external first (internet-reachable, usually the way in), then internal (only visible once you are inside) */
     const segBlock = (title, list, kind) => {
-      /* 外网 / 内网两组各自可折叠（状态按靶标记住），默认展开 */
+      /* The external / internal groups each collapse independently (state remembered per target); expanded by default */
       const open = sideCollapse.isOpen("scope:" + kind, true);
       const toggle = sideCollapse.toggle("scope:" + kind, true);
       const out = [
@@ -1121,7 +1121,7 @@ export const __dshPurgeDrill = (() => {
             role: "button",
             tabIndex: 0,
             "aria-expanded": open ? "true" : "false",
-            title: (open ? "收起本组" : "展开本组") + "（并切回资产列表）",
+            title: (open ? "Collapse this group" : "Expand this group") + " (and switch back to the asset list)",
             onClick: () => {
               setView("list");
               toggle();
@@ -1138,20 +1138,20 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { className: "rt-scope rt-scope-" + kind },
-            kind === "internal" ? "内网" : "外网",
+            kind === "internal" ? "Internal" : "External",
           ),
-          h("span", null, title + " · " + list.length + " 个 C 段"),
+          h("span", null, title + " · " + list.length + " C segments"),
           h("span", { className: "rt-spacer" }),
           h(
             "span",
             { style: { fontWeight: 400 } },
-            list.reduce((n, x) => n + (x.assets || 0), 0) + " 资产",
+            list.reduce((n, x) => n + (x.assets || 0), 0) + " assets",
           ),
         ),
       ];
       if (!open) return out;
       for (const s of list) {
-        /* 一段一行：只给 C 段 + 资产数（端口数不再占位，归属与存活放进悬浮提示） */
+        /* One row per C segment: just the segment and its asset count (ports no longer take space; ownership and liveness go into the tooltip) */
         out.push(
           h(
             "div",
@@ -1160,12 +1160,12 @@ export const __dshPurgeDrill = (() => {
                 key: s.cidr,
                 className: "rt-seg" + (cidr === s.cidr ? " on" : ""),
                 title:
-                  (s.org || "未知归属") +
-                  " · 存活 " +
+                  (s.org || "Unknown owner") +
+                  " · live " +
                   (s.live || 0) +
                   "/" +
                   (s.assets || 0) +
-                  " 台",
+                  " hosts",
               },
               clickable(
                 () => {
@@ -1173,7 +1173,7 @@ export const __dshPurgeDrill = (() => {
                   setCidr(s.cidr);
                 },
                 {
-                  label: "筛选 C 段 " + s.cidr,
+                  label: "Filter C segment " + s.cidr,
                   expanded: cidr === s.cidr && view !== "testing",
                 },
               ),
@@ -1187,7 +1187,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "span",
                 { className: "rt-scope rt-scope-" + kind },
-                kind === "internal" ? "内" : "外",
+                kind === "internal" ? "I" : "E",
               ),
               h("span", { style: { flex: 1 } }, s.cidr),
               h(
@@ -1196,7 +1196,7 @@ export const __dshPurgeDrill = (() => {
                   className: "rt-seg-meta",
                   style: { margin: 0, whiteSpace: "nowrap" },
                 },
-                s.assets + " 台",
+                s.assets + " hosts",
               ),
             ),
           ),
@@ -1207,9 +1207,9 @@ export const __dshPurgeDrill = (() => {
     const segExternal = segs.filter((x) => x.scope !== "internal");
     const segInternal = segs.filter((x) => x.scope === "internal");
     if (segExternal.length)
-      sideChildren.push(...segBlock("外网资产", segExternal, "external"));
+      sideChildren.push(...segBlock("External assets", segExternal, "external"));
     if (segInternal.length)
-      sideChildren.push(...segBlock("内网资产", segInternal, "internal"));
+      sideChildren.push(...segBlock("Internal assets", segInternal, "internal"));
     const side = h("div", { className: "rt-side" }, sideChildren);
 
     const toolbar = h(
@@ -1218,7 +1218,7 @@ export const __dshPurgeDrill = (() => {
       h("input", {
         className: "rt-input",
         style: { flex: "1 1 150px" },
-        placeholder: "搜索 IP / 域名 / 指纹（回车）",
+        placeholder: "Search IP / domain / fingerprint (Enter)",
         value: q,
         onChange: (e) => setQ(e.target.value),
         onKeyDown: (e) => {
@@ -1228,19 +1228,19 @@ export const __dshPurgeDrill = (() => {
       h(
         "button",
         { className: "rt-btn", onClick: () => setQApplied(q) },
-        "搜索",
+        "Search",
       ),
       h("input", {
         className: "rt-input",
         style: { width: "78px" },
-        placeholder: "服务",
+        placeholder: "Service",
         value: service,
         onChange: (e) => setService(e.target.value),
       }),
       h("input", {
         className: "rt-input",
         style: { width: "60px" },
-        placeholder: "端口",
+        placeholder: "Port",
         value: port,
         onChange: (e) => setPort(e.target.value),
       }),
@@ -1251,9 +1251,9 @@ export const __dshPurgeDrill = (() => {
           value: scope,
           onChange: (e) => setScope(e.target.value),
         },
-        h("option", { value: "" }, "内外网不限"),
-        h("option", { value: "external" }, "仅外网资产"),
-        h("option", { value: "internal" }, "仅内网资产"),
+        h("option", { value: "" }, "Any scope"),
+        h("option", { value: "external" }, "External assets only"),
+        h("option", { value: "internal" }, "Internal assets only"),
       ),
       h(
         "select",
@@ -1261,11 +1261,11 @@ export const __dshPurgeDrill = (() => {
           className: "rt-input",
           value: prov,
           onChange: (e) => setProv(e.target.value),
-          title: "按端口来源过滤（列表已不再单列显示，详情里可见）",
+          title: "Filter by port provenance (no longer shown as its own column; visible in the detail view)",
         },
-        h("option", { value: "" }, "来源不限"),
-        h("option", { value: "passive" }, "仅被动"),
-        h("option", { value: "active" }, "仅主动"),
+        h("option", { value: "" }, "Any provenance"),
+        h("option", { value: "passive" }, "Passive only"),
+        h("option", { value: "active" }, "Active only"),
       ),
       h(
         "select",
@@ -1274,10 +1274,10 @@ export const __dshPurgeDrill = (() => {
           value: priority,
           onChange: (e) => setPriority(e.target.value),
         },
-        h("option", { value: "" }, "易打性不限"),
-        h("option", { value: "high" }, "易打（高）"),
-        h("option", { value: "medium" }, "一般（中）"),
-        h("option", { value: "low" }, "难打（低）"),
+        h("option", { value: "" }, "Any attackability"),
+        h("option", { value: "high" }, "Easy (high)"),
+        h("option", { value: "medium" }, "Moderate (medium)"),
+        h("option", { value: "low" }, "Hard (low)"),
       ),
       h(
         "select",
@@ -1286,25 +1286,25 @@ export const __dshPurgeDrill = (() => {
           value: testStatus,
           onChange: (e) => setTestStatus(e.target.value),
         },
-        h("option", { value: "" }, "测试状态不限"),
-        h("option", { value: "untested" }, "未测试"),
-        h("option", { value: "testing" }, "测试中"),
-        h("option", { value: "tested" }, "已测试"),
-        h("option", { value: "blocked" }, "被封禁"),
-        h("option", { value: "abandoned" }, "已放弃"),
-        h("option", { value: "no_surface" }, "无攻击面"),
+        h("option", { value: "" }, "Any test status"),
+        h("option", { value: "untested" }, "Untested"),
+        h("option", { value: "testing" }, "In test"),
+        h("option", { value: "tested" }, "Tested"),
+        h("option", { value: "blocked" }, "Banned"),
+        h("option", { value: "abandoned" }, "Abandoned"),
+        h("option", { value: "no_surface" }, "No attack surface"),
       ),
       h("div", { className: "rt-spacer" }),
       h(
         "button",
         {
           className: "rt-btn",
-          title: "重新拉取快照与当前视图数据",
+          title: "Re-fetch the snapshot and the data for the current view",
           onClick: () => {
             if (onRefresh) onRefresh();
           },
         },
-        "刷新",
+        "Refresh",
       ),
       h(
         "button",
@@ -1312,16 +1312,16 @@ export const __dshPurgeDrill = (() => {
           className: "rt-btn" + (view === "list" ? " rt-btn-primary" : ""),
           onClick: () => setView("list"),
         },
-        "列表",
+        "List",
       ),
       h(
         "button",
         {
           className: "rt-btn" + (view === "timeline" ? " rt-btn-primary" : ""),
-          title: "按发现时间看资产（什么时候发现、哪天收了多少）",
+          title: "View assets by discovery time (when it was found, how much came in on which day)",
           onClick: () => setView("timeline"),
         },
-        "发现时间",
+        "Discovered",
       ),
       h(
         "button",
@@ -1329,7 +1329,7 @@ export const __dshPurgeDrill = (() => {
           className: "rt-btn" + (view === "domain" ? " rt-btn-primary" : ""),
           onClick: () => setView("domain"),
         },
-        "域名",
+        "Domains",
       ),
       h(
         "button",
@@ -1341,7 +1341,7 @@ export const __dshPurgeDrill = (() => {
       ),
     );
 
-    /* ── 结论行：一屏看清家底，数字点一下就是筛选 ───────────────────── */
+    /* ── Conclusion row: the whole inventory on one screen, and every number is a filter ───────────────────── */
     const tests = (snapshot && snapshot.tests) || {};
     const snapStats = (snapshot && snapshot.stats) || {};
     const noFilter =
@@ -1353,10 +1353,10 @@ export const __dshPurgeDrill = (() => {
           {
             key: key,
             className: "rt-concl-i" + (active ? " on" : ""),
-            title: "点击筛选 / 再点取消",
+            title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "按「" + label + "」筛选（" + (value || 0) + "）",
+            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -1370,7 +1370,7 @@ export const __dshPurgeDrill = (() => {
     const conclusion = h(
       "div",
       { className: "rt-concl" },
-      conclItem("all", "台资产", snapStats.assets, noFilter, () => {
+      conclItem("all", "assets", snapStats.assets, noFilter, () => {
         setTestStatus("");
         setPriority("");
         setScope("");
@@ -1380,7 +1380,7 @@ export const __dshPurgeDrill = (() => {
       }),
       conclItem(
         "live",
-        "存活",
+        "Live",
         snapStats.liveAssets,
         assetState === "live",
         () => {
@@ -1390,24 +1390,24 @@ export const __dshPurgeDrill = (() => {
       ),
       conclItem(
         "untested",
-        "待测",
+        "Pending",
         tests.untested,
         testStatus === "untested",
         () => toggleTest("untested"),
       ),
       conclItem(
         "testing",
-        "测试中",
+        "In test",
         tests.testing,
         testStatus === "testing",
         () => toggleTest("testing"),
       ),
-      conclItem("tested", "已测", tests.tested, testStatus === "tested", () =>
+      conclItem("tested", "Tested", tests.tested, testStatus === "tested", () =>
         toggleTest("tested"),
       ),
       conclItem(
         "giveup",
-        "放弃",
+        "Given up",
         (tests.abandoned || 0) + (tests.blocked || 0),
         testStatus === "abandoned,blocked",
         () => toggleTest("abandoned,blocked"),
@@ -1419,13 +1419,13 @@ export const __dshPurgeDrill = (() => {
           className: "rt-input",
           value: sort,
           onChange: (e) => setSort(e.target.value),
-          title: "列表排序方式",
+          title: "How the list is sorted",
         },
-        h("option", { value: "priority" }, "排序：易打性优先"),
-        h("option", { value: "todo" }, "排序：待测优先"),
-        h("option", { value: "discovered" }, "排序：最近发现优先"),
-        h("option", { value: "ports" }, "排序：端口多优先"),
-        h("option", { value: "ip" }, "排序：按 IP"),
+        h("option", { value: "priority" }, "Sort: attackability first"),
+        h("option", { value: "todo" }, "Sort: pending first"),
+        h("option", { value: "discovered" }, "Sort: most recently discovered first"),
+        h("option", { value: "ports" }, "Sort: most ports first"),
+        h("option", { value: "ip" }, "Sort: by IP"),
       ),
     );
 
@@ -1433,10 +1433,10 @@ export const __dshPurgeDrill = (() => {
       "div",
       { className: "rt-row head" },
       h("span", null, "IP"),
-      h("span", null, "易打"),
-      h("span", null, "测试状态"),
-      h("span", null, "开放端口 / 服务"),
-      h("span", null, "指纹"),
+      h("span", null, "Ease"),
+      h("span", null, "Test status"),
+      h("span", null, "Open ports / services"),
+      h("span", null, "Fingerprint"),
     );
 
     const rowNodes = [];
@@ -1452,7 +1452,7 @@ export const __dshPurgeDrill = (() => {
             [f.vendor, f.product, f.version].filter(Boolean).join(" "),
           )
           .join(" / ") || "—";
-      /* 端口最多列 3 个，其余用 +N；主被动来源不再占列，进详情 */
+      /* At most 3 ports are listed, the rest become +N; active/passive provenance no longer takes a column and goes into the detail view */
       const shownPorts = openPorts
         .slice(0, 3)
         .map((p) => p.port + (p.service ? "/" + p.service : ""))
@@ -1468,7 +1468,7 @@ export const __dshPurgeDrill = (() => {
               className: "rt-row",
             },
             clickable(() => toggleRow(it.id), {
-              label: "展开资产 " + it.ip,
+              label: "Expand asset " + it.ip,
               expanded: openId === it.id,
             }),
           ),
@@ -1490,10 +1490,10 @@ export const __dshPurgeDrill = (() => {
                   "rt-scope rt-scope-" +
                   (it.scope === "internal" ? "internal" : "external"),
               },
-              it.scope === "internal" ? "内" : "外",
+              it.scope === "internal" ? "I" : "E",
             ),
             h("span", {
-              title: it.state === "live" ? "存活" : String(it.state),
+              title: it.state === "live" ? "Live" : String(it.state),
               style: {
                 width: 7,
                 height: 7,
@@ -1508,7 +1508,7 @@ export const __dshPurgeDrill = (() => {
               { style: { overflow: "hidden", textOverflow: "ellipsis" } },
               it.ip,
             ),
-            /* 发现时间挂在 IP 下面一行：IP 列宽度有限，不另开列（列宽一改整表要跟着调） */
+            /* Discovery time sits on a second line under the IP: the IP column is narrow, so no extra column is opened (any width change would force the whole table to be retuned) */
             h(
               "span",
               {
@@ -1518,11 +1518,11 @@ export const __dshPurgeDrill = (() => {
                   whiteSpace: "nowrap",
                 },
                 title:
-                  "发现时间：" +
-                  (it.discovered_at ? fmt(it.discovered_at) : "未记录") +
-                  (it.last_seen ? "\n最近采集：" + fmt(it.last_seen) : ""),
+                  "Discovered: " +
+                  (it.discovered_at ? fmt(it.discovered_at) : "not recorded") +
+                  (it.last_seen ? "\nLast collected: " + fmt(it.last_seen) : ""),
               },
-              it.discovered_at ? fmtShort(it.discovered_at) : "发现时间未知",
+              it.discovered_at ? fmtShort(it.discovered_at) : "Discovery time unknown",
             ),
           ),
           h(
@@ -1545,7 +1545,7 @@ export const __dshPurgeDrill = (() => {
                       marginLeft: 4,
                     },
                   },
-                  "封" + it.blocked_count,
+                  "Banned " + it.blocked_count,
                 )
               : null,
           ),
@@ -1575,7 +1575,7 @@ export const __dshPurgeDrill = (() => {
                 "span",
                 null,
                 [p.service, p.product, p.version].filter(Boolean).join(" ") ||
-                  "未知服务",
+                  "Unknown service",
               ),
               p.url
                 ? h(
@@ -1611,7 +1611,7 @@ export const __dshPurgeDrill = (() => {
                 "span",
                 null,
                 [f.vendor, f.product, f.version].filter(Boolean).join(" ") +
-                  (f.evidence ? "（" + f.evidence + "）" : ""),
+                  (f.evidence ? " (" + f.evidence + ")" : ""),
               ),
               h(ProvTag, { p: f.provenance }),
             ),
@@ -1635,7 +1635,7 @@ export const __dshPurgeDrill = (() => {
                 null,
                 (o.value || "") +
                   " · " +
-                  (o.tool || "未知工具") +
+                  (o.tool || "unknown tool") +
                   " · " +
                   fmt(o.collected_at),
               ),
@@ -1644,7 +1644,7 @@ export const __dshPurgeDrill = (() => {
           );
         }
       }
-      /* 详情分三层：3 行必读 → 「展开全部」后才是溯源、原始记录与备注全文 */
+      /* The detail view has three levels: 3 must-read rows, then traceability, raw records and full notes only after "expand all" */
       const all = showAll === it.id;
       const noteLines =
         d && d.test_notes ? d.test_notes.split("\n").filter(Boolean) : [];
@@ -1652,11 +1652,11 @@ export const __dshPurgeDrill = (() => {
         ? h(
             "div",
             null,
-            /* 必读三行 */
+            /* the three must-read rows */
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "测试"),
+              h("b", null, "Test"),
               h(
                 "span",
                 null,
@@ -1672,7 +1672,7 @@ export const __dshPurgeDrill = (() => {
                           borderColor: "#ef444455",
                         },
                       },
-                      "被封 " + d.blocked_count + " 次",
+                      "Banned " + d.blocked_count + " times",
                     )
                   : null,
                 h(
@@ -1683,7 +1683,7 @@ export const __dshPurgeDrill = (() => {
                       color: "var(--dsw-alias-label-secondary)",
                     },
                   },
-                  (d.test_updated_at ? fmt(d.test_updated_at) : "未测过") +
+                  (d.test_updated_at ? fmt(d.test_updated_at) : "never tested") +
                     (d.test_updated_by ? " · " + d.test_updated_by : ""),
                 ),
               ),
@@ -1691,7 +1691,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "易打性"),
+              h("b", null, "Attackability"),
               h(
                 "span",
                 null,
@@ -1699,7 +1699,7 @@ export const __dshPurgeDrill = (() => {
                 h(
                   "span",
                   { style: { marginLeft: 8 } },
-                  d.potential || "未评估",
+                  d.potential || "not assessed",
                 ),
                 d.assess_reason
                   ? h(
@@ -1718,12 +1718,12 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "攻击面"),
+              h("b", null, "Attack surface"),
               h(
                 "span",
                 null,
                 d.test_surface ||
-                  (portRows.length ? "未记录（开放端口见下）" : "无开放端口"),
+                  (portRows.length ? "not recorded (see open ports below)" : "no open ports"),
                 d.scope
                   ? h(
                       "span",
@@ -1733,7 +1733,7 @@ export const __dshPurgeDrill = (() => {
                           (d.scope === "internal" ? "internal" : "external"),
                         style: { marginLeft: 8 },
                       },
-                      d.scope === "internal" ? "内网资产" : "外网资产",
+                      d.scope === "internal" ? "Internal asset" : "External asset",
                     )
                   : null,
               ),
@@ -1743,13 +1743,13 @@ export const __dshPurgeDrill = (() => {
               Object.assign(
                 { className: "rt-more" },
                 clickable(() => setShowAll(all ? null : it.id), {
-                  label: all ? "收起资产详情" : "展开资产详情",
+                  label: all ? "Collapse asset details" : "Expand asset details",
                   expanded: all,
                 }),
               ),
               all
-                ? "收起全部 ▲"
-                : "展开全部（端口 · 指纹 · 采集溯源 · 测试记录）▼",
+                ? "Collapse all ▲"
+                : "Expand all (ports · fingerprints · collection trace · test records) ▼",
             ),
             all
               ? h(
@@ -1758,7 +1758,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "主机名"),
+                    h("b", null, "Hostname"),
                     h(
                       "span",
                       null,
@@ -1768,89 +1768,89 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "发现时间"),
+                    h("b", null, "Discovered"),
                     h(
                       "span",
                       {
                         title:
-                          '本条资产第一次进入资产库的时刻（重复采集只刷新"最近采集"）',
+                          'the moment this asset first entered the asset library (repeat collection only refreshes "last collected")',
                       },
                       fmt(d.discovered_at),
                     ),
                     h(
                       "b",
                       { style: { minWidth: 0, marginLeft: 8 } },
-                      "最近采集",
+                      "Last collected",
                     ),
                     h("span", null, fmt(d.last_seen)),
                     h(
                       "b",
                       { style: { minWidth: 0, marginLeft: 8 } },
-                      "数据源首见",
+                      "First seen by data source",
                     ),
                     h("span", null, fmt(d.first_seen)),
                   ),
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "C 段"),
+                    h("b", null, "C segment"),
                     h("span", null, d.segment_cidr),
                   ),
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "易打性"),
+                    h("b", null, "Attackability"),
                     h(
                       "span",
                       null,
-                      (d.priority || "未评估") +
-                        (d.potential ? " · 预期：" + d.potential : "") +
-                        (d.assess_reason ? " · 依据：" + d.assess_reason : "") +
-                        (d.assessed_at ? "（" + fmt(d.assessed_at) + "）" : ""),
+                      (d.priority || "not assessed") +
+                        (d.potential ? " · expected: " + d.potential : "") +
+                        (d.assess_reason ? " · basis: " + d.assess_reason : "") +
+                        (d.assessed_at ? " (" + fmt(d.assessed_at) + ")" : ""),
                     ),
                   ),
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "来源"),
+                    h("b", null, "Provenance"),
                     h(
                       "span",
                       null,
-                      "被动端口 " +
+                      "Passive ports " +
                         (d.passive || 0) +
-                        " · 主动端口 " +
+                        " · active ports " +
                         (d.active || 0),
                     ),
                   ),
                   h(
                     "div",
                     { style: { margin: "6px 0 3px", fontWeight: 600 } },
-                    "开放端口 / 服务",
+                    "Open ports / services",
                   ),
                   h("div", null, portRows.length ? portRows : "—"),
                   h(
                     "div",
                     { style: { margin: "6px 0 3px", fontWeight: 600 } },
-                    "指纹",
+                    "Fingerprints",
                   ),
                   h("div", null, fpRows.length ? fpRows : "—"),
                   noteLines.length
                     ? h(Clip, {
                         key: "notes",
-                        label: "测试记录（" + noteLines.length + " 条）",
+                        label: "Test records (" + noteLines.length + ")",
                         text: noteLines.join("\n"),
                       })
                     : null,
                   h(
                     "div",
                     { style: { margin: "6px 0 3px", fontWeight: 600 } },
-                    "采集溯源（最近 8 条）",
+                    "Collection trace (latest 8)",
                   ),
                   h("div", null, obsRows.length ? obsRows : "—"),
                 )
               : null,
           )
-        : h("div", null, "加载中…");
+        : h("div", null, "Loading...");
       rowNodes.push(
         h(
           "div",
@@ -1870,16 +1870,16 @@ export const __dshPurgeDrill = (() => {
       head,
       rowNodes,
       !state.loading && !state.items.length
-        ? h("div", { className: "rt-empty" }, "没有匹配的资产")
+        ? h("div", { className: "rt-empty" }, "No matching assets")
         : null,
     );
 
-    /* 域名维度：域名 → 关联资产 */
+    /* Domain dimension: domain -> related assets */
     const domainPane = h(
       "div",
       { className: "rt-table" },
       domains === null
-        ? h("div", { className: "rt-empty" }, "加载中…")
+        ? h("div", { className: "rt-empty" }, "Loading...")
         : domains.length
           ? domains.map((g) =>
               h(
@@ -1904,7 +1904,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "span",
                     { className: "rt-tag", style: { marginLeft: 8 } },
-                    g.count + " 个资产",
+                    g.count + " assets",
                   ),
                 ),
                 g.assets.map((a) =>
@@ -1935,7 +1935,7 @@ export const __dshPurgeDrill = (() => {
                             "rt-tag rt-tag-" +
                             (a.state === "live" ? "live" : "dead"),
                         },
-                        a.state === "live" ? "存活" : a.state,
+                        a.state === "live" ? "Live" : a.state,
                       ),
                     ),
                     h(
@@ -1956,12 +1956,12 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-empty" },
               cidr
-                ? "该 C 段下暂无域名（切换到「全部 C 段」看全量）"
-                : "暂无域名数据（信息收集阶段会写入域名）",
+                ? "No domains under this C segment (switch to \"All C segments\" to see everything)"
+                : "No domain data yet (domains are written during the recon stage)",
             ),
     );
 
-    /* Web 资产：标题 + 可直接点击的 URL */
+    /* Web assets: title plus a clickable URL */
     const webPane = h(
       "div",
       { className: "rt-table" },
@@ -1971,10 +1971,10 @@ export const __dshPurgeDrill = (() => {
           className: "rt-row head",
           style: { gridTemplateColumns: "1.6fr 1.2fr 130px 110px" },
         },
-        h("span", null, "URL（可点击）"),
-        h("span", null, "标题"),
-        h("span", null, "资产"),
-        h("span", null, "服务"),
+        h("span", null, "URL (clickable)"),
+        h("span", null, "Title"),
+        h("span", null, "Asset"),
+        h("span", null, "Service"),
       ),
       (web || []).map((w) => {
         const url =
@@ -2015,14 +2015,14 @@ export const __dshPurgeDrill = (() => {
         );
       }),
       web === null
-        ? h("div", { className: "rt-empty" }, "加载中…")
+        ? h("div", { className: "rt-empty" }, "Loading...")
         : !web.length
           ? h(
               "div",
               { className: "rt-empty" },
               cidr
-                ? "该 C 段下暂无 Web 资产"
-                : "暂无 Web 资产（HTTP 探测后会写入 URL 与标题）",
+                ? "No web assets under this C segment"
+                : "No web assets yet (URLs and titles are written after HTTP probing)",
             )
           : null,
     );
@@ -2032,7 +2032,7 @@ export const __dshPurgeDrill = (() => {
       pane = h(TestingTab, { engagement: eng, refreshKey: refreshKey });
     else if (view === "domain") pane = domainPane;
     else if (view === "web") pane = webPane;
-    /* 发现时间视图自带滚动容器，直接放进 rt-main 的 flex 里 */
+    /* The discovery-time view brings its own scroll container, so it goes straight into rt-main's flex */
     else if (view === "timeline")
       pane = h(DiscoveryView, { engagement: eng, refreshKey: refreshKey });
 
@@ -2051,12 +2051,12 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 资产发现时间线 */
+  /* ---------------------------------------------------------- Asset discovery timeline */
   /**
-   * 资产发现时间线：什么时候发现了什么、哪天收了多少。
-   * ⚠️ 这个组件曾在"移除图谱视图"时被连带删掉 —— 删除区间的结束标记选得太宽
-   *    （图谱画布的收尾与它挨着），bundle 自检的 "client.js 有资产「发现时间」视图"
-   *    因此变红。恢复时把插入点固定成"资产测绘注释块之前"，避免再被别的删除波及。
+   * Asset discovery timeline: what was discovered when, and how much came in on which day.
+   * ⚠️ This component was deleted along with the "remove graph view" change once -- the end marker of the deleted range was picked too wide
+   *    (the graph canvas' closing lines sat right next to it), so the bundle self-check "client.js has the asset discovery-time view"
+   *    turned red. When restoring it, the insertion point was pinned to "before the asset mapping comment block" so another deletion cannot sweep it away.
    */
   function DiscoveryView(props) {
     const eng = props.engagement;
@@ -2069,7 +2069,7 @@ export const __dshPurgeDrill = (() => {
       setData(null);
       api({ op: "discoveryTimeline", engagement: eng, limit: 200 }).then(
         (r) => {
-          if (!r || r.ok === false) setErr((r && r.error) || "加载失败");
+          if (!r || r.ok === false) setErr((r && r.error) || "Load failed");
           else {
             setErr(null);
             setData(r);
@@ -2084,7 +2084,7 @@ export const __dshPurgeDrill = (() => {
         { className: "rt-pane" },
         h("div", { className: "rt-err" }, err),
       );
-    if (!data) return h("div", { className: "rt-empty" }, "加载中…");
+    if (!data) return h("div", { className: "rt-empty" }, "Loading...");
     const recent = (data.recent || []).filter(
       (a) => day === "" || String(a.discovered_at || "").slice(0, 10) === day,
     );
@@ -2094,23 +2094,23 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-card" },
-        h("h4", null, "资产发现时间线"),
+        h("h4", null, "Asset discovery timeline"),
         h(
           "div",
           {
             style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" },
           },
-          "共 " +
+          "Total " +
             ((data.span && data.span.total) || 0) +
-            " 台 · 最早 " +
+            " · earliest " +
             (data.span && data.span.first ? fmt(data.span.first) : "—") +
-            " · 最近 " +
+            " · latest " +
             (data.span && data.span.last ? fmt(data.span.last) : "—") +
-            '（发现时间 = 第一次进入资产库的时刻；重复采集只刷新"最近采集"）',
+            '(discovery time = the moment it first entered the asset library; repeat collection only refreshes "last collected")',
         ),
       ),
       (data.days || []).length === 0
-        ? h("div", { className: "rt-empty" }, "还没有资产。")
+        ? h("div", { className: "rt-empty" }, "No assets yet.")
         : null,
       h(
         "div",
@@ -2118,7 +2118,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "h4",
           null,
-          "按天统计",
+          "Per-day stats",
           day
             ? h(
                 "span",
@@ -2128,10 +2128,10 @@ export const __dshPurgeDrill = (() => {
                     style: { marginLeft: 6, cursor: "pointer" },
                   },
                   clickable(() => setDay(""), {
-                    label: "清除按天筛选：" + day,
+                    label: "Clear the per-day filter: " + day,
                   }),
                 ),
-                "清除筛选：" + day,
+                "Clear filter: " + day,
               )
             : null,
         ),
@@ -2148,16 +2148,16 @@ export const __dshPurgeDrill = (() => {
                   style: { marginBottom: 0, cursor: "pointer" },
                   title:
                     d.day +
-                    "：新增 " +
+                    " - added " +
                     d.assets +
-                    " 台（内网 " +
+                    " hosts (internal " +
                     d.internal +
-                    " / 外网 " +
+                    " / external " +
                     d.external +
-                    "）",
+                    ")",
                 },
                 clickable(() => setDay(day === d.day ? "" : d.day), {
-                  label: "筛选 " + d.day + " 发现的资产",
+                  label: "Filter assets discovered on " + d.day,
                   expanded: day === d.day,
                 }),
               ),
@@ -2165,7 +2165,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-seg-meta" },
-                d.assets + " 台 · 内 " + d.internal + " / 外 " + d.external,
+                d.assets + " hosts · int " + d.internal + " / ext " + d.external,
               ),
             ),
           ),
@@ -2178,11 +2178,11 @@ export const __dshPurgeDrill = (() => {
           "h4",
           null,
           day
-            ? day + " 发现的资产（" + recent.length + "）"
-            : "最近发现的资产（" + recent.length + "）",
+            ? day + " discovered assets (" + recent.length + ")"
+            : "Recently discovered assets (" + recent.length + ")",
         ),
         recent.length === 0
-          ? h("div", { className: "rt-empty" }, "这一天没有新增资产。")
+          ? h("div", { className: "rt-empty" }, "No assets were added on this day.")
           : null,
         recent.map((a) =>
           h(
@@ -2199,7 +2199,7 @@ export const __dshPurgeDrill = (() => {
                     (a.scope === "internal" ? "internal" : "external"),
                   style: { marginRight: 4 },
                 },
-                a.scope === "internal" ? "内" : "外",
+                a.scope === "internal" ? "I" : "E",
               ),
               a.ip,
             ),
@@ -2212,13 +2212,13 @@ export const __dshPurgeDrill = (() => {
                   color: "var(--dsw-alias-label-secondary)",
                 },
               },
-              a.discovered_at ? fmt(a.discovered_at) : "时间未知",
+              a.discovered_at ? fmt(a.discovered_at) : "time unknown",
             ),
             h(
               "span",
               { style: { flex: 1 } },
               (a.primary_name || "—") +
-                (a.open_ports ? " · " + a.open_ports + " 端口" : ""),
+                (a.open_ports ? " · " + a.open_ports + " ports" : ""),
             ),
             h(PriTag, { p: a.priority }),
           ),
@@ -2227,7 +2227,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 智能体提示词 */
+  /* ---------------------------------------------------------- Agent prompts */
   function PromptsTab(props) {
     const eng = props.engagement;
     const refreshKey = props.refreshKey || 0;
@@ -2238,11 +2238,11 @@ export const __dshPurgeDrill = (() => {
     const [busy, setBusy] = React.useState(false);
 
     React.useEffect(() => {
-      /* 无靶标也允许：服务端回内置默认，不再报 engagement required */
+      /* Allowed without a target too: the server falls back to the built-in default instead of reporting engagement required */
       api(eng ? { op: "prompts", engagement: eng } : { op: "prompts" }).then(
         (r) => {
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "读取失败" });
+            setMsg({ err: (r && r.error) || "Read failed" });
             return;
           }
           setRoles(r.roles || []);
@@ -2250,7 +2250,7 @@ export const __dshPurgeDrill = (() => {
             setActive((cur) => cur || r.roles[0].role);
           if (r.builtin)
             setMsg({
-              ok: "当前为内置默认提示词（创建靶标后可按靶标保存修改）",
+              ok: "Currently on the built-in default prompt (create a target to save changes per target)",
             });
         },
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -2264,7 +2264,7 @@ export const __dshPurgeDrill = (() => {
 
     const save = () => {
       if (!eng) {
-        setMsg({ err: "请先创建靶标，再保存提示词" });
+        setMsg({ err: "Create a target first, then save the prompts" });
         return;
       }
       setBusy(true);
@@ -2278,7 +2278,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "保存失败" });
+            setMsg({ err: (r && r.error) || "Save failed" });
             return;
           }
           setRoles((list) =>
@@ -2291,7 +2291,7 @@ export const __dshPurgeDrill = (() => {
                 : x,
             ),
           );
-          setMsg({ ok: "已保存" });
+          setMsg({ ok: "Saved" });
         },
         (e) => {
           setBusy(false);
@@ -2300,10 +2300,10 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    /* 老靶标的提示词是旧版模板；这里可以把当前角色（或全部）恢复成内置最新版 */
+    /* Prompts on older targets are the old template; here you can restore the current role (or all of them) to the latest built-in version */
     const reset = (all) => {
       if (!eng) {
-        setMsg({ err: "请先创建靶标，再恢复默认提示词" });
+        setMsg({ err: "Create a target first, then restore the default prompts" });
         return;
       }
       setBusy(true);
@@ -2316,10 +2316,10 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "恢复失败" });
+            setMsg({ err: (r && r.error) || "Restore failed" });
             return;
           }
-          setMsg({ ok: "已恢复内置默认：" + (r.reset || []).join("、") });
+          setMsg({ ok: "Restored the built-in default: " + (r.reset || []).join(", ") });
           api({ op: "prompts", engagement: eng }).then(
             (rr) => {
               if (rr && rr.ok) {
@@ -2353,7 +2353,7 @@ export const __dshPurgeDrill = (() => {
               setMsg(null);
             },
             {
-              label: "查看「" + r.title + "」提示词",
+              label: "View the \"" + r.title + "\" prompt",
               expanded: active === r.role,
             },
           ),
@@ -2362,7 +2362,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-item-desc" },
-          (r.content || "").replace(/[#*`]/g, "").slice(0, 60) || "（空）",
+          (r.content || "").replace(/[#*`]/g, "").slice(0, 60) || "(empty)",
         ),
       ),
     );
@@ -2377,11 +2377,11 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-toolbar" },
-          h("span", { style: { fontWeight: 600 } }, cur ? cur.title : "提示词"),
+          h("span", { style: { fontWeight: 600 } }, cur ? cur.title : "Prompts"),
           h(
             "span",
             { className: "rt-tag" },
-            "更新 " + fmt(cur && cur.updated_at),
+            "Updated " + fmt(cur && cur.updated_at),
           ),
           h("div", { className: "rt-spacer" }),
           h(
@@ -2389,20 +2389,20 @@ export const __dshPurgeDrill = (() => {
             {
               className: "rt-btn",
               disabled: busy || !active,
-              title: "把当前角色恢复成内置最新版提示词",
+              title: "Restore the current role to the latest built-in prompt",
               onClick: () => reset(false),
             },
-            "恢复默认为当前",
+            "Restore default for this role",
           ),
           h(
             "button",
             {
               className: "rt-btn",
               disabled: busy,
-              title: "四个角色全部恢复成内置最新版提示词",
+              title: "Restore all four roles to the latest built-in prompt",
               onClick: () => reset(true),
             },
-            "全部恢复默认",
+            "Restore all defaults",
           ),
           h(
             "button",
@@ -2411,7 +2411,7 @@ export const __dshPurgeDrill = (() => {
               disabled: busy || !active,
               onClick: save,
             },
-            busy ? "保存中…" : "保存",
+            busy ? "Saving..." : "Save",
           ),
         ),
         msg
@@ -2429,7 +2429,7 @@ export const __dshPurgeDrill = (() => {
             value: draft,
             spellCheck: false,
             onChange: (e) => setDraft(e.target.value),
-            placeholder: "该角色的系统提示词（Markdown）",
+            placeholder: "System prompt for this role (Markdown)",
           }),
           h(
             "div",
@@ -2440,16 +2440,16 @@ export const __dshPurgeDrill = (() => {
                 marginTop: 6,
               },
             },
-            "保存后写入 agents/" +
+            "After saving it is written to agents/" +
               (active || "role") +
-              ".md。子会话任务第一行写 redteamRole: recon、assess、vuln-scan、exploit 或 internal 后，对应文件进入系统提示词。",
+              ".md. When the first line of a subsession task reads redteamRole: recon, assess, vuln-scan, exploit or internal, the matching file becomes part of the system prompt.",
           ),
         ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 技能库（DSH 原生） */
+  /* ---------------------------------------------------------- Skill library (DSH native) */
   function SkillsTab(props) {
     const refreshKey = props.refreshKey || 0;
     const [items, setItems] = React.useState([]);
@@ -2462,14 +2462,14 @@ export const __dshPurgeDrill = (() => {
     const [busy, setBusy] = React.useState(false);
     const [brokenOnly, setBrokenOnly] = React.useState(false);
 
-    /* refresh=true 跳过后端 30 秒可用性缓存（技能正文/环境变量可能刚改过） */
+    /* refresh=true skips the backend's 30-second availability cache (a skill body or env var may have just changed) */
     const load = (force) => {
       setBusy(true);
       api({ op: "skillCatalog", refresh: force === true }).then(
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -2502,7 +2502,7 @@ export const __dshPurgeDrill = (() => {
       }).then(
         (r) => {
           if (r && r.ok) setDetail(r);
-          else setErr((r && r.error) || "读取失败");
+          else setErr((r && r.error) || "Read failed");
         },
         (e) => setErr(String((e && e.message) || e)),
       );
@@ -2527,7 +2527,7 @@ export const __dshPurgeDrill = (() => {
           s.library !== "official" &&
           (s.availability === "broken" || s.availability === "unknown"),
       );
-    /* 目录聚合：一眼看出"这么多技能是哪来的"（本项目/别的插件/自带根…） */
+    /* Directory aggregation: see at a glance "where all these skills come from" (this project / another plugin / bundled root...) */
     const dirs = (meta.byDir || []).filter((d) => d.n > 0).slice(0, 6);
     const availSummary = meta.availability ? meta.availability.summary : null;
     const needRestart = err !== null && String(err).indexOf("unknown op") >= 0;
@@ -2543,7 +2543,7 @@ export const __dshPurgeDrill = (() => {
               (active === (s.library || "redteam") + ":" + s.name ? " on" : ""),
           },
           clickable(() => open(s), {
-            label: "查看技能 " + s.name,
+            label: "View skill " + s.name,
             expanded: active === (s.library || "redteam") + ":" + s.name,
           }),
         ),
@@ -2555,7 +2555,7 @@ export const __dshPurgeDrill = (() => {
             ? h(
                 "span",
                 { className: "rt-tag", style: { marginLeft: 6 } },
-                "仅人工",
+                "Manual only",
               )
             : null,
           s.library === "official"
@@ -2564,9 +2564,9 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag",
                   style: { marginLeft: 6 },
-                  title: "官方技能目录，不按红队工具路径检查",
+                  title: "Official skill directory; not checked against the red team tool paths",
                 },
-                "官方",
+                "Official",
               )
             : h(
                 "span",
@@ -2576,26 +2576,26 @@ export const __dshPurgeDrill = (() => {
                   style: { marginLeft: 6 },
                   title:
                     s.availability === "available"
-                      ? "可用：技能正文可以加载。缺的外部工具或密钥记在详情里，不阻止调用。"
-                      : (s.problems || []).join("\n") || "未知",
+                      ? "Available: the skill body loads. Missing external tools or keys are listed in the detail and do not block the call."
+                      : (s.problems || []).join("\n") || "unknown",
                 },
                 s.availability === "available"
-                  ? "可用"
+                  ? "Available"
                   : s.availability === "broken"
-                    ? "不可用"
-                    : "未知",
+                    ? "Unavailable"
+                    : "Unknown",
               ),
           h(
             "div",
             { className: "rt-item-desc" },
-            s.description || "（无描述）",
+            s.description || "(no description)",
           ),
           h(
             "div",
             { className: "rt-kb-sub" },
             [
-              s.source ? "来源 " + s.source : null,
-              s.fromPlugin ? "本插件自带" : null,
+              s.source ? "source " + s.source : null,
+              s.fromPlugin ? "bundled with this plugin" : null,
               s.provider ? s.provider : null,
               s.dir ? s.dir : null,
             ]
@@ -2634,7 +2634,7 @@ export const __dshPurgeDrill = (() => {
             className: "rt-kb-sub",
             style: { margin: "8px 0 4px", fontWeight: 600 },
           },
-          "红队技能",
+          "Red team skills",
         ),
       );
       listItems.push.apply(listItems, redteamRows);
@@ -2648,7 +2648,7 @@ export const __dshPurgeDrill = (() => {
             className: "rt-kb-sub",
             style: { margin: "8px 0 4px", fontWeight: 600 },
           },
-          "官方技能",
+          "Official skills",
         ),
       );
       listItems.push.apply(listItems, officialRows);
@@ -2663,7 +2663,7 @@ export const __dshPurgeDrill = (() => {
         h("input", {
           className: "rt-input",
           style: { width: "100%", marginBottom: 8, boxSizing: "border-box" },
-          placeholder: "过滤技能",
+          placeholder: "Filter skills",
           value: q,
           onChange: (e) => setQ(e.target.value),
         }),
@@ -2678,7 +2678,7 @@ export const __dshPurgeDrill = (() => {
             checked: srcOnly,
             onChange: (e) => setSrcOnly(e.target.checked),
           }),
-          "只看本插件自带（" + (meta.fromPlugin || 0) + " 个）",
+          "Only the ones bundled here (" + (meta.fromPlugin || 0) + ")",
         ),
         availSummary && (availSummary.broken > 0 || availSummary.unknown > 0)
           ? h(
@@ -2687,16 +2687,16 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-kb-check",
                 style: { display: "flex", margin: "0 0 8px" },
                 title:
-                  "只看有明确缺口（缺 key / 缺本机路径 / 基础设施还是占位符）或判不了可用性的技能",
+                  "Only skills with a concrete gap (missing key / missing local path / infrastructure still a placeholder) or whose availability cannot be judged",
               },
               h("input", {
                 type: "checkbox",
                 checked: brokenOnly,
                 onChange: (e) => setBrokenOnly(e.target.checked),
               }),
-              "只看不可用/未知（" +
+              "Only unavailable/unknown (" +
                 ((availSummary.broken || 0) + (availSummary.unknown || 0)) +
-                " 个）",
+                ")",
             )
           : null,
         availSummary
@@ -2713,20 +2713,20 @@ export const __dshPurgeDrill = (() => {
               h(
                 "span",
                 { className: "rt-avail rt-avail-available" },
-                "可用 " + (availSummary.available || 0),
+                "Available " + (availSummary.available || 0),
               ),
               availSummary.broken > 0
                 ? h(
                     "span",
                     { className: "rt-avail rt-avail-broken" },
-                    "不可用 " + availSummary.broken,
+                    "Unavailable " + availSummary.broken,
                   )
                 : null,
               availSummary.unknown > 0
                 ? h(
                     "span",
                     { className: "rt-avail rt-avail-unknown" },
-                    "未知 " + availSummary.unknown,
+                    "Unknown " + availSummary.unknown,
                   )
                 : null,
               h(
@@ -2735,11 +2735,11 @@ export const __dshPurgeDrill = (() => {
                   {
                     className: "rt-tag",
                     style: { cursor: "pointer" },
-                    title: "技能正文或环境变量刚改过？点这里跳过 30 秒缓存重查",
+                    title: "Just changed a skill body or env var? Click here to skip the 30-second cache and look again",
                   },
-                  clickable(() => load(true), { label: "重新检查技能可用性" }),
+                  clickable(() => load(true), { label: "Re-check skill availability" }),
                 ),
-                "重查可用性",
+                "Re-check availability",
               ),
             )
           : null,
@@ -2752,17 +2752,17 @@ export const __dshPurgeDrill = (() => {
               marginBottom: 6,
             },
           },
-          "红队 " +
+          "Red team " +
             ((meta.libraries && meta.libraries.redteam) || 0) +
-            " · 官方 " +
+            " · official " +
             ((meta.libraries && meta.libraries.official) || 0),
           items.length > 100
             ? h(
                 "div",
                 { style: { marginTop: 3 } },
-                "（技能多来自其它插件注册的根或你自己的技能目录；本插件只自带 " +
+                "(most skills come from roots registered by other plugins or from your own skill directories; this plugin only bundles " +
                   (meta.fromPlugin || 0) +
-                  " 个）",
+                  ")",
               )
             : null,
         ),
@@ -2777,13 +2777,13 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { style: { fontWeight: 600 } },
-            detail ? detail.name : "技能目录（DSH 原生）",
+            detail ? detail.name : "Skill directory (DSH native)",
           ),
           h("div", { className: "rt-spacer" }),
           h(
             "button",
             { className: "rt-btn", disabled: busy, onClick: () => load(true) },
-            busy ? "刷新中…" : "刷新",
+            busy ? "Refreshing..." : "Refresh",
           ),
         ),
         err
@@ -2791,7 +2791,7 @@ export const __dshPurgeDrill = (() => {
             ? h(
                 "div",
                 { className: "rt-empty" },
-                "该模块的宿主代码已更新，需重启一次当前宿主（官方 exe / 社区版 / dsh web）后生效",
+                "The host code for this module has been updated; restart the current host (official exe / community build / dsh web) once for the change to take effect",
               )
             : h("div", { className: "rt-err" }, err)
           : null,
@@ -2802,19 +2802,19 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "描述"),
+                h("b", null, "Description"),
                 h("span", null, detail.description || "—"),
               ),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "何时使用"),
+                h("b", null, "When to use"),
                 h("span", null, detail.whenToUse || "—"),
               ),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "来源"),
+                h("b", null, "Source"),
                 h(
                   "span",
                   null,
@@ -2830,11 +2830,11 @@ export const __dshPurgeDrill = (() => {
                   return h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "类型"),
+                    h("b", null, "Kind"),
                     h(
                       "span",
                       null,
-                      "官方技能。由宿主按任务调用，不按红队工具路径检查。",
+                      "Official skill. Invoked by the host per task; not checked against red team tool paths.",
                     ),
                   );
                 }
@@ -2845,15 +2845,15 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "可用性"),
+                    h("b", null, "Availability"),
                     h(
                       "span",
                       { className: "rt-avail rt-avail-" + avail },
                       avail === "available"
-                        ? "可用"
+                        ? "Available"
                         : avail === "broken"
-                          ? "不可用（有明确缺口）"
-                          : "未知（正文读不到）",
+                          ? "Unavailable (concrete gaps)"
+                          : "Unknown (the body cannot be read)",
                     ),
                   ),
                   (s2.problems || []).length > 0
@@ -2863,7 +2863,7 @@ export const __dshPurgeDrill = (() => {
                         h(
                           "b",
                           null,
-                          avail === "available" ? "未装上的外部工具" : "缺口",
+                          avail === "available" ? "External tools not installed" : "Gaps",
                         ),
                         h(
                           "span",
@@ -2878,7 +2878,7 @@ export const __dshPurgeDrill = (() => {
                     ? h(
                         "div",
                         { className: "rt-kv" },
-                        h("b", null, "需要你提供"),
+                        h("b", null, "Needs from you"),
                         h(
                           "span",
                           {
@@ -2899,7 +2899,7 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "文件"),
+                    h("b", null, "File"),
                     h(
                       "span",
                       {
@@ -2920,7 +2920,7 @@ export const __dshPurgeDrill = (() => {
                     maxHeight: "52vh",
                   },
                 },
-                detail.content || "（空）",
+                detail.content || "(empty)",
               ),
             )
           : h(
@@ -2936,7 +2936,7 @@ export const __dshPurgeDrill = (() => {
                   },
                 },
                 meta.note ||
-                  "技能由 DSH 原生 skill 体系管理，红队智能体通过 skill 工具调用。",
+                  "Skills are managed by the native DSH skill system; the red team agent calls them through the skill tool.",
               ),
               availSummary
                 ? h(
@@ -2954,33 +2954,33 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "span",
                       { className: "rt-avail rt-avail-available" },
-                      "可用 " + (availSummary.available || 0),
+                      "Available " + (availSummary.available || 0),
                     ),
                     availSummary.broken > 0
                       ? h(
                           "span",
                           { className: "rt-avail rt-avail-broken" },
-                          "不可用 " + availSummary.broken,
+                          "Unavailable " + availSummary.broken,
                         )
                       : null,
                     availSummary.unknown > 0
                       ? h(
                           "span",
                           { className: "rt-avail rt-avail-unknown" },
-                          "未知 " + availSummary.unknown,
+                          "Unknown " + availSummary.unknown,
                         )
                       : null,
                     h(
                       "span",
                       { style: { color: "var(--dsw-alias-label-secondary)" } },
-                      "（" +
+                      "(" +
                         (meta.availability && meta.availability.cached
-                          ? "缓存于 "
-                          : "检查于 ") +
+                          ? "cached at "
+                          : "checked at ") +
                         (meta.availability && meta.availability.checked_at
                           ? fmt(meta.availability.checked_at)
                           : "—") +
-                        "）",
+                        ")",
                     ),
                   )
                 : null,
@@ -2991,7 +2991,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "div",
                       { style: { fontWeight: 600, marginBottom: 4 } },
-                      "现在跑不起来的技能：",
+                      "Skills that cannot run right now:",
                     ),
                     meta.availability.broken
                       .slice(0, 12)
@@ -3020,7 +3020,7 @@ export const __dshPurgeDrill = (() => {
                       overflowWrap: "anywhere",
                     },
                   },
-                  d.n + " 个 · " + d.key,
+                  d.n + " · " + d.key,
                 ),
               ),
               (meta.byDir || []).length > 6
@@ -3032,37 +3032,37 @@ export const __dshPurgeDrill = (() => {
                         color: "var(--dsw-alias-label-secondary)",
                       },
                     },
-                    "…另有 " +
+                    "…plus " +
                       ((meta.byDir || []).length - 6) +
-                      " 个目录（共 " +
+                      " more directories (" +
                       items.length +
-                      " 个技能）",
+                      " skills in total)",
                   )
                 : null,
-              h("div", { className: "rt-empty" }, "左侧选择技能查看内容"),
+              h("div", { className: "rt-empty" }, "Pick a skill on the left to see its content"),
             ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 漏洞战果 */
+  /* ---------------------------------------------------------- Vulnerability results */
   const SEV_LABEL = {
-    critical: "严重",
-    high: "高危",
-    medium: "中危",
-    low: "低危",
-    info: "信息",
+    critical: "Critical",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    info: "Info",
   };
   const STATUS_LABEL = {
-    candidate: "待验证",
-    confirmed: "已确认",
-    "false-positive": "误报",
-    exploited: "已利用",
-    fixed: "已修复",
+    candidate: "To verify",
+    confirmed: "Confirmed",
+    "false-positive": "False positive",
+    exploited: "Exploited",
+    fixed: "Fixed",
   };
   const sevClass = (s) => "rt-sev rt-sev-" + (SEV_LABEL[s] ? s : "info");
 
-  /** 目标归并：按「scheme://host:port」聚合，避免带路径的 URL 把分组打散。 */
+  /** Target merging: aggregate by "scheme://host:port" so a URL with a path does not split the group. */
   function targetKeyOf(v) {
     const t = String(v.target || "").trim();
     if (t !== "") {
@@ -3072,11 +3072,11 @@ export const __dshPurgeDrill = (() => {
       if (head) return head[1];
       return t;
     }
-    return v.asset_ip || "(未指定目标)";
+    return v.asset_ip || "(no target specified)";
   }
 
-  /* ---------------------------------------------------------- 证据渲染 */
-  /** 把一段原始 HTTP 报文按「请求行/状态行 + 头 + 体」着色，便于人眼扫读。 */
+  /* ---------------------------------------------------------- Evidence rendering */
+  /** Colors a raw HTTP message by "request line/status line + headers + body" so the eye can scan it. */
   function HttpBlock(props) {
     const text = String(props.text || "");
     if (!text) return null;
@@ -3112,7 +3112,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /** 漏洞详情里的证据区：结构化证据文本 + 该漏洞的原始 HTTP 请求/响应记录。 */
+  /** Evidence block in the vulnerability detail: structured evidence text plus the raw HTTP request/response records for this vulnerability. */
   function detailEvidence(v) {
     const evi = String(v.evidence || "").trim();
     const looksHttp =
@@ -3127,8 +3127,8 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { className: "rt-evi-head" },
-            "证据摘要",
-            h("span", { className: "rt-tag" }, looksHttp ? "原始报文" : "文本"),
+            "Evidence summary",
+            h("span", { className: "rt-tag" }, looksHttp ? "raw message" : "text"),
             h("div", { className: "rt-spacer" }),
             h(
               "button",
@@ -3140,7 +3140,7 @@ export const __dshPurgeDrill = (() => {
                   copyText(evi);
                 },
               },
-              "复制",
+              "Copy",
             ),
           ),
           looksHttp
@@ -3158,7 +3158,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { className: "rt-evi-head" },
-            e.label || "HTTP 证据",
+            e.label || "HTTP evidence",
             h(
               "span",
               { className: "rt-tag" },
@@ -3185,7 +3185,7 @@ export const __dshPurgeDrill = (() => {
                 h(
                   "div",
                   { className: "rt-evi-head", style: { borderTop: "none" } },
-                  "▸ 请求（可直接粘进 Burp Repeater）",
+                  "▸ Request (paste straight into Burp Repeater)",
                 ),
                 h(HttpBlock, { text: e.request, compact: true }),
               )
@@ -3194,7 +3194,7 @@ export const __dshPurgeDrill = (() => {
             ? h(
                 "div",
                 null,
-                h("div", { className: "rt-evi-head" }, "▸ 响应"),
+                h("div", { className: "rt-evi-head" }, "▸ Response"),
                 h(HttpBlock, { text: e.response }),
               )
             : null,
@@ -3213,11 +3213,11 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { key: "none", className: "rt-kv" },
-          h("b", null, "证据"),
+          h("b", null, "Evidence"),
           h(
             "span",
             { style: { color: "var(--dsw-alias-state-error-primary)" } },
-            "缺失 —— 未验证/无证据的漏洞不计入报告，请补 redteam_http_evidence_add",
+            "Missing -- a finding without verification or evidence is not counted in the report; add it with redteam_http_evidence_add",
           ),
         ),
       );
@@ -3244,9 +3244,9 @@ export const __dshPurgeDrill = (() => {
     const [files, setFiles] = React.useState([]);
     const [openId, setOpenId] = React.useState(null);
     const [msg, setMsg] = React.useState(null);
-    /* 子页签：漏洞 / 凭据 / 访问会话（凭据不再铺在漏洞页底部） */
+    /* Sub-tabs: vulnerabilities / credentials / access sessions (credentials no longer spill out at the bottom of the vulnerability page) */
     const [subTab, setSubTab] = React.useState("vulns");
-    /* 默认按目标聚合：322 条平铺没法读，先看"哪台被打下什么" */
+    /* Group by target by default: 322 flat rows are unreadable, so start with "which host gave us what" */
     const [grouped, setGrouped] = React.useState(true);
     const collapse = useCollapse("findings:" + eng);
 
@@ -3264,7 +3264,7 @@ export const __dshPurgeDrill = (() => {
           if (!r || r.ok === false) {
             setState({
               loading: false,
-              error: (r && r.error) || "查询失败",
+              error: (r && r.error) || "Query failed",
               total: 0,
               items: [],
               stats: null,
@@ -3313,10 +3313,10 @@ export const __dshPurgeDrill = (() => {
       }).then(
         (r) => {
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "更新失败" });
+            setMsg({ err: (r && r.error) || "Update failed" });
             return;
           }
-          setMsg({ ok: "已更新为「" + (STATUS_LABEL[next] || next) + "」" });
+          setMsg({ ok: "Updated to \"" + (STATUS_LABEL[next] || next) + "\"" });
           load();
         },
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -3348,7 +3348,7 @@ export const __dshPurgeDrill = (() => {
       filesByVuln.get(vid).push(f);
     }
 
-    /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
+    /* ── Conclusion row: conclusions only, and every number is a filter ─────────────────────── */
     const concl = (key, label, value, active, onClick) =>
       h(
         "span",
@@ -3356,10 +3356,10 @@ export const __dshPurgeDrill = (() => {
           {
             key: key,
             className: "rt-concl-i" + (active ? " on" : ""),
-            title: "点击筛选 / 再点取消",
+            title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "按「" + label + "」筛选（" + (value || 0) + "）",
+            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -3371,56 +3371,56 @@ export const __dshPurgeDrill = (() => {
       { className: "rt-concl" },
       concl(
         "conf",
-        "已确认",
+        "Confirmed",
         stats.byStatus.confirmed || 0,
         status === "confirmed",
         () => setStatus((v) => (v === "confirmed" ? "" : "confirmed")),
       ),
       concl(
         "exp",
-        "已利用",
+        "Exploited",
         stats.byStatus.exploited || 0,
         status === "exploited",
         () => setStatus((v) => (v === "exploited" ? "" : "exploited")),
       ),
       concl(
         "crit",
-        "严重",
+        "Critical",
         stats.bySeverity.critical || 0,
         sev === "critical",
         () => setSev((v) => (v === "critical" ? "" : "critical")),
       ),
-      concl("high", "高危", stats.bySeverity.high || 0, sev === "high", () =>
+      concl("high", "High", stats.bySeverity.high || 0, sev === "high", () =>
         setSev((v) => (v === "high" ? "" : "high")),
       ),
-      concl("med", "中危", stats.bySeverity.medium || 0, sev === "medium", () =>
+      concl("med", "Medium", stats.bySeverity.medium || 0, sev === "medium", () =>
         setSev((v) => (v === "medium" ? "" : "medium")),
       ),
-      concl("gain", "拿到权限", stats.withGained || 0, false, () => {}),
+      concl("gain", "Gained access", stats.withGained || 0, false, () => {}),
       h("div", { className: "rt-spacer" }),
       h(
         "span",
         { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary)" } },
-        "默认按目标聚合 · 共 " + (stats.targetGroups || 0) + " 个目标",
+        "Grouped by target by default · " + (stats.targetGroups || 0) + " targets",
       ),
     );
 
     const head = h(
       "div",
       { className: "rt-vrow head" },
-      h("span", null, "等级"),
-      h("span", null, "漏洞 / 编号"),
-      h("span", null, "目标"),
-      h("span", null, "拿到什么"),
-      h("span", null, "状态"),
-      h("span", null, "置信"),
+      h("span", null, "Severity"),
+      h("span", null, "Vulnerability / ID"),
+      h("span", null, "Target"),
+      h("span", null, "What we got"),
+      h("span", null, "Status"),
+      h("span", null, "Confidence"),
     );
 
-    /* 单条漏洞（行 + 展开详情），聚合视图与平铺视图共用 */
+    /* A single vulnerability (row + expandable detail), shared by the grouped and the flat view */
     const vulnRows = (v, compact) => {
       const out = [];
       const gainedList = String(v.gained || "")
-        .split(/[、,;，；]/)
+        .split(/[\u3001,;\uff0c\uff1b]/) // i18n: escaped host-language matcher (behavior unchanged)
         .map((x) => x.trim())
         .filter(Boolean);
       const open = openId === v.id;
@@ -3530,7 +3530,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "拿到什么"),
+              h("b", null, "What we got"),
               gainedList.length
                 ? h(
                     "span",
@@ -3550,13 +3550,13 @@ export const __dshPurgeDrill = (() => {
                 : h(
                     "span",
                     { style: { color: "var(--dsw-alias-label-secondary)" } },
-                    "未记录 —— 拿到权限/成果后请用 redteam_vuln_update 补 gained（例：服务器权限、内网隧道、后台管理员账号）",
+                    "Not recorded -- after you gain privileges or results, use redteam_vuln_update to fill in gained (e.g. server access, internal tunnel, admin account on the console)",
                   ),
             ),
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "目标"),
+              h("b", null, "Target"),
               h(
                 "span",
                 { className: "rt-mono", style: { wordBreak: "break-all" } },
@@ -3566,7 +3566,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "资产"),
+              h("b", null, "Asset"),
               h(
                 "span",
                 null,
@@ -3576,7 +3576,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "来源"),
+              h("b", null, "Source"),
               h(
                 "span",
                 null,
@@ -3593,7 +3593,7 @@ export const __dshPurgeDrill = (() => {
               return h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "攻击文件"),
+                h("b", null, "Attack files"),
                 mine.length
                   ? h(
                       "span",
@@ -3604,7 +3604,7 @@ export const __dshPurgeDrill = (() => {
                           { key: "af" + fi, style: { marginBottom: 3 } },
                           "· " +
                             (f.kind ? "[" + f.kind + "] " : "") +
-                            (f.name || "(未命名)") +
+                            (f.name || "(unnamed)") +
                             (f.description ? " — " + f.description : ""),
                           h(
                             "div",
@@ -3625,7 +3625,7 @@ export const __dshPurgeDrill = (() => {
                   : h(
                       "span",
                       { style: { color: "var(--dsw-alias-label-secondary)" } },
-                      "（无）用 redteam_attack_file_add 把这条漏洞打通的脚本/马/EXP 归档，并带上 vuln_id",
+                      "(none) use redteam_attack_file_add to archive the script / shell / EXP that exploited this vulnerability, and pass vuln_id",
                     ),
               );
             })(),
@@ -3641,7 +3641,7 @@ export const __dshPurgeDrill = (() => {
                     setVulnStatus(v.id, "confirmed");
                   },
                 },
-                "确认",
+                "Confirm",
               ),
               h(
                 "button",
@@ -3652,7 +3652,7 @@ export const __dshPurgeDrill = (() => {
                     setVulnStatus(v.id, "exploited");
                   },
                 },
-                "已利用",
+                "Exploited",
               ),
               h(
                 "button",
@@ -3663,7 +3663,7 @@ export const __dshPurgeDrill = (() => {
                     setVulnStatus(v.id, "false-positive");
                   },
                 },
-                "误报",
+                "False positive",
               ),
               h(
                 "button",
@@ -3674,7 +3674,7 @@ export const __dshPurgeDrill = (() => {
                     setVulnStatus(v.id, "fixed");
                   },
                 },
-                "已修复",
+                "Fixed",
               ),
             ),
           ),
@@ -3685,7 +3685,7 @@ export const __dshPurgeDrill = (() => {
 
     const rows = [];
     if (grouped) {
-      /* 按目标聚合成组：先看"哪台被打下什么"，再点进去看具体漏洞 */
+      /* Group by target: first see "which host gave us what", then open a group for the individual vulnerabilities */
       const groups = new Map();
       for (const v of state.items) {
         const key = targetKeyOf(v);
@@ -3707,7 +3707,7 @@ export const __dshPurgeDrill = (() => {
             new Set(
               vs.flatMap((v) =>
                 String(v.gained || "")
-                  .split(/[、,;，；]/)
+                  .split(/[\u3001,;\uff0c\uff1b]/) // i18n: escaped host-language matcher (behavior unchanged)
                   .map((x) => x.trim())
                   .filter(Boolean),
               ),
@@ -3730,12 +3730,12 @@ export const __dshPurgeDrill = (() => {
               key: "sec:" + g.key,
               tone: "target",
               title: g.key,
-              count: g.vulns.length + " 个漏洞",
+              count: g.vulns.length + " vulnerabilities",
               sub: [
                 SEV_LABEL[g.top.severity] || g.top.severity,
-                g.exploited ? "已利用 " + g.exploited : null,
+                g.exploited ? "exploited " + g.exploited : null,
                 g.top.asset_ip && g.top.asset_ip !== g.key
-                  ? "资产 " + g.top.asset_ip
+                  ? "asset " + g.top.asset_ip
                   : null,
               ]
                 .filter(Boolean)
@@ -3743,7 +3743,7 @@ export const __dshPurgeDrill = (() => {
               right: g.gained.length
                 ? g.gained.slice(0, 2).join(" / ") +
                   (g.gained.length > 2 ? " +" + (g.gained.length - 2) : "")
-                : "未记录权限",
+                : "no privileges recorded",
               open: collapse.isOpen(key, defOpen),
               onToggle: collapse.toggle(key, defOpen),
             },
@@ -3753,7 +3753,7 @@ export const __dshPurgeDrill = (() => {
       }
       if (!list.length && !state.loading && !state.error) {
         rows.push(
-          h("div", { key: "none", className: "rt-empty" }, "暂无漏洞记录"),
+          h("div", { key: "none", className: "rt-empty" }, "No vulnerabilities recorded"),
         );
       }
     } else {
@@ -3766,7 +3766,7 @@ export const __dshPurgeDrill = (() => {
       h("input", {
         className: "rt-input",
         style: { flex: "1 1 140px" },
-        placeholder: "搜索标题 / CVE / 目标（回车）",
+        placeholder: "Search title / CVE / target (Enter)",
         value: q,
         onChange: (e) => setQ(e.target.value),
         onKeyDown: (e) => {
@@ -3776,7 +3776,7 @@ export const __dshPurgeDrill = (() => {
       h(
         "button",
         { className: "rt-btn", onClick: () => setQApplied(q) },
-        "搜索",
+        "Search",
       ),
       h(
         "select",
@@ -3785,12 +3785,12 @@ export const __dshPurgeDrill = (() => {
           value: sev,
           onChange: (e) => setSev(e.target.value),
         },
-        h("option", { value: "" }, "全部等级"),
-        h("option", { value: "critical" }, "严重"),
-        h("option", { value: "high" }, "高危"),
-        h("option", { value: "medium" }, "中危"),
-        h("option", { value: "low" }, "低危"),
-        h("option", { value: "info" }, "信息"),
+        h("option", { value: "" }, "All severities"),
+        h("option", { value: "critical" }, "Critical"),
+        h("option", { value: "high" }, "High"),
+        h("option", { value: "medium" }, "Medium"),
+        h("option", { value: "low" }, "Low"),
+        h("option", { value: "info" }, "Info"),
       ),
       h(
         "select",
@@ -3799,12 +3799,12 @@ export const __dshPurgeDrill = (() => {
           value: status,
           onChange: (e) => setStatus(e.target.value),
         },
-        h("option", { value: "" }, "全部状态"),
-        h("option", { value: "candidate" }, "待验证"),
-        h("option", { value: "confirmed" }, "已确认"),
-        h("option", { value: "exploited" }, "已利用"),
-        h("option", { value: "false-positive" }, "误报"),
-        h("option", { value: "fixed" }, "已修复"),
+        h("option", { value: "" }, "All statuses"),
+        h("option", { value: "candidate" }, "To verify"),
+        h("option", { value: "confirmed" }, "Confirmed"),
+        h("option", { value: "exploited" }, "Exploited"),
+        h("option", { value: "false-positive" }, "False positive"),
+        h("option", { value: "fixed" }, "Fixed"),
       ),
     );
 
@@ -3814,9 +3814,9 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-section" },
-        "凭据 · " +
+        "Credentials · " +
           creds.length +
-          (creds.length ? "（明文直显，注意屏幕分享/录屏）" : ""),
+          (creds.length ? " (plaintext shown inline, mind screen sharing / recording)" : ""),
       ),
       creds.length
         ? h(
@@ -3856,27 +3856,27 @@ export const __dshPurgeDrill = (() => {
                         copyText(String(c.secret_value || ""));
                       },
                     },
-                    "复制",
+                    "Copy",
                   ),
                 ),
                 c.secret_value
                   ? h(
                       "div",
-                      { className: "rt-secret", title: "点击可全选" },
+                      { className: "rt-secret", title: "Click to select all" },
                       c.secret_value,
                     )
                   : h(
                       "div",
                       { className: "rt-secret-none" },
-                      "未记明文 —— 请用 redteam_credential_add 的 secret_value 补上，面板才能直显",
+                      "No plaintext recorded -- fill in secret_value via redteam_credential_add so the panel can show it directly",
                     ),
                 h(
                   "div",
                   { className: "rt-cred-meta" },
                   [
-                    c.source ? "来源 " + c.source : null,
-                    c.tool ? "工具 " + c.tool : null,
-                    c.secret_ref ? "证据 " + c.secret_ref : null,
+                    c.source ? "source " + c.source : null,
+                    c.tool ? "tool " + c.tool : null,
+                    c.secret_ref ? "evidence " + c.secret_ref : null,
                     c.found_by_agent ? "by " + c.found_by_agent : null,
                     c.found_at ? fmt(c.found_at) : null,
                   ]
@@ -3884,7 +3884,7 @@ export const __dshPurgeDrill = (() => {
                     .join(" · "),
                 ),
                 c.note
-                  ? h("div", { className: "rt-cred-meta" }, "备注：" + c.note)
+                  ? h("div", { className: "rt-cred-meta" }, "Note: " + c.note)
                   : null,
               ),
             ),
@@ -3892,7 +3892,7 @@ export const __dshPurgeDrill = (() => {
         : h(
             "div",
             { className: "rt-empty" },
-            "暂无凭据（拿到口令/密钥/Hash 后用 redteam_credential_add 落库，秒级可复用）",
+            "No credentials yet (once you capture a password / key / hash, record it with redteam_credential_add and it is reusable in seconds)",
           ),
     );
 
@@ -3902,7 +3902,7 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-section" },
-        "已获得访问会话 · " + accesses.length,
+        "Access sessions obtained · " + accesses.length,
       ),
       accesses.length
         ? accesses.map((a) =>
@@ -3935,7 +3935,7 @@ export const __dshPurgeDrill = (() => {
               ),
             ),
           )
-        : h("div", { className: "rt-empty" }, "暂无"),
+        : h("div", { className: "rt-empty" }, "None yet"),
     );
 
     const subTabBtn = (key, label, n) =>
@@ -3946,7 +3946,7 @@ export const __dshPurgeDrill = (() => {
             className: "rt-subtab" + (subTab === key ? " on" : ""),
           },
           clickable(() => setSubTab(key), {
-            label: label + "（" + n + "）",
+            label: label + " (" + n + ")",
             expanded: subTab === key,
           }),
         ),
@@ -3961,24 +3961,24 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-subtabs" },
-        subTabBtn("vulns", "漏洞", state.total || 0),
-        subTabBtn("files", "攻击文件", allFiles.length),
-        subTabBtn("creds", "凭据", creds.length),
-        subTabBtn("access", "访问会话", accesses.length),
+        subTabBtn("vulns", "Vulnerabilities", state.total || 0),
+        subTabBtn("files", "Attack files", allFiles.length),
+        subTabBtn("creds", "Credentials", creds.length),
+        subTabBtn("access", "Access sessions", accesses.length),
         h("div", { className: "rt-spacer" }),
         grouped
           ? h(
               "button",
               {
                 className: "rt-btn",
-                title: "展开所有目标",
+                title: "Expand all targets",
                 onClick: () =>
                   collapse.setAll(
                     (state.items || []).map((v) => "target:" + targetKeyOf(v)),
                     true,
                   ),
               },
-              "全部展开",
+              "Expand all",
             )
           : null,
         grouped
@@ -3986,14 +3986,14 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "收起所有目标",
+                title: "Collapse all targets",
                 onClick: () =>
                   collapse.setAll(
                     (state.items || []).map((v) => "target:" + targetKeyOf(v)),
                     false,
                   ),
               },
-              "全部收起",
+              "Collapse all",
             )
           : null,
         h(
@@ -4001,11 +4001,11 @@ export const __dshPurgeDrill = (() => {
           {
             className: "rt-btn" + (grouped ? " rt-btn-primary" : ""),
             title: grouped
-              ? "当前：按目标聚合（先看哪台被打下什么）"
-              : "当前：平铺每条漏洞",
+              ? "Current: grouped by target (see which host gave us what first)"
+              : "Current: one row per vulnerability",
             onClick: () => setGrouped((g) => !g),
           },
-          grouped ? "按目标聚合" : "平铺列表",
+          grouped ? "Group by target" : "Flat list",
         ),
       ),
       msg
@@ -4019,7 +4019,7 @@ export const __dshPurgeDrill = (() => {
         ? h(
             "div",
             { className: "rt-empty" },
-            "该模块的宿主代码已更新，需重启一次当前宿主（官方 exe / 社区版 / dsh web）后生效",
+            "The host code for this module has been updated; restart the current host (official exe / community build / dsh web) once for the change to take effect",
           )
         : null,
       state.error && !needRestart
@@ -4032,11 +4032,11 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-hint", style: { marginBottom: 8 } },
-              "攻击文件按靶标目录组织（原「攻击文件」页签）；每条漏洞的关联文件也能在该漏洞详情里直接看到。" +
+              "Attack files are organized per target directory (the former \"Attack files\" tab); the files attached to each vulnerability are also visible right in its detail view." +
                 (orphanFiles.length
-                  ? " 目前有 " +
+                  ? " Right now " +
                     orphanFiles.length +
-                    " 个文件没挂 vuln_id，建议补上以便与漏洞对应。"
+                    " file(s) have no vuln_id attached; it is worth adding one so they line up with a vulnerability."
                   : ""),
             ),
             h(AttackFilesTab, { engagement: eng, refreshKey: refreshKey }),
@@ -4059,29 +4059,29 @@ export const __dshPurgeDrill = (() => {
                 grouped ? null : head,
                 rows,
                 !state.loading && !state.items.length && !state.error
-                  ? h("div", { className: "rt-empty" }, "暂无漏洞记录")
+                  ? h("div", { className: "rt-empty" }, "No vulnerabilities recorded")
                   : null,
               ),
     );
   }
 
-  /* ---------------------------------------------------------- 攻击链 */
+  /* ---------------------------------------------------------- Attack chain */
   const STAGE_LABEL = {
-    recon: "信息收集",
-    vuln: "漏洞发现",
-    exploit: "漏洞利用",
-    access: "获得权限",
-    pivot: "内网突破",
-    data: "敏感数据",
-    other: "其他",
+    recon: "Recon",
+    vuln: "Vulnerability discovery",
+    exploit: "Exploitation",
+    access: "Access obtained",
+    pivot: "Internal pivot",
+    data: "Sensitive data",
+    other: "Other",
   };
 
-  /* ---------------------------------------------------------- 攻击链（五阶段） */
+  /* ---------------------------------------------------------- Attack chain (five stages) */
   /**
-   * 按攻击面位置串成一条链：
-   * ① 信息收集 → ② 互联网资产权限 → ③ 边界突破 → ④ 内网资产权限 → ⑤ 靶标权限。
-   * 每阶段只讲两件事：这一步拿到多少分（累计多少）、涉及的资产/隧道是哪些。
-   * A = 竖向链（详细）；B = 横向链（一屏看完）。
+   * Chains the stages by attack-surface position:
+   * (1) recon -> (2) internet asset access -> (3) boundary breach -> (4) internal asset access -> (5) target access.
+   * Each stage covers only two things: how many points this step took (and the running total), and which assets/tunnels are involved.
+   * A = vertical chain (detailed); B = horizontal chain (the whole thing on one screen).
    */
   function ChainTab(props) {
     const eng = props.engagement;
@@ -4099,7 +4099,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setLoading(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -4118,7 +4118,7 @@ export const __dshPurgeDrill = (() => {
     const toggle = (id) => setOpenId((cur) => (cur === id ? null : id));
     const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥"];
 
-    /* 单次得分的详情 */
+    /* Details of a single scoring hit */
     const hitDetail = (x) =>
       h(
         "div",
@@ -4126,7 +4126,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-kv" },
-          h("b", null, "目标"),
+          h("b", null, "Target"),
           h(
             "span",
             { className: "rt-mono", style: { wordBreak: "break-all" } },
@@ -4137,7 +4137,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "资产"),
+              h("b", null, "Asset"),
               h("span", { className: "rt-mono" }, x.asset_ip),
             )
           : null,
@@ -4145,7 +4145,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-kv" },
-              h("b", null, "利用漏洞"),
+              h("b", null, "Exploited vulnerability"),
               h(
                 "span",
                 null,
@@ -4156,24 +4156,24 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-kv" },
-          h("b", null, "次数"),
+          h("b", null, "Count"),
           h(
             "span",
             null,
-            "同类第 " + x.nth_of_point + " 次 · +" + (x.points || 0) + " 分",
+            "#" + x.nth_of_point + " of its kind · +" + (x.points || 0) + " pts",
           ),
         ),
         h(
           "div",
           { className: "rt-kv" },
-          h("b", null, "记录"),
+          h("b", null, "Record"),
           h(
             "span",
             null,
             fmt(x.recorded_at) + (x.recorded_by ? " · " + x.recorded_by : ""),
           ),
         ),
-        x.evidence ? h(Clip, { label: "结果与证据", text: x.evidence }) : null,
+        x.evidence ? h(Clip, { label: "Results and evidence", text: x.evidence }) : null,
       );
 
     const hitRow = (x) =>
@@ -4210,16 +4210,16 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag rt-tag-warn",
                   title:
-                    x.capped_reason || "同一资产同一端口只算分值最高的一条",
+                    x.capped_reason || "only the highest-scoring hit per asset and port counts",
                 },
-                "服务已拿满 · 不计分",
+                "Service maxed out · no score",
               )
             : null,
           x.nth_of_point > 1
             ? h(
                 "span",
                 { className: "rt-ap-nth" },
-                "第 " + x.nth_of_point + " 次",
+                "Hit #" + x.nth_of_point,
               )
             : null,
           h(
@@ -4234,15 +4234,15 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-ap-act" + (x.action_inferred ? " inferred" : ""),
               },
-              "动作：" +
-                (x.action.title || "（未命名步骤）") +
-                (x.action_inferred ? "（推断）" : ""),
+              "Action: " +
+                (x.action.title || "(unnamed step)") +
+                (x.action_inferred ? " (inferred)" : ""),
             )
           : null,
         openId === x.id ? hitDetail(x) : null,
       );
 
-    /* 资产行（信息收集阶段 / 各阶段涉及资产） */
+    /* Asset row (recon stage / assets involved in each stage) */
     const assetRow = (a) =>
       h(
         "div",
@@ -4254,28 +4254,28 @@ export const __dshPurgeDrill = (() => {
               "rt-scope rt-scope-" +
               (a.scope === "internal" ? "internal" : "external"),
           },
-          a.scope === "internal" ? "内" : "外",
+          a.scope === "internal" ? "I" : "E",
         ),
         h("span", { className: "rt-mono", style: { fontWeight: 600 } }, a.ip),
         a.segment_cidr
           ? h("span", { className: "rt-ap-nth" }, a.segment_cidr)
           : null,
-        h("span", { className: "rt-ap-nth" }, "端口 " + (a.open_ports || 0)),
+        h("span", { className: "rt-ap-nth" }, "Ports " + (a.open_ports || 0)),
         a.vulns
-          ? h("span", { className: "rt-ap-nth" }, "漏洞 " + a.vulns)
+          ? h("span", { className: "rt-ap-nth" }, "Vulns " + a.vulns)
           : null,
         a.priority
-          ? h("span", { className: "rt-tag" }, "易打 " + a.priority)
+          ? h("span", { className: "rt-tag" }, "Ease " + a.priority)
           : null,
         h("div", { className: "rt-spacer" }),
-        h("span", { className: "rt-ap-pts" }, "+" + (a.points || 0) + " 分"),
-        h("span", { className: "rt-ap-nth" }, (a.hits || 0) + " 次"),
+        h("span", { className: "rt-ap-pts" }, "+" + (a.points || 0) + " pts"),
+        h("span", { className: "rt-ap-nth" }, (a.hits || 0) + " hits"),
       );
 
-    /* 攻击链只讲"打到哪了、拿了多少分"：不展示打法要点与工具清单，
-         那些是执行细节，混在链路里会淹没得分与资产信息。 */
+    /* The attack chain only covers "how far we got and how many points we took": it does not show the tactics
+         or the tool list -- those are execution details that would drown out the score and asset information. */
 
-    /* ── A：竖向攻击链 ─────────────────────────────────────────── */
+    /* ── A: vertical attack chain ─────────────────────────────────────────── */
     const stageA = (st, i) => {
       const isRecon = st.code === "recon";
       const body = [];
@@ -4284,7 +4284,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { key: "at", className: "rt-ap-sub" },
-            "拿到分数的资产 · " + st.assetCount + " 台",
+            "Assets that scored · " + st.assetCount,
           ),
         );
         body.push(
@@ -4293,7 +4293,7 @@ export const __dshPurgeDrill = (() => {
             { key: "al", className: "rt-ap-assets" },
             st.assets.length
               ? st.assets.map(assetRow)
-              : h("div", { className: "rt-ap-none" }, "还没有产生得分的资产"),
+              : h("div", { className: "rt-ap-none" }, "No assets have scored yet"),
           ),
         );
       } else {
@@ -4301,10 +4301,10 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { key: "ht", className: "rt-ap-sub" },
-            "本阶段命中 " +
+            "Hit " +
               st.hits +
-              " 次" +
-              (st.points ? " · +" + st.points + " 分" : ""),
+              " time(s)" +
+              (st.points ? " · +" + st.points + " pts" : ""),
           ),
         );
         body.push(
@@ -4313,7 +4313,7 @@ export const __dshPurgeDrill = (() => {
             { key: "hl", className: "rt-ap-hits" },
             st.items.length
               ? st.items.map(hitRow)
-              : h("div", { className: "rt-ap-none" }, "本阶段还没有得分"),
+              : h("div", { className: "rt-ap-none" }, "No score in this stage yet"),
           ),
         );
         if (st.code === "boundary") {
@@ -4322,13 +4322,13 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { key: "tt", className: "rt-ap-sub" },
-              "跨越靶标边界的通道 · " +
+              "Channels crossing the target boundary · " +
                 st.tunnels.length +
-                " 条" +
+                " total" +
                 (selfOnly
-                  ? "（另有 " +
+                  ? " (" +
                     selfOnly +
-                    " 条只在自己 VPS/自建服务器上，不算突破）"
+                    " more only sit on our own VPS / self-hosted server, so they do not count as a breach)"
                   : ""),
             ),
           );
@@ -4337,7 +4337,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { key: "tw", className: "rt-ap-none" },
-                "⚠️ 现有的通道都在自己的服务器上，没有碰到目标 —— 不计边界突破。需要目标侧发起的通道（反弹 shell 到我这 / 目标上跑 frp 客户端 / 经目标 WebShell 的 suo5）。",
+                "⚠️ Every existing channel lives on our own server and never touches the target -- that is not a boundary breach. You need a target-side channel (reverse shell back to us / an frp client running on the target / suo5 through the target's WebShell).",
               ),
             );
           }
@@ -4368,7 +4368,7 @@ export const __dshPurgeDrill = (() => {
                             (t.status === "active" ? "rt-tag-live" : ""),
                           style: t.status === "active" ? {} : { opacity: 0.7 },
                         },
-                        t.status === "active" ? "可用" : t.status || "未知",
+                        t.status === "active" ? "Up" : t.status || "unknown",
                       ),
                       h(
                         "span",
@@ -4380,14 +4380,14 @@ export const __dshPurgeDrill = (() => {
                             textOverflow: "ellipsis",
                           },
                         },
-                        "可达 " + (t.reach || "—"),
+                        "Reachable " + (t.reach || "—"),
                       ),
                     ),
                   )
                 : h(
                     "div",
                     { className: "rt-ap-none" },
-                    "还没有建立隧道（建好后用 redteam_tunnel_add 登记）",
+                    "No tunnel established yet (once it is up, register it with redteam_tunnel_add)",
                   ),
             ),
           );
@@ -4397,7 +4397,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { key: "at", className: "rt-ap-sub" },
-              "涉及资产 · " + st.assetCount + " 台",
+              "Assets involved · " + st.assetCount,
             ),
           );
           body.push(
@@ -4443,7 +4443,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { className: "rt-ap-cum" },
-            "累计 " + st.cumulative + " 分",
+            "Running total " + st.cumulative + " pts",
           ),
         ),
         h(
@@ -4455,7 +4455,7 @@ export const __dshPurgeDrill = (() => {
               className: "rt-ap-goal-tag",
               style: { color: st.color, borderColor: st.color + "66" },
             },
-            "阶段目标",
+            "Stage target",
           ),
           h("span", null, st.goal),
         ),
@@ -4475,7 +4475,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "span",
                 { className: "rt-ap-trans-t", style: { marginLeft: "auto" } },
-                "累计 " + st.cumulative + " 分",
+                "Running total " + st.cumulative + " pts",
               ),
             )
           : h(
@@ -4485,13 +4485,13 @@ export const __dshPurgeDrill = (() => {
               h(
                 "span",
                 { className: "rt-ap-trans-t" },
-                "合计 " + ((summary && summary.points) || 0) + " 分",
+                "Total " + ((summary && summary.points) || 0) + " pts",
               ),
             ),
       );
     };
 
-    /* ── B：横向攻击链（一屏看完） ─────────────────────────────── */
+    /* ── B: horizontal attack chain (the whole thing on one screen) ─────────────────────────────── */
     const stageB = (st, i) =>
       h(
         "div",
@@ -4546,7 +4546,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "span",
                       { className: "rt-hcol-name" },
-                      "隧道 " + st.tunnels.length + " 条",
+                      "Tunnels " + st.tunnels.length,
                     ),
                   ),
                   st.tunnels
@@ -4567,7 +4567,7 @@ export const __dshPurgeDrill = (() => {
                       "div",
                       { className: "rt-hcol-hit" },
                       h("span", { className: "rt-hcol-pts" }, st.assetCount),
-                      h("span", { className: "rt-hcol-name" }, "台资产拿到分"),
+                      h("span", { className: "rt-hcol-name" }, "assets scored"),
                     ),
                     st.assets.slice(0, 6).map((a) =>
                       h(
@@ -4575,9 +4575,9 @@ export const __dshPurgeDrill = (() => {
                         {
                           key: "a" + a.id,
                           className: "rt-hcol-sub",
-                          title: a.ip + "  +" + a.points + " 分",
+                          title: a.ip + "  +" + a.points + " pts",
                         },
-                        (a.scope === "internal" ? "内 " : "外 ") +
+                        (a.scope === "internal" ? "I " : "E ") +
                           a.ip +
                           "  +" +
                           a.points,
@@ -4594,7 +4594,7 @@ export const __dshPurgeDrill = (() => {
                       h(
                         "span",
                         { className: "rt-hcol-name" },
-                        st.hits + " 次命中",
+                        st.hits + " hits",
                       ),
                     ),
                     st.items.slice(0, 6).map((x) =>
@@ -4613,14 +4613,14 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-hcol-none" },
-                          "…另有 " + (st.items.length - 6) + " 次",
+                          "…plus " + (st.items.length - 6) + " more",
                         )
                       : null,
                     st.assetCount
                       ? h(
                           "div",
                           { className: "rt-hcol-none" },
-                          "涉及 " + st.assetCount + " 台资产",
+                          "Covers " + st.assetCount + " assets",
                         )
                       : null,
                   ),
@@ -4634,17 +4634,17 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "攻击链"),
+        h("span", { style: { fontWeight: 600 } }, "Attack chain"),
         h(
           "span",
           { className: "rt-tag", style: { fontSize: 10.5 } },
-          "信息收集 → 互联网资产权限 → 边界突破 → 内网资产权限 → 靶标权限",
+          "Recon → Internet asset access → Boundary breach → Internal asset access → Target access",
         ),
         summary
           ? h(
               "span",
               { className: "rt-tag rt-tag-live" },
-              "总分 " + summary.points + " 分",
+              "Total " + summary.points + " pts",
             )
           : null,
         h("div", { className: "rt-spacer" }),
@@ -4652,24 +4652,24 @@ export const __dshPurgeDrill = (() => {
           "button",
           {
             className: "rt-btn" + (view === "A" ? " rt-btn-primary" : ""),
-            title: "竖向攻击链：逐阶段向下看细节",
+            title: "Vertical attack chain: stage by stage, top to bottom",
             onClick: () => setView("A"),
           },
-          "链路 A",
+          "Chain A",
         ),
         h(
           "button",
           {
             className: "rt-btn" + (view === "B" ? " rt-btn-primary" : ""),
-            title: "横向攻击链：一屏看完五个阶段",
+            title: "Horizontal attack chain: all five stages on one screen",
             onClick: () => setView("B"),
           },
-          "链路 B",
+          "Chain B",
         ),
         h(
           "button",
           { className: "rt-btn", disabled: loading, onClick: load },
-          loading ? "加载中…" : "刷新",
+          loading ? "Loading..." : "Refresh",
         ),
       ),
       err ? h("div", { className: "rt-err" }, err) : null,
@@ -4677,7 +4677,7 @@ export const __dshPurgeDrill = (() => {
         ? h(
             "div",
             { className: "rt-empty" },
-            "还没有得分记录。拿到成果后用 redteam_score_hit 记分，这条链才会长出来。",
+            "No scoring records yet. Once you get results, record them with redteam_score_hit and this chain will grow.",
           )
         : view === "A"
           ? h("div", { className: "rt-ap" }, stages.map(stageA))
@@ -4685,12 +4685,12 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 得分复现报告 */
+  /* ---------------------------------------------------------- Score reproduction report */
   /**
-   * 报告分组兜底：host 只给平铺条目时，用 scoreChain 的阶段信息把条目按攻击链顺序分组。
-   * 依据是两边共同的 score_hit id —— scoreChain 的每条 item 都带 stage_code，
-   * scoreReport 的每条 item 带同样的 id。这样即使 host 侧版本较旧或阶段行缺失，
-   * 报告页也能正常显示，而不是误报"还没有可交付的成果"。
+   * Report grouping fallback: when the host only returns flat items, the stage information from scoreChain groups them
+   * in attack-chain order. The basis is the score_hit id both sides share -- every scoreChain item carries a stage_code,
+   * and every scoreReport item carries the same id. That way, even with an older host or missing stage rows,
+   * the report page still renders instead of wrongly reporting "no deliverable results yet".
    */
   function groupByStage(reportItems, chain) {
     const byId = new Map((reportItems || []).map((x) => [x.id, x]));
@@ -4709,7 +4709,7 @@ export const __dshPurgeDrill = (() => {
         items,
       });
     });
-    /* scoreChain 完全没有阶段信息时，至少把得分归到「其他」，不要让条目凭空消失 */
+    /* When scoreChain carries no stage information at all, at least file the score under "Other" rather than letting items vanish */
     const grouped = new Set(
       groups.reduce((acc, g) => acc.concat(g.items.map((x) => x.id)), []),
     );
@@ -4717,7 +4717,7 @@ export const __dshPurgeDrill = (() => {
     if (rest.length > 0) {
       groups.push({
         code: "other",
-        name: "其他得分",
+        name: "Other scores",
         color: "#64748b",
         ordinal: groups.length + 1,
         points: rest.reduce((n, x) => n + (x.counted ? x.points : 0), 0),
@@ -4735,7 +4735,7 @@ export const __dshPurgeDrill = (() => {
     const [err, setErr] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [msg, setMsg] = React.useState(null);
-    /* 报告按阶段折叠：默认全开，折叠状态按靶标记住（阶段多时便于逐段交付） */
+    /* The report collapses per stage: everything open by default, and the collapse state is remembered per target (handy when handing over stage by stage) */
     const collapse = useCollapse("report:" + eng);
 
     const load = () => {
@@ -4746,11 +4746,11 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           if (!r || r.ok === false) {
             setBusy(false);
-            setErr((r && r.error) || "生成失败");
+            setErr((r && r.error) || "Generation failed");
             return;
           }
-          /* 老 host 只给平铺条目、不给阶段分组（或阶段行缺失）：自己按攻击链分组，
-             否则报告页会误报"还没有可交付的成果"。分组数据取自 scoreChain。 */
+          /* An older host only returns flat items with no stage grouping (or stage rows are missing): group them by attack chain ourselves,
+             otherwise the report page wrongly reports "no deliverable results yet". The grouping data comes from scoreChain. */
           if (
             (!r.stages || r.stages.length === 0) &&
             (r.items || []).length > 0
@@ -4783,8 +4783,8 @@ export const __dshPurgeDrill = (() => {
     };
     React.useEffect(load, [eng, refreshKey]);
 
-    /* 复制结果必须是真实的：clipboard API 失败时（非安全上下文/失焦/被拒）要如实提示，
-         否则用户以为复制成功、粘到 Yakit 里是空的。 */
+    /* A copy result has to be truthful: when the clipboard API fails (insecure context / lost focus / denied) say so,
+         otherwise the user thinks the copy worked and pastes an empty clipboard into Yakit. */
     const copy = (text, label) =>
       copyWithFeedback(text, label, (okFlag, message) => {
         setMsg(okFlag ? { ok: message } : { err: message });
@@ -4800,7 +4800,7 @@ export const __dshPurgeDrill = (() => {
           String(label || "score").replace(/[^\w.\-]/g, "_") +
           ".md";
         a.click();
-        /* 立刻 revoke 会在部分浏览器里让 click 启动的下载断流,延后一拍 */
+        /* Revoking immediately would cut off the download started by click in some browsers; defer it one tick */
         setTimeout(() => {
           try {
             URL.revokeObjectURL(url);
@@ -4808,9 +4808,9 @@ export const __dshPurgeDrill = (() => {
             /* ignore */
           }
         }, 1000);
-        setMsg({ ok: "已下载：" + label });
+        setMsg({ ok: "Downloaded: " + label });
       } catch (e) {
-        setMsg({ err: "下载失败：" + ((e && e.message) || e) });
+        setMsg({ err: "Download failed: " + ((e && e.message) || e) });
       }
     };
 
@@ -4841,7 +4841,7 @@ export const __dshPurgeDrill = (() => {
       "⑳",
     ];
 
-    /* 每项一条，平铺不折叠：目标 → 拿到什么 → 复现请求（可直接粘进 Yakit）→ 响应 */
+    /* One card per item, flat and never collapsed: target -> what we got -> reproduction request (paste straight into Yakit) -> response */
     const card = (x) =>
       h(
         "div",
@@ -4851,12 +4851,12 @@ export const __dshPurgeDrill = (() => {
           { className: "rt-rep-head" },
           h("span", { className: "rt-rep-idx" }, String(x.seq)),
           h("span", { className: "rt-rep-name" }, x.point_name),
-          h("span", { className: "rt-flow-pts" }, "+" + x.points + " 分"),
+          h("span", { className: "rt-flow-pts" }, "+" + x.points + " pts"),
           x.nth_of_point > 1
             ? h(
                 "span",
                 { className: "rt-tag" },
-                "同类第 " + x.nth_of_point + " 次",
+                "#" + x.nth_of_point + " of its kind",
               )
             : null,
           h("div", { className: "rt-spacer" }),
@@ -4871,23 +4871,23 @@ export const __dshPurgeDrill = (() => {
                     .map((v) => v.request || "")
                     .filter(Boolean)
                     .join("\n\n"),
-                  "第 " + x.seq + " 项请求",
+                  "Request #" + x.seq,
                 ),
             },
-            "复制请求",
+            "Copy request",
           ),
         ),
         h(
           "div",
           { className: "rt-rep-meta" },
-          h("span", null, h("b", null, "目标 ")),
+          h("span", null, h("b", null, "Target ")),
           h("span", { className: "rt-mono" }, x.target || x.asset_ip || "—"),
         ),
         x.gained
           ? h(
               "div",
               { className: "rt-rep-meta" },
-              h("b", null, "拿到 "),
+              h("b", null, "Gained "),
               h("span", null, x.gained),
             )
           : null,
@@ -4895,7 +4895,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-rep-meta" },
-              h("b", null, "利用漏洞 "),
+              h("b", null, "Exploited vuln "),
               h(
                 "span",
                 null,
@@ -4907,7 +4907,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-rep-meta" },
-              h("b", null, "结果 "),
+              h("b", null, "Result "),
               h("span", null, String(x.evidence).replace(/\n+/g, " ")),
             )
           : null,
@@ -4915,13 +4915,13 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-rep-meta" },
-              h("b", null, "取得时间 "),
+              h("b", null, "Acquired "),
               h(
                 "span",
                 null,
                 fmt(x.recorded_at) +
                   (x.recorded_by
-                    ? "（" + (ROLE_LABEL[x.recorded_by] || x.recorded_by) + "）"
+                    ? " (" + (ROLE_LABEL[x.recorded_by] || x.recorded_by) + ")"
                     : ""),
               ),
             )
@@ -4930,10 +4930,10 @@ export const __dshPurgeDrill = (() => {
           eng: eng,
           shots: x.shots,
           total: x.shot_total,
-          title: "证据截图",
+          title: "Evidence screenshots",
         }),
-        /* ── 复现步骤：动作记录（含实际命令与回显）+ 凭据 + 隧道 + WebShell ─────
-           报告的交付价值全在这块：账号密码怎么来的、隧道怎么搭的，用户照着就能复现。 */
+        /* ── Reproduction steps: action records (with the actual commands and output) + credentials + tunnels + WebShell ─────
+           The entire delivery value of the report lives here: how the account and password were obtained, how the tunnel was set up -- the user can follow it and reproduce the work. */
         h(
           "details",
           {
@@ -4946,32 +4946,32 @@ export const __dshPurgeDrill = (() => {
             h(
               "span",
               { className: "rt-rep-trace-title" },
-              "复现步骤（点击展开）",
+              "Reproduction steps (click to expand)",
             ),
             (x.steps || []).length
               ? h(
                   "span",
                   { className: "rt-tag" },
-                  (x.steps || []).length + " 个动作",
+                  (x.steps || []).length + " actions",
                 )
               : null,
             (x.credentials || []).length
               ? h(
                   "span",
                   { className: "rt-tag" },
-                  (x.credentials || []).length + " 条凭据",
+                  (x.credentials || []).length + " credentials",
                 )
               : null,
             (x.tunnels || []).length
               ? h(
                   "span",
                   { className: "rt-tag" },
-                  (x.tunnels || []).length + " 条隧道",
+                  (x.tunnels || []).length + " tunnels",
                 )
               : null,
             x.incomplete
-              ? h("span", { className: "rt-tag rt-tag-warn" }, "复现材料待补")
-              : h("span", { className: "rt-tag rt-tag-live" }, "可复现"),
+              ? h("span", { className: "rt-tag rt-tag-warn" }, "Reproduction material incomplete")
+              : h("span", { className: "rt-tag rt-tag-live" }, "Reproducible"),
           ),
           h(
             "div",
@@ -4981,7 +4981,7 @@ export const __dshPurgeDrill = (() => {
               ? h(
                   "div",
                   { className: "rt-rep-missing" },
-                  "⚠️ 没有关联的攻击步骤：说不清这一步是怎么做的。请用 redteam_chain_add 补上动作（title / detail / tool / result），记分时也可以带 point_code + evidence 一次完成。",
+                  "⚠️ No attack steps attached: there is no saying how this step was done. Add the action with redteam_chain_add (title / detail / tool / result); scoring can also carry point_code + evidence and do it in one go.",
                 )
               : (x.steps || []).map((s, si) =>
                   h(
@@ -4998,7 +4998,7 @@ export const __dshPurgeDrill = (() => {
                       h(
                         "span",
                         { className: "rt-rep-step-title" },
-                        s.title || "(未命名动作)",
+                        s.title || "(unnamed action)",
                       ),
                       s.agent
                         ? h(
@@ -5011,7 +5011,7 @@ export const __dshPurgeDrill = (() => {
                         ? h("span", { className: "rt-tag" }, s.stage_code)
                         : null,
                       s.inferred
-                        ? h("span", { className: "rt-tag" }, "按同资产推断")
+                        ? h("span", { className: "rt-tag" }, "Inferred from the same asset")
                         : null,
                       h("div", { className: "rt-spacer" }),
                       s.recorded_at
@@ -5033,7 +5033,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "div",
                       { className: "rt-rep-step-cmd" },
-                      h("b", null, "执行 "),
+                      h("b", null, "Ran "),
                       s.tool
                         ? h("span", { className: "rt-mono" }, s.tool)
                         : h(
@@ -5044,7 +5044,7 @@ export const __dshPurgeDrill = (() => {
                                   "var(--dsw-alias-state-warn-primary, #f59e0b)",
                               },
                             },
-                            "未记录实际命令（redteam_chain_add 的 tool）",
+                            "Actual command not recorded (tool of redteam_chain_add)",
                           ),
                     ),
                     s.tool
@@ -5059,10 +5059,10 @@ export const __dshPurgeDrill = (() => {
                               onClick: () =>
                                 copy(
                                   String(s.tool),
-                                  "第 " + (si + 1) + " 步命令",
+                                  "Command for step " + (si + 1),
                                 ),
                             },
-                            "复制命令",
+                            "Copy command",
                           ),
                         )
                       : null,
@@ -5070,7 +5070,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-rep-step-result" },
-                          h("b", null, "结果 "),
+                          h("b", null, "Result "),
                           String(s.result).replace(/\n+/g, " "),
                         )
                       : null,
@@ -5078,13 +5078,13 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-rep-step-result" },
-                          h("b", null, "证据 "),
+                          h("b", null, "Evidence "),
                           h("span", { className: "rt-mono" }, s.evidence_ref),
                         )
                       : null,
                   ),
                 ),
-            /* 账号密码怎么来的：凭据的来源 + 取得方式 */
+            /* Where the account and password came from: the credential's origin + how it was obtained */
             (x.credentials || []).length
               ? h(
                   "div",
@@ -5092,7 +5092,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-rep-src-title" },
-                    "拿到的凭据（来源可追溯）",
+                    "Credentials obtained (origin traceable)",
                   ),
                   (x.credentials || []).map((c) =>
                     h(
@@ -5106,14 +5106,14 @@ export const __dshPurgeDrill = (() => {
                       h(
                         "span",
                         null,
-                        (c.username || "(无用户名)") +
+                        (c.username || "(no username)") +
                           " / " +
                           (c.secret_type || "password") +
-                          (c.privilege ? " · 权限 " + c.privilege : "") +
-                          " · 来源 " +
-                          (c.source || "未标注") +
+                          (c.privilege ? " · privilege " + c.privilege : "") +
+                          " · source " +
+                          (c.source || "unlabeled") +
                           (c.tool
-                            ? " · 取得方式 " +
+                            ? " · obtained via " +
                               String(c.tool).replace(/\n+/g, " ").slice(0, 160)
                             : ""),
                       ),
@@ -5121,7 +5121,7 @@ export const __dshPurgeDrill = (() => {
                   ),
                 )
               : null,
-            /* 隧道怎么搭的 */
+            /* how the tunnel was built */
             (x.tunnels || []).length
               ? h(
                   "div",
@@ -5129,7 +5129,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-rep-src-title" },
-                    "用到的隧道 / 通道",
+                    "Tunnels / channels used",
                   ),
                   (x.tunnels || []).map((t) =>
                     h(
@@ -5143,15 +5143,15 @@ export const __dshPurgeDrill = (() => {
                       h(
                         "span",
                         null,
-                        "入口 " +
-                          (t.entry || "未登记") +
-                          (t.reach ? " · 可达 " + t.reach : "") +
-                          " · 目标侧 " +
-                          (t.entry_kind || "未声明") +
-                          (t.legit === false ? " · ⚠️ 不算跨越靶标边界" : "") +
+                        "Entry " +
+                          (t.entry || "not registered") +
+                          (t.reach ? " · reachable " + t.reach : "") +
+                          " · target side " +
+                          (t.entry_kind || "not declared") +
+                          (t.legit === false ? " · ⚠️ not counted as crossing the target boundary" : "") +
                           (t.status ? " · " + t.status : "") +
                           (t.command
-                            ? " · 命令 " +
+                            ? " · command " +
                               String(t.command)
                                 .replace(/\n+/g, " ")
                                 .slice(0, 160)
@@ -5168,7 +5168,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "div",
                     { className: "rt-rep-src-title" },
-                    "用到的 WebShell",
+                    "WebShell used",
                   ),
                   (x.webshells || []).map((w) =>
                     h(
@@ -5183,8 +5183,8 @@ export const __dshPurgeDrill = (() => {
                         "span",
                         null,
                         (w.url || "") +
-                          (w.pass_key ? " · 口令/密钥 " + w.pass_key : "") +
-                          (w.privilege ? " · 权限 " + w.privilege : "") +
+                          (w.pass_key ? " · pass/key " + w.pass_key : "") +
+                          (w.privilege ? " · privilege " + w.privilege : "") +
                           (w.status ? " · " + w.status : ""),
                       ),
                     ),
@@ -5195,7 +5195,7 @@ export const __dshPurgeDrill = (() => {
               ? h(
                   "div",
                   { className: "rt-rep-missing" },
-                  "⚠️ 复现缺口：" + x.gaps.join("；"),
+                  "⚠️ Reproduction gaps: " + x.gaps.join("; "),
                 )
               : null,
           ),
@@ -5203,7 +5203,7 @@ export const __dshPurgeDrill = (() => {
             ? h(
                 "div",
                 { className: "rt-rep-missing" },
-                "⚠️ 这一项没有原始请求记录，无法直接复现 —— 请用 redteam_http_evidence_add 补上",
+                "⚠️ This item has no raw request on record and cannot be reproduced directly -- add one with redteam_http_evidence_add",
               )
             : (x.requests || []).map((r, ri) =>
                 h(
@@ -5215,10 +5215,10 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "span",
                       null,
-                      "复现请求 " +
+                      "Reproduction request " +
                         (ri + 1) +
                         (r.source === "auto"
-                          ? "（按目标路径自动匹配，请核对）"
+                          ? " (auto-matched by target path, please verify)"
                           : ""),
                     ),
                     h(
@@ -5237,9 +5237,9 @@ export const __dshPurgeDrill = (() => {
                         className: "rt-btn",
                         style: { padding: "0 6px", fontSize: 11 },
                         onClick: () =>
-                          copy(String(r.request || ""), "请求 " + (ri + 1)),
+                          copy(String(r.request || ""), "request " + (ri + 1)),
                       },
-                      "复制到 Yakit",
+                      "Copy to Yakit",
                     ),
                   ),
                   h(
@@ -5255,7 +5255,7 @@ export const __dshPurgeDrill = (() => {
                         h(
                           "div",
                           { className: "rt-rep-req-head" },
-                          h("span", null, "响应摘要"),
+                          h("span", null, "Response summary"),
                         ),
                         h(
                           "pre",
@@ -5273,7 +5273,7 @@ export const __dshPurgeDrill = (() => {
             ? h(
                 "div",
                 { className: "rt-rep-meta" },
-                h("b", null, "备注 "),
+                h("b", null, "Note "),
                 h("span", null, x.note),
               )
             : null,
@@ -5286,16 +5286,16 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "攻击得分链路复现报告"),
+        h("span", { style: { fontWeight: 600 } }, "Attack scoring chain reproduction report"),
         summary
           ? h(
               "span",
               { className: "rt-tag rt-tag-live" },
-              "合计 " + summary.points + " 分",
+              "Total " + summary.points + " pts",
             )
           : null,
         summary
-          ? h("span", { className: "rt-tag" }, summary.count + " 项得分")
+          ? h("span", { className: "rt-tag" }, summary.count + " scored items")
           : null,
         summary
           ? h(
@@ -5304,7 +5304,7 @@ export const __dshPurgeDrill = (() => {
                 className:
                   "rt-tag" + (summary.missingRequests ? "" : " rt-tag-live"),
               },
-              summary.withRequests + "/" + summary.count + " 项带原始请求",
+              summary.withRequests + "/" + summary.count + " items carry a raw request",
             )
           : null,
         summary
@@ -5315,9 +5315,9 @@ export const __dshPurgeDrill = (() => {
                   "rt-tag" +
                   (summary.incomplete ? " rt-tag-warn" : " rt-tag-live"),
                 title:
-                  "复现链是否完整：有攻击步骤、写了实际命令、关联了漏洞/凭据/隧道",
+                  "Whether the reproduction chain is complete: attack steps present, actual commands written, vulnerabilities/credentials/tunnels linked",
               },
-              "可复现 " +
+              "Reproducible " +
                 (summary.count - (summary.incomplete || 0)) +
                 "/" +
                 summary.count,
@@ -5330,11 +5330,11 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-tag rt-tag-warn",
                 title:
                   (summary.serviceCapped || [])
-                    .map((x) => (x.service || "") + "｜" + (x.point_name || ""))
+                    .map((x) => (x.service || "") + " | " + (x.point_name || ""))
                     .join("\n") ||
-                  "同一资产同一端口的重复账号/数据库权限命中：服务已拿满，不计分、不进报告",
+                  "Duplicate accounts / database privileges on the same asset and port: the service is maxed out, so they score nothing and stay out of the report",
               },
-              "同服务已拿满不计分 " + summary.serviceCappedExcluded,
+              "Service maxed out, not scored " + summary.serviceCappedExcluded,
             )
           : null,
         h("div", { className: "rt-spacer" }),
@@ -5343,9 +5343,9 @@ export const __dshPurgeDrill = (() => {
           {
             className: "rt-btn",
             disabled: busy || !mdText,
-            onClick: () => copy(mdText, "整份报告"),
+            onClick: () => copy(mdText, "the whole report"),
           },
-          "复制全文",
+          "Copy all",
         ),
         h(
           "button",
@@ -5354,12 +5354,12 @@ export const __dshPurgeDrill = (() => {
             disabled: busy || !mdText,
             onClick: () => download(mdText, (data && data.target) || eng),
           },
-          "下载 .md",
+          "Download .md",
         ),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
-          busy ? "生成中…" : "重新生成",
+          busy ? "Generating..." : "Regenerate",
         ),
       ),
       msg
@@ -5390,7 +5390,7 @@ export const __dshPurgeDrill = (() => {
                         true,
                       ),
                   },
-                  "全部展开",
+                  "Expand all",
                 ),
                 h(
                   "button",
@@ -5402,7 +5402,7 @@ export const __dshPurgeDrill = (() => {
                         false,
                       ),
                   },
-                  "全部折叠",
+                  "Collapse all",
                 ),
               ),
               stages.map((st) => {
@@ -5440,7 +5440,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "span",
                       { className: "rt-rep-stage-n" },
-                      st.items.length + " 项",
+                      st.items.length + " items",
                     ),
                     h("div", { className: "rt-spacer" }),
                     h(
@@ -5453,12 +5453,12 @@ export const __dshPurgeDrill = (() => {
                           borderColor: st.color + "66",
                         },
                       },
-                      "+" + st.points + " 分",
+                      "+" + st.points + " pts",
                     ),
                     h(
                       "span",
                       { className: "rt-ap-cum" },
-                      "累计 " + st.cumulative + " 分",
+                      "Running total " + st.cumulative + " pts",
                     ),
                   ),
                   open
@@ -5468,15 +5468,15 @@ export const __dshPurgeDrill = (() => {
               }),
             )
           : data === null
-            ? h("div", { className: "rt-empty" }, "加载中…")
+            ? h("div", { className: "rt-empty" }, "Loading...")
             : h(
                 "div",
                 { className: "rt-empty" },
-                h("div", null, "还没有可交付的成果。"),
+                h("div", null, "No deliverable results yet."),
                 h(
                   "div",
                   { style: { marginTop: 6, fontSize: 12 } },
-                  '本报告只收录"拿到了分"的成果；没有得分的漏洞不进报告。拿到成果后用 redteam_score_hit 记分（目标资产 + 拿到的东西），并补 redteam_http_evidence_add 以便复现。',
+                  'This report only lists results that actually scored; a vulnerability with no score never enters the report. After a result, record it with redteam_score_hit (target asset + what you got) and add redteam_http_evidence_add so it can be reproduced.',
                 ),
               ),
       ),
@@ -5486,19 +5486,19 @@ export const __dshPurgeDrill = (() => {
         h(
           "span",
           null,
-          "口径：只收录得分成果，每条附带可粘进 Yakit Repeater 的原始请求",
+          "Scope: only scored results are listed, each with a raw request you can paste into Yakit Repeater",
         ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 攻击文件 */
+  /* ---------------------------------------------------------- Attack files */
   const FILE_KIND = {
     poc: "POC",
     exp: "EXP",
-    script: "脚本",
-    wordlist: "字典",
-    other: "其他",
+    script: "Script",
+    wordlist: "Wordlist",
+    other: "Other",
   };
 
   function AttackFilesTab(props) {
@@ -5517,7 +5517,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -5540,7 +5540,7 @@ export const __dshPurgeDrill = (() => {
       api({ op: "readAttackFile", engagement: eng, id: f.id }).then(
         (r) => {
           if (r && r.ok) setDetail(r);
-          else setErr((r && r.error) || "读取失败");
+          else setErr((r && r.error) || "Read failed");
         },
         (e) => setErr(String((e && e.message) || e)),
       );
@@ -5614,13 +5614,13 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "效果"),
+                h("b", null, "Effect"),
                 h("span", null, detail.evidence || "—"),
               ),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "路径"),
+                h("b", null, "Path"),
                 h(
                   "span",
                   { className: "rt-mono", style: { wordBreak: "break-all" } },
@@ -5630,7 +5630,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "记录"),
+                h("b", null, "Record"),
                 h(
                   "span",
                   null,
@@ -5649,7 +5649,7 @@ export const __dshPurgeDrill = (() => {
                     padding: "10px 12px",
                   },
                 },
-                detail.content || "（空）",
+                detail.content || "(empty)",
               ),
             ),
           ),
@@ -5662,13 +5662,13 @@ export const __dshPurgeDrill = (() => {
             key: "sec:" + folder.folder,
             tone: "folder",
             title: folder.folder + "/",
-            count: folder.count + " 个文件",
+            count: folder.count + " files",
             open: collapse.isOpen(fKey, true),
             onToggle: collapse.toggle(fKey, true),
           },
           fileNodes.length
             ? fileNodes
-            : h("div", { className: "rt-atest-meta" }, "（空）"),
+            : h("div", { className: "rt-atest-meta" }, "(empty)"),
         ),
       );
     }
@@ -5680,17 +5680,17 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "攻击文件"),
+        h("span", { style: { fontWeight: 600 } }, "Attack files"),
         h(
           "span",
           { className: "rt-tag" },
-          folders.length + " 个目标 / " + total + " 个文件",
+          folders.length + " targets / " + total + " files",
         ),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
-          busy ? "刷新中…" : "刷新",
+          busy ? "Refreshing..." : "Refresh",
         ),
       ),
       err ? h("div", { className: "rt-err" }, err) : null,
@@ -5702,7 +5702,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-empty" },
-              "暂无攻击文件（打通的脚本/POC/EXP 会按目标文件夹出现在这里）",
+              "No attack files yet (scripts / POCs / EXPs that actually worked show up here, filed per target folder)",
             )
           : null,
       ),
@@ -5712,31 +5712,31 @@ export const __dshPurgeDrill = (() => {
         h(
           "span",
           null,
-          "目录：attack-files/<IP|URL主机|C段>/ ｜ 只收录实际生效的文件",
+          "Directory: attack-files/<IP|URL host|C segment>/ | only files that actually worked are kept",
         ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 知识库（POC/EXP，全局共享） */
+  /* ---------------------------------------------------------- Knowledge base (POC/EXP, globally shared) */
   /**
-   * 知识库页：打 Nday/1day 之前先在这里搜。检索框支持 CVE / 组件 / 关键字 / 正文关键词；
-   * 命中就展开拿全文（可直接复制去用），没有就说明要去互联网找或自己搓，验证后回填。
-   * 这里是**全局**的：不随靶标切换，一个靶标沉淀的通用 POC 后面所有靶标都能用。
+   * Knowledge base page: search here before you try an Nday/1day. The search box takes CVE / component / keyword / body text;
+   * on a hit, expand it and take the full text (copy it and use it); if nothing hits, that means you have to look on the internet or write it yourself, then verify it and put it back.
+   * This one is **global**: it does not switch with the target, and a generic POC settled under one target is available to every target afterwards.
    */
   const POC_KIND_LABEL = {
     poc: "POC",
     exp: "EXP",
-    script: "脚本",
-    template: "模板",
-    payload: "载荷",
+    script: "Script",
+    template: "Template",
+    payload: "Payload",
   };
   const POC_SOURCE_LABEL = {
-    web: "互联网",
-    self: "手搓",
-    manual: "人工",
-    "nuclei-template": "nuclei 模板",
-    kb: "知识库",
+    web: "Internet",
+    self: "Hand-written",
+    manual: "Manual",
+    "nuclei-template": "nuclei template",
+    kb: "Knowledge base",
   };
 
   function KnowledgeTab(props) {
@@ -5786,7 +5786,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -5798,7 +5798,7 @@ export const __dshPurgeDrill = (() => {
         },
       );
     };
-    /* 首次进入与刷新键变化时拉全量（检索是显式动作，避免边打字边打接口） */
+    /* Pull everything on first entry and when the refresh key changes (searching is an explicit action, so typing does not hit the API on every keystroke) */
     React.useEffect(() => {
       query({
         q: undefined,
@@ -5823,7 +5823,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setDetailBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "读取失败" });
+            setMsg({ err: (r && r.error) || "Read failed" });
             return;
           }
           setDetail(r);
@@ -5835,15 +5835,15 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    /* 同报告页：await 真实结果再提示 */
+    /* Same as the report page: await the real result before saying anything */
     const copy = (text, label) =>
       copyWithFeedback(text, label, (okFlag, message) => {
         setMsg(okFlag ? { ok: message } : { err: message });
       });
     const useIt = (row) => {
-      api({ op: "pocUse", id: row.id, used_on: "控制台手动标记" }).then(
+      api({ op: "pocUse", id: row.id, used_on: "marked manually from the console" }).then(
         () => {
-          setMsg({ ok: "已记一次复用：" + row.title });
+          setMsg({ ok: "Recorded one reuse: " + row.title });
           query();
         },
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -5912,8 +5912,8 @@ export const __dshPurgeDrill = (() => {
             : null,
           x.component ? h("span", { className: "rt-tag" }, x.component) : null,
           x.verified === 1
-            ? h("span", { className: "rt-tag rt-tag-live" }, "已验证")
-            : h("span", { className: "rt-tag rt-tag-warn" }, "未验证"),
+            ? h("span", { className: "rt-tag rt-tag-live" }, "Verified")
+            : h("span", { className: "rt-tag rt-tag-warn" }, "Unverified"),
           h("div", { className: "rt-spacer" }),
           h(
             "span",
@@ -5921,30 +5921,30 @@ export const __dshPurgeDrill = (() => {
             POC_SOURCE_LABEL[x.source] || x.source || "—",
           ),
           x.hit_count
-            ? h("span", { className: "rt-tag" }, "复用 " + x.hit_count)
+            ? h("span", { className: "rt-tag" }, "reused " + x.hit_count)
             : null,
         ),
-        /* 来源行：归类 · 影响版本 · 建立时间 · 来源靶标 · 发现资产 —— 一条知识"什么时候、
-             在哪个单位的哪台资产上发现的"一眼可见 */
+        /* Source line: category · affected versions · created at · source target · discovered asset -- so you see at a glance "when,
+             and on which asset of which organization, was this knowledge discovered" */
         h(
           "div",
           { className: "rt-kb-sub" },
           [
             x.category
-              ? "归类 " + (POC_CAT_NAME[x.category] || x.category)
+              ? "category " + (POC_CAT_NAME[x.category] || x.category)
               : null,
-            x.versions ? "影响版本 " + x.versions : null,
+            x.versions ? "affected versions " + x.versions : null,
             x.language || null,
             x.tags || null,
-            "建立时间 " + fmt(x.created_at),
+            "created " + fmt(x.created_at),
             x.engagement_name || x.engagement_id
-              ? "来源靶标 " + (x.engagement_name || x.engagement_id)
+              ? "source target " + (x.engagement_name || x.engagement_id)
               : null,
-            x.asset_target ? "发现资产 " + x.asset_target : null,
+            x.asset_target ? "discovered asset " + x.asset_target : null,
             x.found_by_agent
-              ? "发现角色 " + (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
+              ? "found by role " + (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
               : null,
-            x.source_url ? "来源 " + x.source_url : null,
+            x.source_url ? "source " + x.source_url : null,
           ]
             .filter(Boolean)
             .join(" · "),
@@ -5954,7 +5954,7 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-kb-body" },
               detailBusy && !d
-                ? h("div", { className: "rt-empty" }, "读取中…")
+                ? h("div", { className: "rt-empty" }, "Loading...")
                 : null,
               d
                 ? h(
@@ -5964,7 +5964,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-kv" },
-                          h("b", null, "用法"),
+                          h("b", null, "Usage"),
                           h("span", { className: "rt-mono" }, d.usage),
                         )
                       : null,
@@ -5972,7 +5972,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-kv" },
-                          h("b", null, "说明"),
+                          h("b", null, "Description"),
                           h("span", null, d.description),
                         )
                       : null,
@@ -5980,7 +5980,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-kv" },
-                          h("b", null, "验证证据"),
+                          h("b", null, "Verification evidence"),
                           h("span", null, d.verified_note),
                         )
                       : null,
@@ -5988,7 +5988,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-kv" },
-                          h("b", null, "最近使用"),
+                          h("b", null, "Last used"),
                           h("span", null, d.used_on),
                         )
                       : null,
@@ -5996,7 +5996,7 @@ export const __dshPurgeDrill = (() => {
                       ? h(
                           "div",
                           { className: "rt-kv" },
-                          h("b", null, "落盘"),
+                          h("b", null, "On disk"),
                           h("span", { className: "rt-mono" }, d.path),
                         )
                       : null,
@@ -6008,23 +6008,23 @@ export const __dshPurgeDrill = (() => {
                         {
                           className: "rt-btn",
                           disabled: !d.content,
-                          onClick: () => copy(d.content || "", "POC 正文"),
+                          onClick: () => copy(d.content || "", "POC body"),
                         },
-                        "复制正文",
+                        "Copy body",
                       ),
                       h(
                         "button",
                         { className: "rt-btn", onClick: () => useIt(x) },
-                        "记一次复用",
+                        "Record a reuse",
                       ),
                       d.source_url
                         ? h(
                             "button",
                             {
                               className: "rt-btn",
-                              onClick: () => copy(d.source_url, "来源链接"),
+                              onClick: () => copy(d.source_url, "source link"),
                             },
-                            "复制来源",
+                            "Copy source",
                           )
                         : null,
                     ),
@@ -6034,13 +6034,13 @@ export const __dshPurgeDrill = (() => {
                           { className: "rt-rep-http" },
                           d.content.length > 12000
                             ? d.content.slice(0, 12000) +
-                                "\n…（已截断，完整内容见落盘文件）"
+                                "\n…(truncated; see the on-disk file for the full content)"
                             : d.content,
                         )
                       : h(
                           "div",
                           { className: "rt-empty" },
-                          "这条只有元数据，没有正文 —— 拿到正文后用 redteam_poc_update 补上",
+                          "This entry has metadata only, no body -- once you have the body, add it with redteam_poc_update",
                         ),
                   )
                 : null,
@@ -6055,14 +6055,14 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "知识库 · POC / EXP"),
-        h("span", { className: "rt-tag" }, stats.total + " 条"),
+        h("span", { style: { fontWeight: 600 } }, "Knowledge base · POC / EXP"),
+        h("span", { className: "rt-tag" }, stats.total + " entries"),
         h(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "已验证 " + stats.verified,
+          "Verified " + stats.verified,
         ),
-        h("span", { className: "rt-tag" }, "累计复用 " + (stats.reused || 0)),
+        h("span", { className: "rt-tag" }, "total reuses " + (stats.reused || 0)),
         (stats.uncategorized || 0) > 0 &&
           (stats.uncategorized || 0) !== stats.total
           ? h(
@@ -6070,16 +6070,16 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-tag rt-tag-warn",
                 title:
-                  "这些条目还没归类：智能体回填时用 redteam_poc_add 的 category 参数标一下",
+                  "These entries are not categorized yet: when the agent fills them in, tag them with the category argument of redteam_poc_add",
               },
-              "未归类 " + stats.uncategorized,
+              "Uncategorized " + stats.uncategorized,
             )
           : null,
         tpl.total
           ? h(
               "span",
               { className: "rt-tag rt-tag-passive" },
-              "本机模板 " + tpl.total,
+              "Local templates " + tpl.total,
             )
           : null,
         h("div", { className: "rt-spacer" }),
@@ -6087,18 +6087,18 @@ export const __dshPurgeDrill = (() => {
           "button",
           {
             className: "rt-btn" + (grouped ? " rt-btn-primary" : ""),
-            title: "按归类分组显示 / 平铺显示",
+            title: "Group by category / flat display",
             onClick: () => setGrouped(!grouped),
           },
-          grouped ? "按归类分组" : "平铺显示",
+          grouped ? "Group by category" : "Flat display",
         ),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: () => query() },
-          busy ? "检索中…" : "刷新",
+          busy ? "Searching..." : "Refresh",
         ),
       ),
-      /* 归类总览：点一下就是按该类筛选，一眼看清"哪类武器攒了多少、哪类还是空的" */
+      /* Category overview: one click filters by that category; see at a glance "how much of each kind of weapon has piled up, and which kinds are still empty" */
       h(
         "div",
         { className: "rt-kb-cats" },
@@ -6112,11 +6112,11 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-concl-i" + (category === c.code ? " on" : ""),
                 title:
                   (c.hint || POC_CAT_NAME[c.code] || c.code) +
-                  " · 本机模板 " +
+                  " · local templates " +
                   (tplByCat.get(c.code) || 0) +
-                  " · 知识库 " +
+                  " · knowledge base " +
                   (c.n || 0) +
-                  (c.verified ? "（已验证 " + c.verified + "）" : ""),
+                  (c.verified ? " (verified " + c.verified + ")" : ""),
                 onClick: () => {
                   const next = category === c.code ? "" : c.code;
                   setCategory(next);
@@ -6128,7 +6128,7 @@ export const __dshPurgeDrill = (() => {
                 "span",
                 null,
                 (POC_CAT_NAME[c.code] || c.code) +
-                  (c.verified ? "（已验证 " + c.verified + "）" : ""),
+                  (c.verified ? " (verified " + c.verified + ")" : ""),
               ),
             ),
           ),
@@ -6139,7 +6139,7 @@ export const __dshPurgeDrill = (() => {
         h("input", {
           className: "rt-input",
           style: { flex: 1, minWidth: 140 },
-          placeholder: "搜 CVE / 组件 / 关键字（正文也会搜）",
+          placeholder: "Search CVE / component / keyword (body text included)",
           value: q,
           onChange: (e) => setQ(e.target.value),
           onKeyDown: (e) => {
@@ -6157,7 +6157,7 @@ export const __dshPurgeDrill = (() => {
               query({ category: e.target.value || undefined });
             },
           },
-          h("option", { value: "" }, "全部归类"),
+          h("option", { value: "" }, "All categories"),
           POC_CAT_ORDER.map((k) =>
             h("option", { key: k, value: k }, POC_CAT_NAME[k]),
           ),
@@ -6173,19 +6173,19 @@ export const __dshPurgeDrill = (() => {
               query({ engagement: e.target.value || undefined });
             },
           },
-          h("option", { value: "" }, "全部来源靶标"),
+          h("option", { value: "" }, "All source targets"),
           (stats.byEngagement || []).map((e) =>
             h(
               "option",
               { key: e.engagement, value: e.engagement },
-              e.engagement + "（" + e.n + "）",
+              e.engagement + " (" + e.n + ")",
             ),
           ),
         ),
         h("input", {
           className: "rt-input",
           style: { width: 120 },
-          placeholder: "发现资产筛选",
+          placeholder: "Filter by discovered asset",
           value: assetTarget,
           onChange: (e) => setAssetTarget(e.target.value),
           onKeyDown: (e) => {
@@ -6203,7 +6203,7 @@ export const __dshPurgeDrill = (() => {
               query({ kind: e.target.value || undefined });
             },
           },
-          h("option", { value: "" }, "全部类型"),
+          h("option", { value: "" }, "All kinds"),
           Object.keys(POC_KIND_LABEL).map((k) =>
             h("option", { key: k, value: k }, POC_KIND_LABEL[k]),
           ),
@@ -6219,12 +6219,12 @@ export const __dshPurgeDrill = (() => {
               query({ verified: e.target.checked || undefined });
             },
           }),
-          "只看已验证",
+          "Verified only",
         ),
         h(
           "button",
           { className: "rt-btn rt-btn-primary", onClick: () => query() },
-          "检索",
+          "Search",
         ),
       ),
       msg
@@ -6239,8 +6239,8 @@ export const __dshPurgeDrill = (() => {
             "div",
             { className: "rt-err" },
             /engagement required|unknown op/i.test(err)
-              ? /* 老 host 还没有知识库接口：讲清怎么恢复，别让人对着 "engagement required" 发懵 */
-                "知识库接口由 host 侧提供，当前宿主还是旧进程 —— 请完全退出后重新打开（官方 exe / 社区版 / dsh web 任一），再刷新页面。"
+              ? /* An older host has no knowledge base endpoint yet: explain how to recover instead of leaving people staring at "engagement required" */
+                "The knowledge base endpoint is served by the host side and the current host is still the old process -- quit completely and reopen (official exe / community build / dsh web, any of them), then refresh the page."
               : err,
           )
         : null,
@@ -6248,9 +6248,9 @@ export const __dshPurgeDrill = (() => {
         ? h(
             "div",
             { className: "rt-foot", style: { marginBottom: 6, fontSize: 11 } },
-            "知识库：" +
+            "Knowledge base: " +
               data.dbPath +
-              (data.root ? "（根目录 " + data.root + "）" : ""),
+              (data.root ? " (root " + data.root + ")" : ""),
           )
         : null,
       h(
@@ -6258,7 +6258,7 @@ export const __dshPurgeDrill = (() => {
         { className: "rt-table" },
         (() => {
           if (!grouped) return items.map(card);
-          /* 分组渲染：按内置归类顺序，未知归类挂到末尾的「其它」 */
+          /* Grouped rendering: in the built-in category order, with unknown categories pushed into "Other" at the end */
           const buckets = new Map();
           for (const x of items) {
             const code = POC_CAT_NAME[x.category] ? x.category : "other";
@@ -6280,11 +6280,11 @@ export const __dshPurgeDrill = (() => {
                   { className: "rt-kb-cat-name" },
                   POC_CAT_NAME[code] || code,
                 ),
-                h("span", { className: "rt-tag" }, list.length + " 条"),
+                h("span", { className: "rt-tag" }, list.length + " entries"),
                 h(
                   "span",
                   { className: "rt-tag rt-tag-live" },
-                  "已验证 " + list.filter((x) => x.verified === 1).length,
+                  "Verified " + list.filter((x) => x.verified === 1).length,
                 ),
                 h("span", { className: "rt-spacer" }),
                 h(
@@ -6295,7 +6295,7 @@ export const __dshPurgeDrill = (() => {
                       color: "var(--dsw-alias-label-secondary)",
                     },
                   },
-                  "最近建立 " +
+                  "Newest " +
                     fmt(
                       list
                         .map((x) => x.created_at)
@@ -6317,13 +6317,13 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-ap-sub" },
-                "本机 nuclei 模板 · " +
+                "Local nuclei templates · " +
                   (tplStart + 1) +
                   "–" +
                   (tplStart + tplItems.length) +
                   " / " +
                   tplMatched +
-                  "（直接 `nuclei -t <模板路径>`）",
+                  " (run `nuclei -t <template path>` directly)",
               ),
               tplItems.map((t, i) =>
                 h(
@@ -6353,9 +6353,9 @@ export const __dshPurgeDrill = (() => {
                       className: "rt-btn",
                       style: { padding: "0 6px", fontSize: 10.5 },
                       onClick: () =>
-                        copy("nuclei -t " + t.path + " -u <目标>", "模板命令"),
+                        copy("nuclei -t " + t.path + " -u <target>", "template command"),
                     },
-                    "复制命令",
+                    "Copy command",
                   ),
                 ),
               ),
@@ -6369,7 +6369,7 @@ export const __dshPurgeDrill = (() => {
                     disabled: busy || tplStart <= 0,
                     onClick: () => turnTpl(tplStart - tplPageSize),
                   },
-                  "上一页",
+                  "Previous page",
                 ),
                 h(
                   "button",
@@ -6378,19 +6378,19 @@ export const __dshPurgeDrill = (() => {
                     disabled: busy || tplStart + tplItems.length >= tplMatched,
                     onClick: () => turnTpl(tplStart + tplPageSize),
                   },
-                  "下一页",
+                  "Next page",
                 ),
               ),
               tpl.dir
                 ? h(
                     "div",
                     { className: "rt-foot" },
-                    h("span", null, "模板目录：" + tpl.dir),
+                    h("span", null, "Template directory: " + tpl.dir),
                   )
                 : null,
             )
           : null,
-        data === null ? h("div", { className: "rt-empty" }, "加载中…") : null,
+        data === null ? h("div", { className: "rt-empty" }, "Loading...") : null,
         data !== null && !items.length && !tplItems.length
           ? h(
               "div",
@@ -6399,19 +6399,19 @@ export const __dshPurgeDrill = (() => {
                 "div",
                 null,
                 q || kind || verifiedOnly
-                  ? "没有命中：换个关键字再试，或去互联网找 / 自己手搓后回填。"
+                  ? "No hits: try another keyword, or search the internet / write it yourself and fill it back in."
                   : tpl.total
-                    ? "POC/EXP 库还是空的；本机已有 " +
+                    ? "The POC/EXP store is still empty; this machine already has " +
                       tpl.total +
-                      " 个 nuclei 模板，但这一页没有列出来。请完全退出后重新打开客户端。"
+                      " nuclei templates, but none were listed on this page. Quit the client completely and open it again."
                     : tpl.dir
-                      ? "知识库还是空的（本机模板目录存在但没有 yaml，请跑 nuclei -update-templates）。"
-                      : "知识库还是空的。本机也还没有 nuclei 模板库 —— 在演练机上跑 setup.sh 或 `nuclei -update-templates`，装好后这里会出现「本机模板 N」。",
+                      ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)."
+                      : "The knowledge base is still empty. This machine has no nuclei template library either -- run setup.sh on the drill box or `nuclei -update-templates`, and \"local templates N\" will appear here once it is installed.",
               ),
               h(
                 "div",
                 { style: { marginTop: 6, fontSize: 12 } },
-                "打 Nday/1day 的标准顺序：① redteam_poc_search 先查这里（顺带搜本机 nuclei 模板库）→ ② 都没有就互联网搜索（web_search / GitHub / ExploitDB / 厂商公告）或自己手搓 → ③ 在真实目标上验证有效后 redteam_poc_add 回填，后面的靶标直接就能用。",
+                "The standard order for taking down an Nday/1day: (1) redteam_poc_search looks here first (it also searches the local nuclei template library) -> (2) if nothing turns up, search the internet (web_search / GitHub / ExploitDB / vendor advisories) or write it yourself -> (3) once it is verified against a real target, fill it back in with redteam_poc_add and later targets can use it straight away.",
               ),
               data.dbPath
                 ? h(
@@ -6420,7 +6420,7 @@ export const __dshPurgeDrill = (() => {
                       style: { marginTop: 6, fontSize: 11 },
                       className: "rt-mono",
                     },
-                    "知识库文件：" + data.dbPath,
+                    "Knowledge base file: " + data.dbPath,
                   )
                 : null,
               tpl.dir
@@ -6430,7 +6430,7 @@ export const __dshPurgeDrill = (() => {
                       style: { marginTop: 6, fontSize: 11 },
                       className: "rt-mono",
                     },
-                    "模板目录：" + tpl.dir,
+                    "Template directory: " + tpl.dir,
                   )
                 : null,
             )
@@ -6442,16 +6442,16 @@ export const __dshPurgeDrill = (() => {
         h(
           "span",
           null,
-          "全局共享（跨靶标）｜ 落盘：pocs/<code>/ ｜ 只收录通用可复用的 POC/EXP，靶标专用脚本走「攻击文件」",
+          "Globally shared (across targets) | on disk: pocs/<code>/ | only generic, reusable POC/EXP go here; target-specific scripts belong under \"Attack files\"",
         ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 环境适配（Windows / 非 Kali） */
+  /* ---------------------------------------------------------- Environment Setup (Windows / non-Kali) */
   /**
-   * 借鉴 Z3r0 的「系统配置」思路：路径与密钥进集中配置，不靠 bash/ps1。
-   * 落盘 $DSH_HOME/redteam/config.json —— 用户填工具绝对路径或整包搜索目录。
+   * Borrowing Z3r0's "system config" idea: paths and keys live in one central config instead of relying on bash/ps1.
+   * Persisted to $DSH_HOME/redteam/config.json -- the user fills in absolute tool paths or a whole-package search directory.
    */
   function EnvTab(props) {
     const refreshKey = props.refreshKey || 0;
@@ -6486,7 +6486,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -6523,13 +6523,13 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "保存失败" });
+            setMsg({ err: (r && r.error) || "Save failed" });
             return;
           }
           setData(r);
           setMsg({
             ok:
-              "已保存到 " +
+              "Saved to " +
               ((r.config && r.config.path) || "$DSH_HOME/redteam/config.json"),
           });
           applyDraftFrom(r);
@@ -6546,7 +6546,7 @@ export const __dshPurgeDrill = (() => {
         folderPath || (draft && draft.toolkitDir) || "",
       ).trim();
       if (!dir) {
-        setMsg({ err: "请先填写工具所在文件夹路径" });
+        setMsg({ err: "Fill in the folder path where the tools live first" });
         return;
       }
       setBusy(true);
@@ -6555,17 +6555,17 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "自动分配失败" });
+            setMsg({ err: (r && r.error) || "Auto-assign failed" });
             return;
           }
           setData(r);
           applyDraftFrom(r);
           setMsg({
             ok:
-              "已从文件夹分配 " +
+              "Assigned " +
               (r.assignedCount || 0) +
-              " 个工具" +
-              (r.nucleiTemplatesDir ? "，并识别 nuclei-templates" : ""),
+              " tools from the folder" +
+              (r.nucleiTemplatesDir ? ", and detected nuclei-templates" : ""),
           });
         },
         (e) => {
@@ -6607,7 +6607,7 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "环境适配"),
+        h("span", { style: { fontWeight: 600 } }, "Environment Setup"),
         h(
           "span",
           { className: "rt-tag" },
@@ -6626,18 +6626,18 @@ export const __dshPurgeDrill = (() => {
             className:
               "rt-tag" + (adapt.ready ? " rt-tag-live" : " rt-tag-warn"),
           },
-          adapt.ready ? "就绪 · " + (adapt.reason || "") : "待配置",
+          adapt.ready ? "Ready · " + (adapt.reason || "") : "Not configured",
         ),
         h(
           "span",
           { className: "rt-tag" + (found ? " rt-tag-live" : " rt-tag-warn") },
-          "工具 " + found + "/" + tools.length,
+          "Tools " + found + "/" + tools.length,
         ),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
-          busy ? "读取中…" : "刷新",
+          busy ? "Reading..." : "Refresh",
         ),
         h(
           "button",
@@ -6646,7 +6646,7 @@ export const __dshPurgeDrill = (() => {
             disabled: busy || !draft,
             onClick: save,
           },
-          "保存",
+          "Save",
         ),
       ),
       h(
@@ -6667,7 +6667,7 @@ export const __dshPurgeDrill = (() => {
             style: { margin: "0 0 8px", fontSize: 12, lineHeight: 1.6 },
           },
           adapt.message ||
-            "均可选填：留空则用默认路径/自动查找。填了的覆盖默认。密钥类只在需要测绘/反弹时才填。",
+            "All optional: leave blank to use the default path / auto-discovery. Anything filled in overrides the default. Keys are only needed for recon / reverse shells.",
         ),
         h(
           "div",
@@ -6678,12 +6678,12 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { style: { fontWeight: 600, marginBottom: 6 } },
-            "整包文件夹 → 自动分配工具",
+            "Tool folder -> auto-assign",
           ),
           h(
             "div",
             { style: { marginBottom: 8, opacity: 0.9 } },
-            "工具都在同一个文件夹（含子目录）时，填路径后点「自动分配」：会写入 toolkitDir，并按文件名匹配 nmap / nuclei / fscan 等填到下方。",
+            "When all the tools sit in one folder (subfolders included), fill in the path and click \"Auto-assign\": it writes toolkitDir and matches nmap / nuclei / fscan and friends by file name into the fields below.",
           ),
           h(
             "div",
@@ -6691,7 +6691,7 @@ export const __dshPurgeDrill = (() => {
             h("input", {
               className: "rt-input",
               style: { flex: 1 },
-              placeholder: "例如 D:\\pentest-tools 或 /opt/toolkit",
+              placeholder: "e.g. D:\\pentest-tools or /opt/toolkit",
               value: folderPath,
               onChange: (e) => setFolderPath(e.target.value),
               onKeyDown: (e) => {
@@ -6705,7 +6705,7 @@ export const __dshPurgeDrill = (() => {
                 disabled: busy,
                 onClick: assignFolder,
               },
-              busy ? "扫描中…" : "自动分配",
+              busy ? "Scanning..." : "Auto-assign",
             ),
           ),
         ),
@@ -6729,27 +6729,27 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { style: { fontWeight: 600, marginBottom: 6 } },
-                "出网状态（借鉴 Z3r0 egress，只读）",
+                "Egress state (borrowed from Z3r0 egress, read-only)",
               ),
               h(
                 "div",
                 { className: "rt-mono", style: { fontSize: 11 } },
-                "HTTP_PROXY=" + (data.egress.http_proxy || "(空)"),
+                "HTTP_PROXY=" + (data.egress.http_proxy || "(empty)"),
               ),
               h(
                 "div",
                 { className: "rt-mono", style: { fontSize: 11 } },
-                "HTTPS_PROXY=" + (data.egress.https_proxy || "(空)"),
+                "HTTPS_PROXY=" + (data.egress.https_proxy || "(empty)"),
               ),
               h(
                 "div",
                 { className: "rt-mono", style: { fontSize: 11 } },
-                "ALL_PROXY=" + (data.egress.all_proxy || "(空)"),
+                "ALL_PROXY=" + (data.egress.all_proxy || "(empty)"),
               ),
               h(
                 "div",
                 { className: "rt-mono", style: { fontSize: 11 } },
-                "NO_PROXY=" + (data.egress.no_proxy || "(空)"),
+                "NO_PROXY=" + (data.egress.no_proxy || "(empty)"),
               ),
               h(
                 "div",
@@ -6759,21 +6759,21 @@ export const __dshPurgeDrill = (() => {
             )
           : null,
         !draft
-          ? h("div", { className: "rt-empty" }, "加载中…")
+          ? h("div", { className: "rt-empty" }, "Loading...")
           : h(
               "div",
               null,
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "平台与目录"),
+                h("h4", null, "Platform and directories"),
                 h(
                   "div",
                   { style: { display: "grid", gap: 8 } },
                   h(
                     "label",
                     { style: { fontSize: 12 } },
-                    "平台模式",
+                    "Platform mode",
                     h(
                       "select",
                       {
@@ -6791,7 +6791,7 @@ export const __dshPurgeDrill = (() => {
                             }),
                           ),
                       },
-                      h("option", { value: "auto" }, "auto（跟随本机，默认）"),
+                      h("option", { value: "auto" }, "auto (follow this machine, default)"),
                       h("option", { value: "windows" }, "windows"),
                       h("option", { value: "linux" }, "linux"),
                     ),
@@ -6799,11 +6799,11 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "label",
                     { style: { fontSize: 12 } },
-                    "工具箱目录 toolkitDir（留空＝默认）",
+                    "Toolkit directory toolkitDir (blank = default)",
                     h("input", {
                       className: "rt-input",
                       style: { display: "block", width: "100%", marginTop: 4 },
-                      placeholder: "默认：" + defaultToolkit,
+                      placeholder: "Default: " + defaultToolkit,
                       value: draft.toolkitDir,
                       onChange: (e) =>
                         setDraft(
@@ -6816,11 +6816,11 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "label",
                     { style: { fontSize: 12 } },
-                    "nuclei 模板目录（留空＝自动：toolkit/nuclei-templates）",
+                    "nuclei template directory (blank = auto: toolkit/nuclei-templates)",
                     h("input", {
                       className: "rt-input",
                       style: { display: "block", width: "100%", marginTop: 4 },
-                      placeholder: "默认：" + defaultNuclei,
+                      placeholder: "Default: " + defaultNuclei,
                       value: draft.nucleiTemplatesDir,
                       onChange: (e) =>
                         setDraft(
@@ -6833,7 +6833,7 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "label",
                     { style: { fontSize: 12 } },
-                    "工具搜索目录 binDirs（留空＝只搜 toolkit + PATH；每行一个）",
+                    "Tool search directories binDirs (blank = search toolkit + PATH only; one per line)",
                     h("textarea", {
                       className: "rt-input",
                       rows: 4,
@@ -6844,7 +6844,7 @@ export const __dshPurgeDrill = (() => {
                         fontFamily: "var(--dsw-font-mono, monospace)",
                       },
                       placeholder:
-                        "可选。例如：" +
+                        "Optional. For example: " +
                         String.fromCharCode(10) +
                         "D:\\tools" +
                         String.fromCharCode(10) +
@@ -6863,7 +6863,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "密钥与 VPS（留空＝不覆盖；进程环境变量优先）"),
+                h("h4", null, "Keys and VPS (blank = no override; process env vars win)"),
                 h(
                   "div",
                   { style: { display: "grid", gap: 8 } },
@@ -6871,7 +6871,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "label",
                       { key: k, style: { fontSize: 12 } },
-                      k + "（可选）",
+                      k + " (optional)",
                       h("input", {
                         className: "rt-input",
                         style: {
@@ -6882,10 +6882,10 @@ export const __dshPurgeDrill = (() => {
                         type: k === "FOFA_KEY" ? "password" : "text",
                         placeholder:
                           k === "REDTEAM_VPS_KEY"
-                            ? "留空；需要时填私钥绝对路径"
+                            ? "Leave blank; fill in the absolute path to the private key when needed"
                             : k === "REDTEAM_VPS_HOST"
-                              ? "留空；需要时填 user@host"
-                              : "留空；测绘时再填",
+                              ? "Leave blank; fill in user@host when needed"
+                              : "Leave blank; fill it in when you do recon",
                         value: (draft.env && draft.env[k]) || "",
                         onChange: (e) => setEnv(k, e.target.value),
                       }),
@@ -6896,7 +6896,7 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "工具可执行文件（留空＝自动查找）"),
+                h("h4", null, "Tool executables (blank = auto-discover)"),
                 h(
                   "div",
                   {
@@ -6906,7 +6906,7 @@ export const __dshPurgeDrill = (() => {
                       marginBottom: 8,
                     },
                   },
-                  "解析顺序：本表绝对路径 → toolkitDir → binDirs → PATH。留空即走默认查找。",
+                  "Resolution order: absolute path in this table -> toolkitDir -> binDirs -> PATH. Blank falls back to the default lookup.",
                 ),
                 tools.map((t) =>
                   h(
@@ -6931,19 +6931,19 @@ export const __dshPurgeDrill = (() => {
                         ? h(
                             "span",
                             { className: "rt-tag rt-tag-live", title: t.path },
-                            t.source + " · 已找到",
+                            t.source + " · found",
                           )
                         : h(
                             "span",
                             { className: "rt-tag rt-tag-warn" },
-                            "未找到（可留空等装好）",
+                            "Not found (leave blank until it is installed)",
                           ),
                     ),
                     h("input", {
                       className: "rt-input",
                       style: { width: "100%" },
                       placeholder:
-                        "留空自动找：" +
+                        "Leave blank to auto-discover: " +
                         (t.names || []).slice(0, 3).join(" / "),
                       value: (draft.tools && draft.tools[t.id]) || "",
                       onChange: (e) => setTool(t.id, e.target.value),
@@ -6968,12 +6968,12 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "备注"),
+                h("h4", null, "Notes"),
                 h("textarea", {
                   className: "rt-input",
                   rows: 3,
                   style: { width: "100%" },
-                  placeholder: "可选。例如：工具来自某某绿色包",
+                  placeholder: "Optional. E.g. the tools came from some portable bundle",
                   value: draft.notes,
                   onChange: (e) =>
                     setDraft(
@@ -6987,10 +6987,10 @@ export const __dshPurgeDrill = (() => {
                 h(
                   "span",
                   null,
-                  "配置文件：" +
+                  "Config file: " +
                     ((data && data.config && data.config.path) ||
                       "$DSH_HOME/redteam/config.json") +
-                    " | 留空字段全部走默认",
+                    " | every blank field falls back to the default",
                 ),
               ),
             ),
@@ -6998,7 +6998,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 得分目标 */
+  /* ---------------------------------------------------------- Score targets */
   function ScoreTab(props) {
     const eng = props.engagement;
     const refreshKey = props.refreshKey || 0;
@@ -7016,7 +7016,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -7030,9 +7030,9 @@ export const __dshPurgeDrill = (() => {
     };
     React.useEffect(load, [eng, refreshKey]);
 
-    /* builtin 要一路带到表单：内置得分点的分值/名称/口径由《得分规则》锁定，
-         界面必须把输入框置灰并说明原因 —— 以前是「能改、提示已保存、刷新后变回去」，
-         用户以为是 bug。 */
+    /* builtin has to travel all the way into the form: the score / name / counting rule of a built-in score item are
+         locked by the Scoring Rules, so the UI must grey out the inputs and explain why -- before this it was "you can edit it,
+         it says saved, and it reverts on refresh", which users read as a bug. */
     const startEdit = (p) =>
       setForm({
         id: p.id,
@@ -7061,7 +7061,7 @@ export const __dshPurgeDrill = (() => {
 
     const save = () => {
       if (!form || !form.name) {
-        setMsg({ err: "名称不能为空" });
+        setMsg({ err: "The name cannot be empty" });
         return;
       }
       setBusy(true);
@@ -7070,20 +7070,20 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "保存失败" });
+            setMsg({ err: (r && r.error) || "Save failed" });
             return;
           }
-          /* overridden === false 表示后端**没有采纳**提交的分值（内置点由规则锁定）。
-             这时不能笼统说「已保存」 —— 那句话会让用户以为分值改成功了。 */
+          /* overridden === false means the backend did **not** accept the submitted score (built-in items are locked by the rule).
+             In that case do not just say "saved" -- that sentence makes the user think the score change went through. */
           if (r.overridden === false) {
             setMsg({
               err:
-                "已保存「启用/停用」。分值未改动：这是随《得分规则》分发的内置得分点，" +
-                "分值 / 上限 / 计分口径由规则锁定（同一条规则的上限按组内所有得分点累计，" +
-                "单独改分值会让一条命中吃掉整组上限）。要自定义分值时请「+ 新增得分点」。",
+                "Saved the on/off switch. The score was not changed: this is a built-in score item shipped with the Scoring Rules," +
+                " whose score / cap / counting rule are locked by the rule (one rule's cap is summed over every score item in the group," +
+                " so changing a single item's score lets one hit eat the whole group's cap). To set a custom score, use \"+ New score item\".",
             });
           } else {
-            setMsg({ ok: r.note || "已保存" });
+            setMsg({ ok: r.note || "Saved" });
           }
           setForm(null);
           load();
@@ -7105,10 +7105,10 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "删除失败" });
+            setMsg({ err: (r && r.error) || "Delete failed" });
             return;
           }
-          setMsg({ ok: "已删除" });
+          setMsg({ ok: "Deleted" });
           setForm(null);
           setOpenId(null);
           load();
@@ -7130,8 +7130,8 @@ export const __dshPurgeDrill = (() => {
     };
     const items = (data && data.items) || [];
 
-    /* 按合并版的 8 个类别分组渲染（后端 ruleGroups 已排好序、组内按分值升序）。
-         兼容：后端没给 ruleGroups（老 host）时退回平铺。 */
+    /* Render grouped by the 8 categories of the merged edition (the backend already sorted ruleGroups and sorts within a
+         group by score ascending). Compatibility: when the backend gives no ruleGroups (older host), fall back to flat. */
     const groups =
       data && data.ruleGroups && data.ruleGroups.length
         ? data.ruleGroups
@@ -7157,11 +7157,11 @@ export const __dshPurgeDrill = (() => {
               "span",
               { className: "rt-sg-sub" },
               g.tiers.length +
-                " 项" +
+                " items" +
                 (g.capSum > 0
-                  ? " · 各项上限合计 " +
+                  ? " · the per-item caps add up to " +
                     g.capSum +
-                    " 分（各项独立，不跨项累加）"
+                    " pts (items are independent and do not accumulate across items)"
                   : ""),
             ),
             h("div", { className: "rt-spacer" }),
@@ -7169,7 +7169,7 @@ export const __dshPurgeDrill = (() => {
               ? h(
                   "span",
                   { className: "rt-tag rt-tag-active" },
-                  "+" + g.points + " 分",
+                  "+" + g.points + " pts",
                 )
               : null,
           ),
@@ -7211,7 +7211,7 @@ export const __dshPurgeDrill = (() => {
                         color: "var(--dsw-alias-label-secondary)",
                       },
                 },
-                p.points + "分",
+                p.points + " pts",
               ),
             ),
             h(
@@ -7219,34 +7219,34 @@ export const __dshPurgeDrill = (() => {
               { title: p.description || "" },
               p.name,
               p.tier
-                ? h("span", { className: "rt-scope" }, "　" + p.tier)
+                ? h("span", { className: "rt-scope" }, " " + p.tier)
                 : null,
             ),
-            /* 命中与上限：这一条计入几次、上限用了多少（G3 各项上限独立，到顶就不再累计） */
+            /* Hits and cap: how many times this item counted and how much of the cap is used (G3 caps are per item; once maxed it stops accumulating) */
             h(
               "span",
               {
                 title:
                   p.capped > 0
-                    ? "已计入 " +
+                    ? "Counted " +
                       p.counted +
-                      " 次，另有 " +
+                      " time(s), and " +
                       p.capped +
-                      " 条因「" +
-                      (p.scope_label || "计分口径") +
-                      "」或已达上限不计分"
+                      " more did not score because of \"" +
+                      (p.scope_label || "Scoring scope") +
+                      "\" or because the cap was reached"
                     : p.scope_label || "",
               },
               h(
                 "span",
                 { className: "rt-sec-count" },
-                p.hits.length > 0 ? p.counted + " 次命中" : "未命中",
+                p.hits.length > 0 ? p.counted + " hits" : "No hits",
               ),
               p.cap > 0
                 ? h(
                     "span",
                     { className: "rt-scope" },
-                    "　上限 " +
+                    " cap " +
                       (p.cap_used === null ? 0 : p.cap_used) +
                       "/" +
                       p.cap,
@@ -7260,7 +7260,7 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "span",
                     { className: "rt-tag rt-tag-active" },
-                    "+" + p.earned + " 分",
+                    "+" + p.earned + " pts",
                   )
                 : h(
                     "span",
@@ -7271,7 +7271,7 @@ export const __dshPurgeDrill = (() => {
           ),
         );
         if (!open) continue;
-        /* 命中记录：一行一条 —— 第一行给"序号 + 资产 + 时间 + 复制"，内容另起一行自适应换行 */
+        /* Hit records: one per line -- the first line gives "index + asset + time + copy" and the content wraps on its own line */
         const hitNodes = p.hits.map((hh, hi) =>
           h(
             "div",
@@ -7289,16 +7289,16 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-hit-asset",
                 title: hh.target || hh.asset_ip || "",
               },
-              hh.asset_ip || hh.target || "未指定资产",
+              hh.asset_ip || hh.target || "no asset specified",
             ),
             hh.self_created
               ? h(
                   "span",
                   {
                     className: "rt-tag rt-tag-warn",
-                    title: "自己注册/自建的账号不算得分权限，只作过程记录",
+                    title: "Self-registered / self-built accounts do not count as scored access; they are process notes only",
                   },
-                  "自建 · 不计分",
+                  "Self-built · no score",
                 )
               : null,
             hh.capped
@@ -7308,10 +7308,10 @@ export const __dshPurgeDrill = (() => {
                     className: "rt-tag rt-tag-warn",
                     title:
                       hh.capped_reason ||
-                      "同一资产同一端口只算分值最高的一条，这条不计分",
+                      "only the highest-scoring hit per asset and port counts, so this one does not score",
                   },
-                  "服务已拿满 · 不计分" +
-                    (hh.service ? "（" + hh.service + "）" : ""),
+                  "Service maxed out · no score" +
+                    (hh.service ? " (" + hh.service + ")" : ""),
                 )
               : null,
             hh.shot_count
@@ -7319,9 +7319,9 @@ export const __dshPurgeDrill = (() => {
                   "span",
                   {
                     className: "rt-tag",
-                    title: "这条命中有证据截图（展开得分点即可看到代表图）",
+                    title: "This hit has evidence screenshots (expand the score item to see representative images)",
                   },
-                  "图 " + hh.shot_count,
+                  "img " + hh.shot_count,
                 )
               : null,
             h("span", { className: "rt-hit-time" }, fmt(hh.recorded_at)),
@@ -7330,7 +7330,7 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-btn",
                 style: { padding: "0 5px", fontSize: 10.5 },
-                title: "复制这一条",
+                title: "Copy this hit",
                 onClick: (e) => {
                   e.stopPropagation();
                   copyText(
@@ -7340,7 +7340,7 @@ export const __dshPurgeDrill = (() => {
                   );
                 },
               },
-              "复制",
+              "Copy",
             ),
             hh.evidence
               ? h(
@@ -7351,7 +7351,7 @@ export const __dshPurgeDrill = (() => {
               : h(
                   "span",
                   { className: "rt-hit-txt none" },
-                  "未填账号密码/结果",
+                  "No account/password or result filled in",
                 ),
           ),
         );
@@ -7370,30 +7370,30 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "得分条件"),
+                    h("b", null, "Scoring condition"),
                     h("span", null, p.description),
                   )
                 : null,
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "状态"),
+                h("b", null, "Status"),
                 h(
                   "span",
                   null,
-                  (p.enabled ? "启用" : "停用") +
+                  (p.enabled ? "enabled" : "disabled") +
                     " · " +
                     p.points +
-                    " 分/次 · 命中 " +
+                    " pts/hit · hits " +
                     p.hits.length +
-                    " 次 = " +
+                    " = " +
                     p.earned +
-                    " 分" +
+                    " pts" +
                     (p.self_created
-                      ? "（另有 " + p.self_created + " 次自建不计分）"
+                      ? " (" + p.self_created + " self-built hit(s) not scored)"
                       : "") +
                     (p.capped
-                      ? "（另有 " + p.capped + " 次同服务重复命中不计分）"
+                      ? " (" + p.capped + " duplicate hits on a maxed-out service not scored)"
                       : ""),
                 ),
               ),
@@ -7401,12 +7401,12 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "服务封顶"),
+                    h("b", null, "Service cap"),
                     h(
                       "span",
                       null,
                       p.service_summary +
-                        "；账号权限与数据库权限按「同资产同端口」只算一次，拿到最高权限账号即该服务拿满",
+                      " ; account access and database access count only once per \"same asset, same port\", so capturing the highest-privilege account maxes out that service",
                     ),
                   )
                 : null,
@@ -7419,9 +7419,9 @@ export const __dshPurgeDrill = (() => {
                       shots: p.shots,
                       total: p.shot_total,
                       title:
-                        "证据截图 · " +
+                        "Evidence screenshots · " +
                         (p.shot_total || (p.shots || []).length) +
-                        " 张",
+                        " images",
                     }),
                     h(
                       "div",
@@ -7429,20 +7429,20 @@ export const __dshPurgeDrill = (() => {
                         className: "rt-section",
                         style: { padding: "6px 0 0" },
                       },
-                      "命中记录 · " +
+                      "Hit records · " +
                         p.hits.length +
-                        "（只记资产与账号密码，详细复现见报告）",
+                        " (only assets and credentials are kept here; see the report for full reproduction)",
                     ),
                     h("div", { className: "rt-hits" }, hitNodes),
                   )
                 : h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "命中记录"),
+                    h("b", null, "Hit records"),
                     h(
                       "span",
                       { style: { color: "var(--dsw-alias-label-secondary)" } },
-                      "还没有 —— 拿下成果后用 redteam_score_hit 记分：写明目标资产 + 拿到的账号密码/权限",
+                      "Nothing yet -- once you take a result, record it with redteam_score_hit: state the target asset + the credentials / access you got",
                     ),
                   ),
               h(
@@ -7457,7 +7457,7 @@ export const __dshPurgeDrill = (() => {
                       startEdit(p);
                     },
                   },
-                  "编辑",
+                  "Edit",
                 ),
               ),
             ),
@@ -7472,8 +7472,8 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "得分目标"),
-        /* 只显示已拿下的总分，不显示目标分数、不显示进度条 */
+        h("span", { style: { fontWeight: 600 } }, "Score targets"),
+        /* Show only the total already taken; no target score and no progress bar */
         h(
           "span",
           {
@@ -7483,7 +7483,7 @@ export const __dshPurgeDrill = (() => {
               marginLeft: 4,
             },
           },
-          "总分",
+          "Total",
         ),
         h("span", { className: "rt-total" }, String(summary.achievedPoints)),
         h(
@@ -7491,13 +7491,13 @@ export const __dshPurgeDrill = (() => {
           {
             style: { fontSize: 13, color: "var(--dsw-alias-label-secondary)" },
           },
-          "分",
+          "pts",
         ),
-        h("span", { className: "rt-tag" }, summary.pointCount + " 个得分点"),
+        h("span", { className: "rt-tag" }, summary.pointCount + " score items"),
         h(
           "span",
           { className: "rt-tag" },
-          "命中 " + summary.countedHits + " 次",
+          "Hits " + summary.countedHits,
         ),
         summary.selfCreatedHits
           ? h(
@@ -7505,9 +7505,9 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-tag rt-tag-warn",
                 title:
-                  "自己注册/自己创建的账号不算得分权限，只作过程记录（不计分、不占上限、不进报告）",
+                  "Self-registered / self-created accounts do not count as scored access, they are process notes only (no score, no cap, not in the report)",
               },
-              "自建不计分 " + summary.selfCreatedHits,
+              "Self-built, not scored " + summary.selfCreatedHits,
             )
           : null,
         summary.serviceCappedHits
@@ -7516,17 +7516,17 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-tag rt-tag-warn",
                 title:
-                  "账号权限与数据库权限按「同资产同端口」只算一次：该服务已拿满，这些重复命中不计分（只作留痕）",
+                  "Account access and database access count only once per \"same asset, same port\": that service is maxed out, so these duplicate hits do not score (trace only)",
               },
-              "服务已拿满不计分 " + summary.serviceCappedHits,
+              "Maxed-out service, not scored " + summary.serviceCappedHits,
             )
           : null,
         h("div", { className: "rt-spacer" }),
-        h("button", { className: "rt-btn", onClick: startNew }, "+ 新增得分点"),
+        h("button", { className: "rt-btn", onClick: startNew }, "+ New score item"),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
-          busy ? "刷新中…" : "刷新",
+          busy ? "Refreshing..." : "Refresh",
         ),
       ),
       msg
@@ -7547,8 +7547,8 @@ export const __dshPurgeDrill = (() => {
                 borderBottom: "1px solid var(--dsw-alias-border-l1)",
               },
             },
-            /* 内置得分点（builtin）：分值 / 名称 / 分类由《得分规则》锁定，输入框置灰。
-             可改的只有「启用 / 停用」。这样界面上就不会再出现「改完提示已保存、刷新变回去」的困惑。 */
+            /* Built-in score item (builtin): the score / name / category are locked by the Scoring Rules, so the inputs are greyed out.
+             The only thing editable is the on/off switch. That way the UI can no longer produce the "it says saved, then reverts on refresh" confusion. */
             form.builtin
               ? h(
                   "div",
@@ -7556,14 +7556,14 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "b",
                     null,
-                    "内置得分点（来自《突破入侵类得分规则（合并版）》）",
+                    "Built-in score item (from the \"Breakthrough Intrusion Scoring Rules (merged edition)\")",
                   ),
                   h(
                     "div",
                     { style: { marginTop: 3 } },
-                    "分值、上限、计分口径与名称由规则锁定 —— 同一条规则的上限按组内所有得分点累计，" +
-                      "单独改分值会让一条命中吃掉整组上限。这里可以改「启用 / 停用」；" +
-                      "要自定义分值时请返回上一屏点「+ 新增得分点」。",
+                    "The score, cap, counting rule and name are locked by the rule -- one rule's cap is summed over every score item in the group," +
+                      " so changing a single item's score lets one hit eat the whole group's cap. Here you can change the on/off switch;" +
+                      " to use a custom score, go back and click \"+ New score item\".",
                   ),
                   form.src !== null && form.src !== undefined
                     ? h(
@@ -7574,12 +7574,12 @@ export const __dshPurgeDrill = (() => {
                             color: "var(--dsw-alias-label-secondary)",
                           },
                         },
-                        "规则原文序号 " +
+                        "Rule source line " +
                           form.src +
-                          (form.rule ? "　·　上限分组 rule=" + form.rule : "") +
+                          (form.rule ? "  ·  cap group rule=" + form.rule : "") +
                           (form.cap > 0
-                            ? "　·　上限 " + form.cap + " 分"
-                            : "　·　不设上限"),
+                            ? "  ·  cap " + form.cap + " pts"
+                            : "  ·  no cap"),
                       )
                     : null,
                 )
@@ -7589,30 +7589,30 @@ export const __dshPurgeDrill = (() => {
               { className: "rt-score-form" },
               h("input", {
                 className: "rt-input",
-                placeholder: "名称（必填）",
+                placeholder: "Name (required)",
                 value: form.name,
                 readOnly: form.builtin === true,
-                title: form.builtin ? "内置得分点的名称由规则锁定" : "",
+                title: form.builtin ? "The name of a built-in score item is locked by the rule" : "",
                 onChange: (e) => setField("name", e.target.value),
               }),
               h("input", {
                 className: "rt-input",
-                placeholder: "分类，如 账号权限",
+                placeholder: "Category, e.g. account access",
                 value: form.category,
                 readOnly: form.builtin === true,
                 title: form.builtin
-                  ? "内置得分点的分类由规则锁定（决定它属于面板哪一组）"
+                  ? "The category of a built-in score item is locked by the rule (it decides which panel group it belongs to)"
                   : "",
                 onChange: (e) => setField("category", e.target.value),
               }),
               h("input", {
                 className: "rt-input",
                 type: "number",
-                placeholder: "单次分值",
+                placeholder: "Score per hit",
                 readOnly: form.builtin === true,
                 title: form.builtin
-                  ? "内置得分点的分值由《得分规则》锁定，不能在这里改"
-                  : "这一类的单次分值；每命中一次就按这个分值累加（受该条规则上限约束）",
+                  ? "The score of a built-in score item is locked by the Scoring Rules and cannot be changed here"
+                  : "Score for one hit of this kind; each hit adds this score (bounded by that rule's cap)",
                 value: form.points,
                 onChange: (e) => setField("points", Number(e.target.value)),
               }),
@@ -7623,8 +7623,8 @@ export const __dshPurgeDrill = (() => {
                   value: form.enabled ? "1" : "0",
                   onChange: (e) => setField("enabled", e.target.value === "1"),
                 },
-                h("option", { value: "1" }, "启用"),
-                h("option", { value: "0" }, "停用"),
+                h("option", { value: "1" }, "Enabled"),
+                h("option", { value: "0" }, "Disabled"),
               ),
             ),
             h("input", {
@@ -7634,10 +7634,10 @@ export const __dshPurgeDrill = (() => {
                 marginBottom: 6,
                 boxSizing: "border-box",
               },
-              placeholder: "得分条件说明",
+              placeholder: "Scoring condition description",
               value: form.description,
               readOnly: form.builtin === true,
-              title: form.builtin ? "内置得分点的条款正文由规则锁定" : "",
+              title: form.builtin ? "The clause text of a built-in score item is locked by the rule" : "",
               onChange: (e) => setField("description", e.target.value),
             }),
             h(
@@ -7650,7 +7650,7 @@ export const __dshPurgeDrill = (() => {
                   disabled: busy,
                   onClick: save,
                 },
-                "保存",
+                "Save",
               ),
               form.id
                 ? form.builtin
@@ -7660,20 +7660,20 @@ export const __dshPurgeDrill = (() => {
                         className: "rt-btn",
                         disabled: true,
                         title:
-                          "内置得分点不能删除：删掉会让面板缺一条规则、报告少一类成果（下次启动还会自动补回来）。要让它不参与计分请改用「停用」。",
+                          "A built-in score item cannot be deleted: removing it leaves the panel missing a rule and the report missing a kind of result (and it comes back on the next start anyway). To take it out of scoring, use \"disable\" instead.",
                       },
-                      "删除（内置项不可删）",
+                      "Delete (built-in items cannot be deleted)",
                     )
                   : h(
                       "button",
                       { className: "rt-btn", disabled: busy, onClick: remove },
-                      "删除",
+                      "Delete",
                     )
                 : null,
               h(
                 "button",
                 { className: "rt-btn", onClick: () => setForm(null) },
-                "取消",
+                "Cancel",
               ),
             ),
           )
@@ -7685,27 +7685,27 @@ export const __dshPurgeDrill = (() => {
           "div",
           { className: "rt-score-row head" },
           h("span", null, ""),
-          h("span", null, "分值"),
-          h("span", null, "得分点（按分值从低到高）"),
-          h("span", null, "命中 / 上限"),
-          h("span", { style: { textAlign: "right" } }, "已得分"),
+          h("span", null, "Score"),
+          h("span", null, "Score item (sorted by score, low to high)"),
+          h("span", null, "Hits / cap"),
+          h("span", { style: { textAlign: "right" } }, "Scored"),
         ),
         rows,
         !items.length
           ? h(
               "div",
               { className: "rt-empty" },
-              "暂无得分点，点右上角「新增得分点」",
+              "No score items yet; click \"New score item\" in the top right",
             )
           : null,
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 折叠底座 */
+  /* ---------------------------------------------------------- Collapse base */
   /**
-   * 折叠状态按「页签 + 靶标」持久化到 localStorage，切页签/刷新后保持不变。
-   * 只记录用户显式点过的键；没点过的用调用方给的默认值。
+   * Collapse state is persisted to localStorage per "tab + target" and survives tab switches / refreshes.
+   * Only the keys the user explicitly clicked are recorded; anything untouched uses the caller's default.
    */
   const COLLAPSE_KEY = "rt-collapse:";
   const collapseLoad = (prefix) => {
@@ -7721,11 +7721,11 @@ export const __dshPurgeDrill = (() => {
     try {
       window.localStorage.setItem(COLLAPSE_KEY + prefix, JSON.stringify(value));
     } catch (e) {
-      /* 隐私模式等 */
+      /* private mode etc. */
     }
   };
 
-  /** 一个页签一个 hook：isOpen(key, defaultOpen) / toggle(key, defaultOpen) / setAll(keys, open) */
+  /** One hook per tab: isOpen(key, defaultOpen) / toggle(key, defaultOpen) / setAll(keys, open) */
   function useCollapse(prefix) {
     const [state, setState] = React.useState(() => collapseLoad(prefix));
     React.useEffect(() => {
@@ -7752,8 +7752,7 @@ export const __dshPurgeDrill = (() => {
   }
 
   /**
-   * 统一折叠头（L1）：▾ 固定在最左、标题加粗、计数紧跟、右侧放时间或操作，
-   * 内容缩进 12px 并带一条竖引导线。always=true 表示"常显"（不可折叠）。
+   * content indented 12px with a vertical guide line. always=true means "always visible" (not collapsible).
    */
   function Section(props) {
     const always = props.always === true;
@@ -7798,7 +7797,7 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /** 长文本折叠（L3）：固定预览高度 + 渐隐 + 展开/复制。 */
+  /** Long-text fold (L3): fixed preview height + fade + expand/copy. */
   function Clip(props) {
     const [open, setOpen] = React.useState(false);
     const text = String(
@@ -7825,7 +7824,7 @@ export const __dshPurgeDrill = (() => {
               copyText(text);
             },
           },
-          "复制",
+          "Copy",
         ),
         h(
           "button",
@@ -7837,26 +7836,26 @@ export const __dshPurgeDrill = (() => {
               setOpen((v) => !v);
             },
           },
-          open ? "收起" : "展开",
+          open ? "Collapse" : "Expand",
         ),
       ),
       h("div", { className: "rt-clip-body" }, text),
     );
   }
 
-  /* ---------------------------------------------------------- 当前测试（实时） */
+  /* ---------------------------------------------------------- Current test (live) */
   const TEST_STATUS_LABEL = {
-    untested: "未测试",
-    testing: "测试中",
-    tested: "已测试",
-    blocked: "被封禁",
-    abandoned: "已放弃",
-    no_surface: "无攻击面",
+    untested: "Untested",
+    testing: "In test",
+    tested: "Tested",
+    blocked: "Banned",
+    abandoned: "Abandoned",
+    no_surface: "No attack surface",
   };
 
   /**
-   * 当前测试页：agent 正在打哪台、打到哪一步、还有什么在排队。
-   * 5 秒轮询自动刷新；三个区块可折叠，其中「正在测」始终完整展开。
+   * Current test page: which host the agent is hitting right now, how far it has got, and what else is queued.
+   * Auto-refreshes by polling every 5 seconds; three blocks are collapsible, and "in test" always stays fully expanded.
    */
   function TestingTab(props) {
     const eng = props.engagement;
@@ -7865,11 +7864,11 @@ export const __dshPurgeDrill = (() => {
     const [err, setErr] = React.useState(null);
     const [at, setAt] = React.useState(null);
     const [auto, setAuto] = React.useState(true);
-    /* 折叠状态按「页签 + 靶标」记忆；正在测永远常显，不参与折叠 */
+    /* Collapse state is remembered per tab + target; the running test stays visible and never collapses */
     const collapse = useCollapse("testing:" + eng);
 
-    /* 5 秒轮询要有在途守卫：网络慢或后端卡住时，请求会越堆越多、
-         而且旧响应回来会覆盖新状态（界面上表现为数字来回跳）。 */
+    /* The 5-second poll needs an in-flight guard: on a slow network or a stuck backend the requests pile up,
+         and an old response can overwrite newer state (which shows up as numbers jumping back and forth). */
     const inflight = React.useRef(false);
     const seq = React.useRef(0);
     const load = () => {
@@ -7879,9 +7878,9 @@ export const __dshPurgeDrill = (() => {
       api({ op: "activeTests", engagement: eng, limit: 20 })
         .then(
           (r) => {
-            if (my !== seq.current) return; /* 切了靶标：这条已经过期，丢掉 */
+            if (my !== seq.current) return; /* the target was switched: this response is stale, drop it */
             if (!r || r.ok === false) {
-              setErr((r && r.error) || "读取失败");
+              setErr((r && r.error) || "Read failed");
               return;
             }
             setErr(null);
@@ -7911,7 +7910,7 @@ export const __dshPurgeDrill = (() => {
     const queue = (data && data.queue) || [];
     const stats = (data && data.stats) || {};
 
-    /* 一台资产一张卡：一眼看清"打的是谁、打到哪、拿到什么" */
+    /* One card per asset: see at a glance "who is being hit, how far it got, what came back" */
     const card = (a, past) => {
       const chips = [];
       chips.push(
@@ -7923,7 +7922,7 @@ export const __dshPurgeDrill = (() => {
               "rt-scope rt-scope-" +
               (a.scope === "internal" ? "internal" : "external"),
           },
-          a.scope === "internal" ? "内网" : "外网",
+          a.scope === "internal" ? "Internal" : "External",
         ),
       );
       if (a.segment_cidr)
@@ -7935,7 +7934,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { key: "p", className: "rt-tag rt-tag-active" },
-            "开放 " + a.open_ports + " 端口",
+            "Open " + a.open_ports + " ports",
           ),
         );
       if (a.vulns)
@@ -7943,7 +7942,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { key: "v", className: "rt-tag rt-tag-live" },
-            "已确认漏洞 " + a.vulns,
+            "Confirmed vulns " + a.vulns,
           ),
         );
       if (a.webshells)
@@ -7959,12 +7958,12 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { key: "t", className: "rt-tag rt-tag-passive" },
-            "隧道 " + a.tunnels,
+            "Tunnels " + a.tunnels,
           ),
         );
       if (a.priority)
         chips.push(
-          h("span", { key: "pr", className: "rt-tag" }, "易打 " + a.priority),
+          h("span", { key: "pr", className: "rt-tag" }, "Ease " + a.priority),
         );
       if (a.blocked_count)
         chips.push(
@@ -7975,7 +7974,7 @@ export const __dshPurgeDrill = (() => {
               className: "rt-tag",
               style: { color: "#ef4444", borderColor: "#ef444455" },
             },
-            "被封 " + a.blocked_count + " 次",
+            "Banned " + a.blocked_count + " times",
           ),
         );
       const noteLines = a.test_notes
@@ -8018,14 +8017,14 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-atest-meta" },
-              "测试面：" + a.test_surface,
+              "Attack surface: " + a.test_surface,
             )
           : null,
         a.potential
-          ? h("div", { className: "rt-atest-meta" }, "预期得分：" + a.potential)
+          ? h("div", { className: "rt-atest-meta" }, "Expected score: " + a.potential)
           : null,
         noteLines.length
-          ? h(Clip, { label: "测试记录", text: noteLines.join("\n") })
+          ? h(Clip, { label: "Test records", text: noteLines.join("\n") })
           : null,
       );
     };
@@ -8040,11 +8039,11 @@ export const __dshPurgeDrill = (() => {
     const conclusion = h(
       "div",
       { className: "rt-concl" },
-      concl("测试中", stats.testing, "live"),
-      concl("待测", stats.untested, ""),
-      concl("已测", stats.tested, ""),
-      concl("放弃", (stats.abandoned || 0) + (stats.blocked || 0), ""),
-      concl("无攻击面", stats.no_surface, ""),
+      concl("In test", stats.testing, "live"),
+      concl("Pending", stats.untested, ""),
+      concl("Tested", stats.tested, ""),
+      concl("Given up", (stats.abandoned || 0) + (stats.blocked || 0), ""),
+      concl("No attack surface", stats.no_surface, ""),
       h("div", { className: "rt-spacer" }),
       at
         ? h(
@@ -8055,7 +8054,7 @@ export const __dshPurgeDrill = (() => {
                 color: "var(--dsw-alias-label-secondary)",
               },
             },
-            "更新于 " + at.toLocaleTimeString("zh-CN", { hour12: false }),
+            "Updated " + at.toLocaleTimeString("zh-CN", { hour12: false }),
           )
         : null,
       h(
@@ -8063,38 +8062,38 @@ export const __dshPurgeDrill = (() => {
         {
           className: "rt-btn",
           style: { padding: "0 7px", fontSize: 11 },
-          title: "展开最近动过与待测队列",
+          title: "Expand the recently-touched block and the pending queue",
           onClick: () =>
             collapse.setAll(
               ["testing:" + eng, "recent:" + eng, "queue:" + eng],
               true,
             ),
         },
-        "全部展开",
+        "Expand all",
       ),
       h(
         "button",
         {
           className: "rt-btn",
           style: { padding: "0 7px", fontSize: 11 },
-          title: "只留正在测",
+          title: "Keep only the in-test block",
           onClick: () =>
             collapse.setAll(
               ["testing:" + eng, "recent:" + eng, "queue:" + eng],
               false,
             ),
         },
-        "全部收起",
+        "Collapse all",
       ),
       h(
         "button",
         {
           className: "rt-btn" + (auto ? " rt-btn-primary" : ""),
           style: { padding: "0 7px", fontSize: 11 },
-          title: "每 5 秒自动刷新",
+          title: "Auto-refresh every 5 seconds",
           onClick: () => setAuto((x) => !x),
         },
-        auto ? "实时 · 5s" : "已暂停",
+        auto ? "Live · 5s" : "Paused",
       ),
       h(
         "button",
@@ -8103,23 +8102,23 @@ export const __dshPurgeDrill = (() => {
           style: { padding: "0 7px", fontSize: 11 },
           onClick: load,
         },
-        "刷新",
+        "Refresh",
       ),
     );
 
     const body = [];
-    /* 正在测：常显，完整展开（不可折叠） */
+    /* In test: always visible, fully expanded (not collapsible) */
     body.push(
       h(
         Section,
         {
           key: "testing",
           tone: "test",
-          title: "正在测",
-          count: testing.length + " 台",
+          title: "In test",
+          count: testing.length + " hosts",
           sub: testing.length
-            ? "agent 正在打这些资产"
-            : "agent 开始测某台资产后会实时出现在这里",
+            ? "The agent is hitting these assets right now"
+            : "As soon as the agent starts testing an asset it shows up here live",
           open: collapse.isOpen("testing:" + eng, true),
           onToggle: collapse.toggle("testing:" + eng, true),
         },
@@ -8128,40 +8127,40 @@ export const __dshPurgeDrill = (() => {
           : h(
               "div",
               { className: "rt-atest-meta", style: { paddingBottom: 4 } },
-              "当前没有资产处于「测试中」",
+              "No asset is currently \"in test\"",
             ),
       ),
     );
 
-    /* 最近动过（默认折叠，可记忆） */
+    /* Recently touched (collapsed by default, state remembered) */
     body.push(
       h(
         Section,
         {
           key: "recent",
           tone: "past",
-          title: "最近动过",
-          count: recent.length + " 台",
-          sub: "已测过的资产",
+          title: "Recently touched",
+          count: recent.length + " hosts",
+          sub: "Assets already tested",
           open: collapse.isOpen("recent:" + eng, false),
           onToggle: collapse.toggle("recent:" + eng, false),
         },
         recent.length
           ? recent.map((a) => card(a, true))
-          : h("div", { className: "rt-atest-meta" }, "暂无"),
+          : h("div", { className: "rt-atest-meta" }, "None yet"),
       ),
     );
 
-    /* 待测队列（默认折叠，可记忆） */
+    /* Pending queue (collapsed by default, state remembered) */
     body.push(
       h(
         Section,
         {
           key: "queue",
           tone: "queue",
-          title: "待测队列",
-          count: (data ? data.untested || 0 : 0) + " 台",
-          sub: "按易打性与端口数排出先打哪几台",
+          title: "Pending queue",
+          count: (data ? data.untested || 0 : 0) + " hosts",
+          sub: "Ranks which hosts to hit first by attackability and port count",
           open: collapse.isOpen("queue:" + eng, false),
           onToggle: collapse.toggle("queue:" + eng, false),
         },
@@ -8176,10 +8175,10 @@ export const __dshPurgeDrill = (() => {
                     className: "rt-atest-meta",
                     style: { paddingTop: 4 },
                   },
-                  "完整清单（含筛选与排序）见「资产测绘」页",
+                  "The full list (with filters and sorting) lives on the \"Asset mapping\" page",
                 ),
               ])
-          : h("div", { className: "rt-atest-meta" }, "没有待测资产"),
+          : h("div", { className: "rt-atest-meta" }, "No pending assets"),
       ),
     );
 
@@ -8189,7 +8188,7 @@ export const __dshPurgeDrill = (() => {
       conclusion,
       err ? h("div", { className: "rt-err" }, err) : null,
       data === null && !err
-        ? h("div", { className: "rt-empty" }, "加载中…")
+        ? h("div", { className: "rt-empty" }, "Loading...")
         : null,
       h(
         "div",
@@ -8199,10 +8198,10 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 会话与入口（WebShell / 隧道） */
+  /* ---------------------------------------------------------- Sessions and entry points (WebShell / tunnels) */
   /**
-   * 打内网最容易出的问题：拿到 WebShell 或隧道之后忘了登记，过一会儿就"忘了还有入口可用"。
-   * 这个页签把事实库里的 WebShell 与隧道集中展示，带连通状态，并可一键让 host 侧实测。
+   * The usual failure when working an internal network: you get a WebShell or a tunnel, forget to register it, and soon "forget there is still a way in".
+   * This tab shows the WebShells and tunnels from the fact store together, with connectivity status, and can make the host side test them with one click.
    */
   function SessionTab(props) {
     const eng = props.engagement;
@@ -8218,7 +8217,7 @@ export const __dshPurgeDrill = (() => {
       api({ op: "sessions", engagement: eng }).then(
         (r) => {
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -8236,7 +8235,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "检测失败" });
+            setMsg({ err: (r && r.error) || "Check failed" });
             load();
             return;
           }
@@ -8248,11 +8247,11 @@ export const __dshPurgeDrill = (() => {
           ).length;
           setMsg({
             ok:
-              "检测完成：WebShell 在线 " +
+              "Check finished: WebShell online " +
               on +
               "/" +
               (r.webshells || []).length +
-              "，隧道可用 " +
+              ", tunnels usable " +
               act +
               "/" +
               (r.tunnels || []).length,
@@ -8266,7 +8265,7 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    /* 只有真的写进剪贴板才把按钮点亮成「已复制」；失败时如实报错 */
+    /* Only light the button up as "copied" once the text really reached the clipboard; report failures honestly */
     const copy = (key, text) =>
       copyWithFeedback(text, text, (okFlag, message) => {
         if (!okFlag) {
@@ -8283,7 +8282,7 @@ export const __dshPurgeDrill = (() => {
         op: "updateTunnel",
         engagement: eng,
         id: t.id,
-        patch: { status: status, check_note: "界面手动标记" },
+        patch: { status: status, check_note: "marked manually in the UI" },
       }).then(
         () => load(),
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -8295,7 +8294,7 @@ export const __dshPurgeDrill = (() => {
         op: "updateWebshell",
         engagement: eng,
         id: w.id,
-        patch: { status: status, check_note: "界面手动标记" },
+        patch: { status: status, check_note: "marked manually in the UI" },
       }).then(
         () => load(),
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -8315,7 +8314,7 @@ export const __dshPurgeDrill = (() => {
               ? "rt-dot-unk"
               : "rt-dot-off",
       });
-    /* 卡片里统一用「标签 + 值」两列，长文本自动换行 —— 比一行点分隔好扫读 */
+    /* Cards use a uniform "label + value" two-column layout with wrapping for long text -- easier to scan than one dot-separated line */
     const fact = (label, value) =>
       h(
         "div",
@@ -8323,11 +8322,11 @@ export const __dshPurgeDrill = (() => {
         h("b", null, label),
         h("span", null, value),
       );
-    /* 交付要求：马必须是冰蝎/哥斯拉加密马（用户才连得上），内网必须走 suo5 隧道 */
+    /* Delivery requirement: the shell must be a Behinder/Godzilla encrypted shell (so the user can actually connect), and internal networks must go through a suo5 tunnel */
     const isEncryptedShell = (t) =>
-      /behinder|godzilla|冰蝎|哥斯拉/i.test(String(t || ""));
+      /behinder|godzilla|\u51b0\u874e|\u54e5\u65af\u62c9/i.test(String(t || "")); // i18n: escaped host-language matcher (behavior unchanged)
     const isSuo5 = (t) => /suo5/i.test(String(t || ""));
-    /* 提示条：只留一句结论 + 可展开的做法（原来是把三段长解释平铺，正文全被淹掉） */
+    /* Hint bar: just one conclusion sentence plus an expandable how-to (it used to lay out three long explanations flat and drown out the body text) */
     const hint = (key, title, detail) =>
       h(
         "div",
@@ -8336,7 +8335,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "details",
           { className: "rt-sess-fold", style: { marginTop: 3 } },
-          h("summary", null, "怎么做（点击展开）"),
+          h("summary", null, "How to do it (click to expand)"),
           h("div", { style: { marginTop: 4 } }, detail),
         ),
       );
@@ -8347,11 +8346,11 @@ export const __dshPurgeDrill = (() => {
       hints.push(
         hint(
           "h1",
-          "有 " +
+          "There " +
             badShells.length +
-            " 个入口不是冰蝎马/哥斯拉马（用户连不上，不算可交付入口）",
-          "用技能 webshell-toolkit 重新上传冰蝎马（behinder）或哥斯拉马（godzilla），" +
-            "并把 shell_type + pass_key 写进 redteam_webshell_add。只作临时中转的可在备注里写明。",
+            " entry point(s) are not Behinder/Godzilla shells (the user cannot connect, so they do not count as deliverable access)",
+          "Re-upload a Behinder shell (behinder) or a Godzilla shell (godzilla) with the webshell-toolkit skill, " +
+            "and write shell_type + pass_key into redteam_webshell_add. If the shell is only a temporary relay, say so in the note.",
         ),
       );
     }
@@ -8359,11 +8358,11 @@ export const __dshPurgeDrill = (() => {
       hints.push(
         hint(
           "h3",
-          "现有 " +
+          "All " +
             tunnels.length +
-            ' 条通道都不算"跨越靶标边界"（不算边界/内网突破）',
-          "自己的 VPS / 自建服务器上开的 socks5、frp、代理不算隧道。必须是目标侧发起的通道：" +
-            "目标反弹 shell 到我方、目标上跑 frp/Stowaway 客户端、或经目标 WebShell 建的 suo5/HTTP 隧道；登记时用 entry_kind 说明。",
+            ' existing channels do not count as "crossing the target boundary" (so there is no boundary / internal breach)',
+          "A socks5, frp or proxy opened on your own VPS / self-hosted server is not a tunnel. It has to be a channel started from the target side: " +
+            "a reverse shell from the target back to us, an frp/Stowaway client running on the target, or a suo5/HTTP tunnel built through the target's WebShell; describe it with entry_kind when registering.",
         ),
       );
     }
@@ -8374,10 +8373,10 @@ export const __dshPurgeDrill = (() => {
       hints.push(
         hint(
           "h2",
-          "还没有可用的 suo5 隧道（打进内网的标准通道）",
-          "用技能 suo5-tunnel 通过上面的 WebShell 建 socks5 隧道，再 redteam_tunnel_add" +
-            "（kind=suo5、listen=127.0.0.1:1080、entry=WebShell URL、reach=可达网段）登记，" +
-            "最后点「检测连通性」确认 status=active。",
+          "No usable suo5 tunnel yet (the standard channel into an internal network)",
+          "Use the suo5-tunnel skill to build a socks5 tunnel through the WebShell above, then register it with redteam_tunnel_add " +
+            "(kind=suo5, listen=127.0.0.1:1080, entry=WebShell URL, reach=reachable segment), " +
+            "and finally click \"Check connectivity\" to confirm status=active.",
         ),
       );
     }
@@ -8398,14 +8397,14 @@ export const __dshPurgeDrill = (() => {
           ),
           isEncryptedShell(w.shell_type)
             ? null
-            : h("span", { className: "rt-tag rt-tag-warn" }, "用户连不上"),
+            : h("span", { className: "rt-tag rt-tag-warn" }, "Users cannot connect"),
           w.privilege ? h("span", { className: "rt-tag" }, w.privilege) : null,
           h("div", { className: "rt-spacer" }),
           copied === "cmd" + w.id
             ? h(
                 "span",
                 { className: "rt-tag", style: { color: "#10b981" } },
-                "已复制",
+                "Copied",
               )
             : h(
                 "button",
@@ -8414,7 +8413,7 @@ export const __dshPurgeDrill = (() => {
                   style: { padding: "0 6px", fontSize: 11 },
                   onClick: () => copy("cmd" + w.id, 'curl -s "' + w.url + '"'),
                 },
-                "复制 URL",
+                "Copy URL",
               ),
           h(
             "button",
@@ -8423,38 +8422,38 @@ export const __dshPurgeDrill = (() => {
               style: { padding: "0 6px", fontSize: 11 },
               onClick: () => markShell(w, "offline"),
             },
-            "标记失效",
+            "Mark failed",
           ),
         ),
         h(
           "div",
           { className: "rt-sess-facts" },
           fact(
-            "类型",
+            "Type",
             isEncryptedShell(w.shell_type)
-              ? "加密马（冰蝎/哥斯拉，用户可直连）"
-              : "非加密马 —— 用户连不上，仅可作临时中转",
+              ? "Encrypted shell (Behinder/Godzilla, the user can connect directly)"
+              : "Unencrypted shell -- the user cannot connect; use it only as a temporary relay",
           ),
           w.pass_key
-            ? fact("连接口令", h("span", { className: "rt-mono" }, w.pass_key))
+            ? fact("Connection password", h("span", { className: "rt-mono" }, w.pass_key))
             : null,
-          w.asset_ip ? fact("所在资产", w.asset_ip) : null,
-          w.privilege ? fact("权限", w.privilege) : null,
+          w.asset_ip ? fact("Asset", w.asset_ip) : null,
+          w.privilege ? fact("Privilege", w.privilege) : null,
           w.secret_ref
             ? fact(
-                "凭据引用",
+                "Credential reference",
                 h("span", { className: "rt-mono" }, w.secret_ref),
               )
             : null,
           fact(
-            "最后检测",
-            (w.last_check ? fmt(w.last_check) : "未检测") +
+            "Last check",
+            (w.last_check ? fmt(w.last_check) : "not checked") +
               (w.latency_ms !== null && w.latency_ms !== undefined
-                ? "（" + w.latency_ms + "ms）"
+                ? " (" + w.latency_ms + "ms)"
                 : ""),
           ),
-          w.check_note ? fact("检测说明", w.check_note) : null,
-          w.note ? fact("备注", w.note) : null,
+          w.check_note ? fact("Check note", w.check_note) : null,
+          w.note ? fact("Note", w.note) : null,
         ),
       ),
     );
@@ -8462,10 +8461,10 @@ export const __dshPurgeDrill = (() => {
     const tunnelCards = tunnels.map((t) => {
       const proxy = t.listen ? "socks5://" + t.listen : "";
       const gogoCmd = t.listen
-        ? "./gogo -i <内网CIDR> -m ss --ping -p top2,win,db --proxy " + proxy
+        ? "./gogo -i <internal-CIDR> -m ss --ping -p top2,win,db --proxy " + proxy
         : "";
       const fscanCmd = t.listen
-        ? "./fscan -h <内网CIDR> -np -nobr -nopoc -socks5 " +
+        ? "./fscan -h <internal-CIDR> -np -nobr -nopoc -socks5 " +
           t.listen +
           " -o intranet.txt"
         : "";
@@ -8479,7 +8478,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             { className: "rt-sess-title" },
-            t.listen || "(未填监听地址)",
+            t.listen || "(no listen address)",
           ),
           h("span", { className: "rt-tag rt-tag-passive" }, t.kind || "tunnel"),
           isSuo5(t.kind)
@@ -8487,9 +8486,9 @@ export const __dshPurgeDrill = (() => {
             : h(
                 "span",
                 { className: "rt-tag rt-tag-warn" },
-                "非 suo5 标准通道",
+                "Non-suo5 channel",
               ),
-          /* 只有跨越靶标边界的通道才算突破凭证（自己 VPS/自建服务器上开的不算） */
+          /* Only a channel crossing the target boundary counts as proof of breach (one opened on your own VPS / self-hosted server does not) */
           t.legit === true
             ? h(
                 "span",
@@ -8497,7 +8496,7 @@ export const __dshPurgeDrill = (() => {
                   className: "rt-tag rt-tag-live",
                   title: t.entry_kind_label || "",
                 },
-                "目标侧通道",
+                "Target-side channel",
               )
             : t.legit === false
               ? h(
@@ -8505,21 +8504,21 @@ export const __dshPurgeDrill = (() => {
                   {
                     className: "rt-tag rt-tag-warn",
                     title:
-                      "只在自己 VPS/自建服务器上开的通道，没有碰到目标 —— 不算边界突破/内网突破",
+                      "A channel opened only on your own VPS / self-hosted server never touches the target -- not a boundary / internal breach",
                   },
-                  "不算突破",
+                  "Not a breach",
                 )
               : h(
                   "span",
                   {
                     className: "rt-tag",
                     title:
-                      "未声明 entry_kind：请说明目标侧的那一端是什么（target-outbound / target-http / target-agent）",
+                      "entry_kind not declared: say what the target-side end is (target-outbound / target-http / target-agent)",
                   },
-                  "待确认",
+                  "To confirm",
                 ),
           t.reach
-            ? h("span", { className: "rt-tag" }, "可达 " + t.reach)
+            ? h("span", { className: "rt-tag" }, "Reachable " + t.reach)
             : null,
           h("div", { className: "rt-spacer" }),
           h(
@@ -8529,7 +8528,7 @@ export const __dshPurgeDrill = (() => {
               style: { padding: "0 6px", fontSize: 11 },
               onClick: () => copy("sock" + t.id, t.listen || ""),
             },
-            copied === "sock" + t.id ? "已复制" : "复制地址",
+            copied === "sock" + t.id ? "Copied" : "Copy address",
           ),
           t.status === "active"
             ? h(
@@ -8539,7 +8538,7 @@ export const __dshPurgeDrill = (() => {
                   style: { padding: "0 6px", fontSize: 11 },
                   onClick: () => markTunnel(t, "down"),
                 },
-                "标记失效",
+                "Mark failed",
               )
             : h(
                 "button",
@@ -8548,60 +8547,60 @@ export const __dshPurgeDrill = (() => {
                   style: { padding: "0 6px", fontSize: 11 },
                   onClick: () => markTunnel(t, "active"),
                 },
-                "标记可用",
+                "Mark usable",
               ),
         ),
         h(
           "div",
           { className: "rt-sess-facts" },
-          fact("目标侧入口", t.entry || "未登记"),
+          fact("Target-side entry", t.entry || "not registered"),
           fact(
-            "跨越边界",
+            "Crosses boundary",
             t.legit === true
               ? h(
                   "span",
                   { className: "rt-tag rt-tag-live" },
-                  t.entry_kind_label || t.entry_kind || "已确认目标侧",
+                  t.entry_kind_label || t.entry_kind || "target side confirmed",
                 )
               : t.legit === false
                 ? h(
                     "span",
                     { className: "rt-tag rt-tag-warn" },
-                    "不算突破（只在自己 VPS 上开代理）",
+                    "Not a breach (proxy opened on our own VPS only)",
                   )
                 : h(
                     "span",
                     { className: "rt-tag" },
-                    "未声明 entry_kind，待确认",
+                    "entry_kind not declared, pending confirmation",
                   ),
           ),
-          t.reach ? fact("可达网段", t.reach) : null,
-          t.asset_ip ? fact("所在资产", t.asset_ip) : null,
+          t.reach ? fact("Reachable segments", t.reach) : null,
+          t.asset_ip ? fact("Asset", t.asset_ip) : null,
           fact(
-            "最后检测",
-            (t.last_check ? fmt(t.last_check) : "未检测") +
+            "Last check",
+            (t.last_check ? fmt(t.last_check) : "not checked") +
               (t.latency_ms !== null && t.latency_ms !== undefined
-                ? "（" + t.latency_ms + "ms）"
+                ? " (" + t.latency_ms + "ms)"
                 : ""),
           ),
-          t.check_note ? fact("检测说明", t.check_note) : null,
-          t.note ? fact("备注", t.note) : null,
+          t.check_note ? fact("Check note", t.check_note) : null,
+          t.note ? fact("Note", t.note) : null,
         ),
-        /* 命令默认折叠：卡片首要信息是"这条通道能不能用、通向哪"，命令按需展开 */
+        /* Commands are collapsed by default: the primary information on the card is "does this channel work and where does it lead", so commands expand on demand */
         t.command
           ? h(
               "details",
               { className: "rt-sess-fold" },
-              h("summary", null, "建立命令（点击展开 / 复制）"),
+              h("summary", null, "Setup command (click to expand / copy)"),
               h(
                 "div",
                 Object.assign(
-                  { className: "rt-code", title: "点击复制" },
+                  { className: "rt-code", title: "Click to copy" },
                   clickable(() => copy("c" + t.id, t.command), {
-                    label: "复制命令",
+                    label: "Copy command",
                   }),
                 ),
-                copied === "c" + t.id ? "已复制" : t.command,
+                copied === "c" + t.id ? "Copied" : t.command,
               ),
             )
           : null,
@@ -8609,19 +8608,19 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "details",
               { className: "rt-sess-fold" },
-              h("summary", null, "走这条隧道扫描（gogo / fscan 命令）"),
+              h("summary", null, "Scan through this tunnel (gogo / fscan commands)"),
               h(
                 "div",
                 { className: "rt-sess-cmd" },
                 h(
                   "div",
                   Object.assign(
-                    { className: "rt-code", title: "点击复制" },
+                    { className: "rt-code", title: "Click to copy" },
                     clickable(() => copy("g" + t.id, gogoCmd), {
-                      label: "复制 gogo 命令",
+                      label: "Copy gogo command",
                     }),
                   ),
-                  copied === "g" + t.id ? "已复制" : gogoCmd,
+                  copied === "g" + t.id ? "Copied" : gogoCmd,
                 ),
                 h(
                   "div",
@@ -8629,13 +8628,13 @@ export const __dshPurgeDrill = (() => {
                     {
                       className: "rt-code",
                       style: { display: "block", marginTop: 3 },
-                      title: "点击复制",
+                      title: "Click to copy",
                     },
                     clickable(() => copy("f" + t.id, fscanCmd), {
-                      label: "复制 fscan 命令",
+                      label: "Copy fscan command",
                     }),
                   ),
-                  copied === "f" + t.id ? "已复制" : fscanCmd,
+                  copied === "f" + t.id ? "Copied" : fscanCmd,
                 ),
               ),
             )
@@ -8649,7 +8648,7 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "会话与入口"),
+        h("span", { style: { fontWeight: 600 } }, "Sessions and entry points"),
         h(
           "span",
           { className: "rt-tag" },
@@ -8657,19 +8656,19 @@ export const __dshPurgeDrill = (() => {
             (totals.webshellsOnline || 0) +
             "/" +
             (totals.webshells || 0) +
-            " 在线",
+            " online",
         ),
         h(
           "span",
           { className: "rt-tag" },
-          "隧道 " +
+          "Tunnels " +
             (totals.tunnelsActive || 0) +
             "/" +
             (totals.tunnels || 0) +
-            " 可用",
+            " usable",
         ),
-        h("span", { className: "rt-tag" }, "凭据 " + (totals.credentials || 0)),
-        h("span", { className: "rt-tag" }, "访问会话 " + (totals.access || 0)),
+        h("span", { className: "rt-tag" }, "Credentials " + (totals.credentials || 0)),
+        h("span", { className: "rt-tag" }, "Access sessions " + (totals.access || 0)),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
@@ -8678,9 +8677,9 @@ export const __dshPurgeDrill = (() => {
             disabled: busy,
             onClick: probe,
           },
-          busy ? "检测中…" : "检测连通性",
+          busy ? "Checking..." : "Check connectivity",
         ),
-        h("button", { className: "rt-btn", onClick: load }, "刷新"),
+        h("button", { className: "rt-btn", onClick: load }, "Refresh"),
       ),
       msg
         ? h(
@@ -8697,11 +8696,11 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-empty" },
-              h("div", null, "还没有登记任何 WebShell 或隧道。"),
+              h("div", null, "No WebShell or tunnel has been registered yet."),
               h(
                 "div",
                 { style: { marginTop: 6, fontSize: 12 } },
-                "拿到 WebShell 用 redteam_webshell_add；建好隧道用 redteam_tunnel_add（suo5 / socks5 / ssh -R）；之后智能体用 redteam_sessions 就能看到。",
+                "Got a WebShell? use redteam_webshell_add; built a tunnel? use redteam_tunnel_add (suo5 / socks5 / ssh -R); after that the agent can see them with redteam_sessions.",
               ),
             )
           : null,
@@ -8718,8 +8717,8 @@ export const __dshPurgeDrill = (() => {
               (totals.webshellsOnline || 0) +
               "/" +
               (totals.webshells || 0) +
-              " 在线",
-            sub: "已上线的可控入口",
+              " online",
+            sub: "Controllable entry points that are up",
             open: sessCollapse.isOpen("shells", true),
             onToggle: sessCollapse.toggle("shells", true),
           },
@@ -8732,7 +8731,7 @@ export const __dshPurgeDrill = (() => {
             : h(
                 "div",
                 { className: "rt-atest-meta" },
-                "暂无（拿到 WebShell 后用 redteam_webshell_add 登记）",
+                "None yet (register a WebShell with redteam_webshell_add)",
               ),
         ),
         h(
@@ -8740,13 +8739,13 @@ export const __dshPurgeDrill = (() => {
           {
             key: "tunnels",
             tone: "test",
-            title: "内网隧道",
+            title: "Internal tunnels",
             count:
               (totals.tunnelsActive || 0) +
               "/" +
               (totals.tunnels || 0) +
-              " 可用",
-            sub: "可直接给扫描器当代理用",
+              " usable",
+            sub: "Can be handed to a scanner as a proxy right away",
             open: sessCollapse.isOpen("tunnels", true),
             onToggle: sessCollapse.toggle("tunnels", true),
           },
@@ -8759,17 +8758,17 @@ export const __dshPurgeDrill = (() => {
             : h(
                 "div",
                 { className: "rt-atest-meta" },
-                "暂无（建好隧道后用 redteam_tunnel_add 登记）",
+                "None yet (register a tunnel with redteam_tunnel_add once it is up)",
               ),
         ),
       ),
     );
   }
 
-  /* ---------------------------------------------------------- 错误边界 */
+  /* ---------------------------------------------------------- Error boundary */
   /**
-   * 单个页签渲染出错时只降级该页签，不拖垮整个面板：面板与侧栏按钮保持可用，
-   * 用户可一键回到资产测绘。（此前面板整块消失、按钮点不开就是缺了这层保护。）
+   * A render error in one tab only degrades that tab instead of taking down the whole panel: the panel and the sidebar
+   * buttons stay usable, and the user can jump back to asset mapping in one click. (Before this, the whole panel block vanishing with dead buttons was exactly what this missing layer caused.)
    */
   class RtBoundary extends React.Component {
     constructor(props) {
@@ -8781,7 +8780,7 @@ export const __dshPurgeDrill = (() => {
     }
     componentDidCatch(error) {
       try {
-        console.error("[redteam-ui] 页面渲染出错:", error);
+        console.error("[redteam-ui] page render failed:", error);
       } catch (e) {
         /* ignore */
       }
@@ -8795,7 +8794,7 @@ export const __dshPurgeDrill = (() => {
         return h(
           "div",
           { className: "rt-pane" },
-          h("div", { className: "rt-err" }, "该页面渲染出错：" + msg),
+          h("div", { className: "rt-err" }, "This page failed to render: " + msg),
           h(
             "button",
             {
@@ -8805,7 +8804,7 @@ export const __dshPurgeDrill = (() => {
                 setUI({ tab: "assets" });
               },
             },
-            "回到资产测绘",
+            "Back to Asset Mapping",
           ),
         );
       }
@@ -8814,8 +8813,9 @@ export const __dshPurgeDrill = (() => {
   }
 
   /**
-   * 智能体页签：并发名额（最多 3 个）+ 六个角色与它们的提示词。
-   * 主会话派活前先看这里的名额，用户也能一眼看到"现在还能拉起几个智能体"。
+   * Agents tab: concurrency slots (at most 3), plus the six roles and their prompts.
+   * The main session checks the slots here before dispatching work, so the user can also see at a
+   * glance "how many agents can still be started right now".
    */
   function AgentsTab(props) {
     const eng = props.engagement;
@@ -8834,7 +8834,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "读取失败");
+            setErr((r && r.error) || "Read failed");
             return;
           }
           setErr(null);
@@ -8845,7 +8845,7 @@ export const __dshPurgeDrill = (() => {
           setErr(String((e && e.message) || e));
         },
       );
-      /* 并发名额按"当前跑着的子智能体"算；host 侧读 subagents 注册表 */
+      /* Concurrency slots are counted from the subagents currently running; the host side reads the subagents registry */
       api({ op: "agentsStatus" }).then(
         (r) => {
           if (r && r.ok !== false) setConcurrency(r);
@@ -8863,23 +8863,23 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "作战智能体"),
-        h("span", { className: "rt-tag rt-tag-passive" }, "并发上限 " + max),
+        h("span", { style: { fontWeight: 600 } }, "Combat agents"),
+        h("span", { className: "rt-tag rt-tag-passive" }, "Concurrency cap " + max),
         used === null
-          ? h("span", { className: "rt-tag" }, "占用未知")
+          ? h("span", { className: "rt-tag" }, "Usage unknown")
           : h(
               "span",
               {
                 className:
                   "rt-tag" + (used >= max ? " rt-tag-warn" : " rt-tag-live"),
               },
-              "在跑 " + used + " / 剩余 " + Math.max(max - used, 0),
+              "running " + used + " / free " + Math.max(max - used, 0),
             ),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
-          busy ? "读取中…" : "刷新",
+          busy ? "Reading…" : "Refresh",
         ),
       ),
       h(
@@ -8889,44 +8889,44 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-card" },
-          h("h4", null, "并发规则（硬约束）"),
+          h("h4", null, "Concurrency rules (hard constraints)"),
           h(
             "div",
             { style: { fontSize: 12, lineHeight: 1.7 } },
-            "· 同一靶标**同时最多 " +
+            "· **At most " +
               max +
-              " 个执行智能体**；主会话派活前用 `redteam_agent_slot` 占位，满了直接拒绝。",
+              " executing agents at once per target**; the main session claims a slot with `redteam_agent_slot` before dispatching, and a full pool is refused outright.",
             h("br"),
-            "· **默认一个一个派、按顺序推进**；只有确实互不依赖的活才并行。",
+            "· **Dispatch one at a time and work them in order by default**; only genuinely independent work runs in parallel.",
             h("br"),
-            "· 每个会话有**自己的靶标绑定**：多会话并行不会把报告写串（子智能体继承父会话的靶标）。",
+            "· Each session has **its own target binding**: parallel sessions never cross-write reports (subagents inherit the parent session's target).",
           ),
         ),
         h(
           "div",
           { className: "rt-card" },
-          h("h4", null, "六个角色"),
+          h("h4", null, "The six roles"),
           h(
             "div",
             { style: { fontSize: 12, lineHeight: 1.8 } },
-            "① 信息收集 `recon` —— 只收集资产，把单位资产收集完整（含边缘与未备案资产）",
+            "① Reconnaissance `recon` — collect assets only; make the organization's asset list complete (including edge and unregistered assets)",
             h("br"),
-            "② 资产梳理 `assess` —— 一条一条过，评易打性并全部落库",
+            "② Asset triage `assess` — go item by item, rate how easy each one is to attack, and record every one to the store",
             h("br"),
-            "③ 漏洞发现 `vuln-scan` —— 先查库去重 → Nday/1day 优先 → 接口未授权探测",
+            "③ Vulnerability discovery `vuln-scan` — check the store for duplicates first → Nday/1day first → unauthorized endpoint probing",
             h("br"),
-            "④ 漏洞利用 `exploit` —— 先拿服务器权限（冰蝎/哥斯拉马）+ 建 suo5 隧道，再打其它得分项",
+            "④ Exploitation `exploit` — take server access first (Behinder/Godzilla shell) plus a suo5 tunnel, then hit the other score items",
             h("br"),
-            "⑤ 内网渗透 `internal` —— 走隧道，依次拉起 ①②③④ 做内网",
+            "⑤ Internal network penetration `internal` — go through the tunnel and run ①②③④ against the internal network in sequence",
             h("br"),
-            "⑥ 主会话 `plan` —— 只做计划、派活、汇总、汇报，不动手",
+            "⑥ Main session `plan` — plans, dispatches, aggregates and reports only; does not do the hands-on work",
           ),
         ),
         h(ConcurrencyCard, { concurrency, onSaved: load }),
         h(
           "div",
           { className: "rt-card" },
-          h("h4", null, "角色提示词（按靶标存，可在这里编辑）"),
+          h("h4", null, "Role prompts (stored per target, editable here)"),
           h(
             "div",
             {
@@ -8936,7 +8936,7 @@ export const __dshPurgeDrill = (() => {
                 marginBottom: 6,
               },
             },
-            "「智能体提示词」已并入本页；下面是完整编辑器（改完点保存，只影响当前靶标）。",
+            "The agent prompts page has been merged into this one; the full editor is below (hit save when done — it only affects the current target).",
           ),
           h(PromptsTab, { engagement: eng, refreshKey: refreshKey }),
         ),
@@ -8957,10 +8957,10 @@ export const __dshPurgeDrill = (() => {
     const used = typeof info.used === "number" ? info.used : null;
     const source =
       info.source === "settings"
-        ? "面板中设置"
+        ? "Set in the panel"
         : info.source === "env"
-          ? "环境变量 REDTEAM_MAX_AGENTS"
-          : "默认值";
+          ? "Environment variable REDTEAM_MAX_AGENTS"
+          : "Default";
     const n = Number(draft);
     const invalid =
       !Number.isFinite(n) || Math.floor(n) !== n || n < 1 || n > limit;
@@ -8972,11 +8972,11 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "保存失败" });
+            setMsg({ err: (r && r.error) || "Save failed" });
             return;
           }
           setMsg({
-            ok: "已保存：并发上限 " + r.max + "（立即生效，不用重启）",
+            ok: "Saved: concurrency cap " + r.max + " (takes effect immediately, no restart needed)",
           });
           if (props.onSaved) props.onSaved();
         },
@@ -8989,23 +8989,23 @@ export const __dshPurgeDrill = (() => {
     return h(
       "div",
       { className: "rt-card" },
-      h("h4", null, "并发数量"),
+      h("h4", null, "Concurrency"),
       h(
         "div",
         { style: { fontSize: 12, lineHeight: 1.8, marginBottom: 8 } },
-        "同一靶标**同时最多几个执行智能体**。当前生效：**" +
+        "How many **executing agents may run at once per target**. Currently in effect: **" +
           (info.max || "?") +
           "**" +
           (used === null
             ? ""
-            : "（在跑 " +
+            : " (running " +
               used +
-              "，剩余 " +
+              ", free " +
               Math.max((info.max || 0) - used, 0) +
-              "）") +
-          "，来源：" +
+              ")") +
+          ", source: " +
           source +
-          "。改完**立即生效**，不用重启。",
+          ". Changes **take effect immediately**, no restart needed.",
       ),
       h(
         "div",
@@ -9034,7 +9034,7 @@ export const __dshPurgeDrill = (() => {
               color: "var(--dsw-alias-label-secondary)",
             },
           },
-          "范围 1 – " + limit,
+          "Range 1 – " + limit,
         ),
         h(
           "button",
@@ -9043,7 +9043,7 @@ export const __dshPurgeDrill = (() => {
             disabled: busy || invalid,
             onClick: save,
           },
-          busy ? "保存中…" : "保存",
+          busy ? "Saving…" : "Save",
         ),
         msg && msg.err
           ? h(
@@ -9068,19 +9068,20 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-note", style: { marginTop: 8 } },
-        "⚠️ 调大不等于更快：**同一个模型 API Key 的并发/速率上限是共享的**，同时派太多会互相挤占，" +
-          "表现为排队等待、超时、返回被截断甚至限流报错 —— 反而让测试结果不稳定（漏测、半途而废）。" +
-          "建议从 2–3 开始，只有在确认 Key 的额度足够、任务之间确实互不依赖时才调大。",
+        "⚠️ Raising this number does not make things faster: **concurrency and rate limits are shared across the same model API key**, so dispatching too many at once makes them compete," +
+          " which shows up as queuing, timeouts, truncated responses and even rate-limit errors — making test results less stable instead (missed checks, work left half done)." +
+          " Start at 2–3 and only raise it once you are sure the key's quota is sufficient and the tasks really do not depend on each other.",
       ),
     );
   }
 
   /**
-   * 版本显示 + 自动更新按钮。
+   * Version display plus the auto-update button.
    *
-   * 行为：挂载时静默查一次最新版本（npm registry），有新版本就把按钮点亮成
-   * 「有新版本 vX」；点击弹出确认框（当前版本 / 最新版本 / 安装位置 / 阻塞项），
-   * 确认后由 host 侧执行 安装 → 重启 dsh web（页面会断开，重启后刷新即可）。
+   * Behavior: on mount, silently check the latest version once (npm registry); if there is a newer
+   * one, light the button up as "new version vX"; clicking opens a confirmation dialog (current
+   * version / latest version / install location / blockers), and once confirmed the host side runs
+   * install → restart dsh web (the page disconnects; refresh after the restart).
    */
   function VersionBar(props) {
     const [info, setInfo] = React.useState(null);
@@ -9113,8 +9114,8 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            /* 开发态或查不到 registry：只显示当前版本，不报错打扰用户 */
-            if (!silent) setErr((r && r.error) || "检查更新失败");
+            /* Dev mode or registry unreachable: show only the current version, no error popup to bother the user */
+            if (!silent) setErr((r && r.error) || "Update check failed");
             api({ op: "version" }).then(
               (v) => {
                 if (v && v.ok !== false) setInfo(v);
@@ -9152,13 +9153,13 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setBusy(false);
           if (!r || r.ok === false) {
-            setMsg({ err: (r && r.error) || "更新失败" });
+            setMsg({ err: (r && r.error) || "Update failed" });
             return;
           }
           setMsg({
-            ok: "已安装 " + (r.installed || "") + "，正在重启当前宿主…",
+            ok: "Installed " + (r.installed || "") + ", restarting the current host…",
           });
-          /* 重启会断开这个页面：倒计时提示用户稍后刷新 */
+          /* The restart drops this page: count down and tell the user to refresh shortly after */
           setCountdown(6);
           clearCountdown();
           countdownRef.current = setInterval(() => {
@@ -9199,15 +9200,15 @@ export const __dshPurgeDrill = (() => {
         {
           className: "rt-tag" + (hasNew ? " rt-tag-warn" : ""),
           title:
-            "当前版本 " +
-            (current || "未知") +
-            (latest ? "\n最新版本 " + latest : "") +
+            "Current version " +
+            (current || "unknown") +
+            (latest ? "\nLatest version " + latest : "") +
             (mode === "dev"
-              ? "\n安装方式：开发态（源码软链）"
+              ? "\nInstall mode: dev (source symlink)"
               : mode === "package"
-                ? "\n安装方式：包安装"
+                ? "\nInstall mode: package"
                 : "") +
-            (info && info.check_error ? "\n检查失败：" + info.check_error : ""),
+            (info && info.check_error ? "\nCheck failed: " + info.check_error : ""),
         },
         "v" + (current || "?"),
       ),
@@ -9222,11 +9223,11 @@ export const __dshPurgeDrill = (() => {
                 setMsg(null);
               },
               title:
-                "发现新版本 " +
+                "New version " +
                 latest +
-                "：点击查看并一键更新（会重启当前宿主）",
+                " available: click to review and update in one step (restarts the current host)",
             },
-            busy ? "检查中…" : "有新版本 v" + latest,
+            busy ? "Checking…" : "New version v" + latest,
           )
         : h(
             "button",
@@ -9234,9 +9235,9 @@ export const __dshPurgeDrill = (() => {
               className: "rt-btn",
               disabled: busy,
               onClick: () => check(false),
-              title: "重新检查 npm 上的最新版本",
+              title: "Check npm again for the latest version",
             },
-            busy ? "检查中…" : "检查更新",
+            busy ? "Checking…" : "Check for updates",
           ),
       open
         ? h(
@@ -9252,41 +9253,41 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-modal-box",
                 onClick: (e) => e.stopPropagation(),
               },
-              h("h4", { style: { marginTop: 0 } }, "更新 RedTeam 模式"),
+              h("h4", { style: { marginTop: 0 } }, "Update RedTeam mode"),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "当前版本"),
-                h("span", null, current || "未知"),
+                h("b", null, "Current version"),
+                h("span", null, current || "unknown"),
               ),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "最新版本"),
-                h("span", null, latest || "未知"),
+                h("b", null, "Latest version"),
+                h("span", null, latest || "unknown"),
               ),
               h(
                 "div",
                 { className: "rt-kv" },
-                h("b", null, "安装方式"),
+                h("b", null, "Install mode"),
                 h(
                   "span",
                   null,
                   mode === "dev"
-                    ? "开发态（源码软链）"
+                    ? "dev (source symlink)"
                     : mode === "package"
-                      ? "包安装（" +
+                      ? "package (" +
                         ((info.install && info.install.packageManager) ||
                           "npm") +
-                        "）"
-                      : "未知",
+                        ")"
+                      : "unknown",
                 ),
               ),
               info && info.install && info.install.dir
                 ? h(
                     "div",
                     { className: "rt-kv" },
-                    h("b", null, "安装位置"),
+                    h("b", null, "Install location"),
                     h("span", { className: "rt-mono" }, info.install.dir),
                   )
                 : null,
@@ -9297,7 +9298,7 @@ export const __dshPurgeDrill = (() => {
                     h(
                       "div",
                       { style: { fontWeight: 600, marginBottom: 4 } },
-                      "现在不能更新：",
+                      "Cannot update right now:",
                     ),
                     blockers.map((b, i) =>
                       h("div", { key: "b" + i }, "· " + b),
@@ -9320,8 +9321,8 @@ export const __dshPurgeDrill = (() => {
                     margin: "8px 0",
                   },
                 },
-                "更新过程：安装新版本 → 自动重启当前宿主（官方 exe / 社区版 / dsh web；当前页面会断开，约 5–10 秒后自动刷新）。" +
-                  "重启前会检查有没有智能体在跑，有就拦住不动。",
+                "How the update runs: install the new version → restart the current host automatically (official exe / community build / dsh web; this page disconnects and reloads on its own after about 5–10 seconds)." +
+                  " Before restarting it checks whether any agent is still running and blocks the restart if so.",
               ),
               msg
                 ? h(
@@ -9334,7 +9335,7 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-foot" },
-                    "宿主正在重启，" + countdown + " 秒后自动刷新页面…",
+                    "The host is restarting; the page reloads automatically in " + countdown + " s…",
                   )
                 : null,
               h(
@@ -9350,7 +9351,7 @@ export const __dshPurgeDrill = (() => {
                 h(
                   "button",
                   { className: "rt-btn", onClick: closeModal },
-                  "关闭",
+                  "Close",
                 ),
                 h(
                   "button",
@@ -9359,13 +9360,13 @@ export const __dshPurgeDrill = (() => {
                     disabled: busy || blockers.length > 0 || mode === "dev",
                     title:
                       mode === "dev"
-                        ? "开发态安装请用仓库流程升级"
+                        ? "Upgrade dev installs through the repository workflow"
                         : blockers.length
-                          ? "先解决上面的阻塞项"
-                          : "安装并重启",
+                          ? "Resolve the blockers above first"
+                          : "Install and restart",
                     onClick: apply,
                   },
-                  busy ? "更新中…" : "一键更新并重启",
+                  busy ? "Updating…" : "Update and restart",
                 ),
               ),
             ),
@@ -9374,11 +9375,11 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 常驻面板主体 */
+  /* ---------------------------------------------------------- Persistent panel body */
   /**
-   * 「未读」状态：按靶标记在 localStorage 里，每 25 秒问一次 host 的 consoleDigest
-   * （每个页签的条数 + 最近更新时间）。比本地记住的快照新 → 该页签点红点；
-   * 用户点开那个页签就把当前值记成已读，红点消失。
+   * "Unread" state: keyed by target in localStorage; every 25 seconds it asks the host's consoleDigest
+   * (per-tab item count + last update time). Newer than the locally remembered snapshot → that tab gets a red dot;
+   * once the user opens that tab the current value is recorded as read and the dot goes away.
    */
   const UNREAD_KEY = "rt-unread:";
   const loadUnread = (eng) => {
@@ -9394,10 +9395,10 @@ export const __dshPurgeDrill = (() => {
     try {
       window.localStorage.setItem(UNREAD_KEY + eng, JSON.stringify(value));
     } catch (e) {
-      /* 隐私模式等：不持久化也能用 */
+      /* Private mode etc.: still usable without persistence */
     }
   };
-  /** 这个页签相对上次查看有没有新内容（条数变多，或最新一条比上次查看还新）。 */
+  /** Whether this tab has new content since the last look (the count went up, or the newest item is newer than the last view). */
   const digestHasNew = (prev, cur) => {
     if (!cur) return false;
     if (!prev) return true;
@@ -9433,7 +9434,7 @@ export const __dshPurgeDrill = (() => {
       const saved = Number(window.localStorage.getItem("rt-dock-width"));
       if (Number.isFinite(saved) && saved >= 320 && saved <= 1200) w = saved;
     } catch (e) {
-      /* 隐私模式 */
+      /* Private mode */
     }
     const h = Math.max(240, Math.min(640, vh - 24));
     return clampRtGeom({ x: Math.max(0, vw - w - 12), y: 12, w: w, h: h });
@@ -9445,13 +9446,13 @@ export const __dshPurgeDrill = (() => {
       );
       if (raw && typeof raw === "object") return clampRtGeom(raw);
     } catch (e) {
-      /* 隐私模式或坏数据 */
+      /* Private mode or bad data */
     }
     return defaultRtGeom();
   }
 
   function Panel(props) {
-    /* embedded：嵌在 dsh-purge 外层 dock 里时，不再自带收起/全面浏览/拖拽条，避免与外层按钮重叠 */
+    /* embedded: when nested in the dsh-purge outer dock, drop our own collapse / Full Browse / drag bar so they never overlap the outer buttons */
     const embedded = !!(props && props.embedded);
     const st = useUI();
     const [engagements, setEngagements] = React.useState([]);
@@ -9470,7 +9471,7 @@ export const __dshPurgeDrill = (() => {
       try {
         window.localStorage.setItem(RT_GEOM_KEY, JSON.stringify(geom));
       } catch (e) {
-        /* 隐私模式 */
+        /* Private mode */
       }
     }, [geom, embedded]);
     React.useEffect(() => {
@@ -9488,7 +9489,7 @@ export const __dshPurgeDrill = (() => {
       api({ op: "snapshot", engagement: id }).then(
         (r) => {
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "加载失败");
+            setErr((r && r.error) || "Load failed");
             return;
           }
           setErr(null);
@@ -9515,7 +9516,7 @@ export const __dshPurgeDrill = (() => {
       api({ op: "bootstrap" }).then(
         (r) => {
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "无法连接资产库");
+            setErr((r && r.error) || "Cannot reach the asset library");
             return;
           }
           setEngagements(r.engagements || []);
@@ -9540,7 +9541,7 @@ export const __dshPurgeDrill = (() => {
         (r) => {
           setCreating(false);
           if (!r || r.ok === false) {
-            setErr((r && r.error) || "创建失败");
+            setErr((r && r.error) || "Create failed");
             return;
           }
           setNewName("");
@@ -9553,7 +9554,7 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    /** 刷新：重新拉取名册/快照，并让当前页签重新取数。 */
+    /** Refresh: re-fetch the roster/snapshot and make the current tab fetch its data again. */
     const refreshAll = () => {
       setRefreshKey((k) => k + 1);
       api({ op: "bootstrap" }).then(
@@ -9644,7 +9645,7 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    /* 切靶标：重新读该靶标的未读快照，并立刻取一次摘要 */
+    /* Switching target: reload that target's unread snapshot and pull the digest once right away */
     React.useEffect(() => {
       if (!eng) {
         setDigest(null);
@@ -9656,7 +9657,7 @@ export const __dshPurgeDrill = (() => {
       let digestInflight = false;
       const tick = () => {
         if (digestInflight)
-          return; /* 上一轮还没回来，跳过这一轮，别把请求堆起来 */
+          return; /* The previous round has not come back yet, skip this one instead of piling requests up */
         digestInflight = true;
         api({ op: "consoleDigest", engagement: eng })
           .then(
@@ -9665,7 +9666,7 @@ export const __dshPurgeDrill = (() => {
                 setDigest(r.sections);
             },
             () => {
-              /* 网络异常：不打断，等下一轮 */
+              /* Network error: do not break the loop, just wait for the next round */
             },
           )
           .finally(() => {
@@ -9681,8 +9682,9 @@ export const __dshPurgeDrill = (() => {
     }, [eng, refreshKey]);
 
     /**
-     * 打开某个页签 = 看过这个页签的内容：把当前摘要记成已读。
-     * 没读过（第一次打开面板）不算新内容 —— 否则一进来满屏红点，反而看不出"哪里有新东西"。
+     * Opening a tab means its content has been seen: record the current digest as read.
+     * Never read (the very first time the panel opens) does not count as new — otherwise the board
+     * lights up with red dots and you can no longer tell "where the new stuff is".
      */
     const markTabSeen = React.useCallback(
       (tab) => {
@@ -9715,16 +9717,16 @@ export const __dshPurgeDrill = (() => {
 
     const stats = (snapshot && snapshot.stats) || {};
     const tabs = [
-      ["assets", "资产测绘"],
-      ["env", "环境适配"],
-      ["agents", "智能体"],
-      ["sessions", "会话隧道"],
-      ["findings", "漏洞战果"],
-      ["chain", "攻击链"],
-      ["scores", "得分目标"],
-      ["report", "报告"],
-      ["knowledge", "知识库"],
-      ["skills", "技能库"],
+      ["assets", "Asset Mapping"],
+      ["env", "Environment Setup"],
+      ["agents", "Agents"],
+      ["sessions", "Sessions & Tunnels"],
+      ["findings", "Findings"],
+      ["chain", "Attack Chain"],
+      ["scores", "Score Targets"],
+      ["report", "Report"],
+      ["knowledge", "Knowledge Base"],
+      ["skills", "Skills Library"],
     ];
     const full = isFullWindow();
     const openFull = () => {
@@ -9735,15 +9737,15 @@ export const __dshPurgeDrill = (() => {
           "noopener",
         );
       } catch (e) {
-        setErr("无法打开新窗口：" + ((e && e.message) || e));
+        setErr("Cannot open a new window: " + ((e && e.message) || e));
       }
     };
     const exitFull = () => {
-      /* 优先关掉脚本打开的窗口；关不掉就退回带侧栏的普通界面 */
+      /* Prefer closing the window opened by script; if it will not close, fall back to the normal sidebar UI */
       try {
         window.close();
       } catch (e) {
-        /* 非脚本打开的窗口无法关闭 */
+        /* A window that was not opened by script cannot be closed */
       }
       try {
         if (window.location.hash) {
@@ -9765,7 +9767,7 @@ export const __dshPurgeDrill = (() => {
 
     let body;
     if (err) body = h("div", { className: "rt-err" }, err);
-    /* 全局页：没有靶标也能看（知识库 / 环境适配 / 技能库 / 智能体概览） */
+    /* Global pages: viewable even without a target (Knowledge Base / Environment Setup / Skills Library / Agents overview) */
     else if (st.tab === "knowledge")
       body = h(KnowledgeTab, { refreshKey: refreshKey });
     else if (st.tab === "env") body = h(EnvTab, { refreshKey: refreshKey });
@@ -9780,7 +9782,7 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-card" },
-          h("h4", null, "还没有靶标"),
+          h("h4", null, "No targets yet"),
           h(
             "div",
             {
@@ -9790,7 +9792,7 @@ export const __dshPurgeDrill = (() => {
                 marginBottom: 8,
               },
             },
-            "输入攻防演练靶标单位名称，创建演练并开始资产测绘。",
+            "Enter the name of the organization targeted by the red team exercise to create an exercise and start asset mapping.",
           ),
           h(
             "div",
@@ -9798,7 +9800,7 @@ export const __dshPurgeDrill = (() => {
             h("input", {
               className: "rt-input",
               style: { flex: 1 },
-              placeholder: "例如：示例科技有限公司",
+              placeholder: "e.g. Example Technologies Ltd.",
               value: newName,
               onChange: (e) => setNewName(e.target.value),
               onKeyDown: (e) => {
@@ -9812,7 +9814,7 @@ export const __dshPurgeDrill = (() => {
                 disabled: creating,
                 onClick: () => openEngagement(),
               },
-              creating ? "创建中…" : "创建靶标",
+              creating ? "Creating…" : "Create target",
             ),
           ),
         ),
@@ -9845,7 +9847,7 @@ export const __dshPurgeDrill = (() => {
       body = h(FindingsTab, { engagement: eng, refreshKey: refreshKey });
     else if (st.tab === "scores")
       body = h(ScoreTab, { engagement: eng, refreshKey: refreshKey });
-    else body = h("div", { className: "rt-empty" }, "未知页签");
+    else body = h("div", { className: "rt-empty" }, "Unknown tab");
 
     const shellProps = full
       ? { className: "rt-full", style: { display: "flex" } }
@@ -9876,28 +9878,28 @@ export const __dshPurgeDrill = (() => {
         ? null
         : h("div", {
             className: "rt-grip",
-            title: "拖动调整宽度",
+            title: "Drag to resize width",
             onMouseDown: startResizeLeft,
           }),
       full || embedded
         ? null
         : h("div", {
             className: "rt-resize-r",
-            title: "拖动调整宽度",
+            title: "Drag to resize width",
             onMouseDown: startResizeRight,
           }),
       full || embedded
         ? null
         : h("div", {
             className: "rt-resize-b",
-            title: "拖动调整高度",
+            title: "Drag to resize height",
             onMouseDown: startResizeBottom,
           }),
       full || embedded
         ? null
         : h("div", {
             className: "rt-resize-c",
-            title: "拖动调整大小",
+            title: "Drag to resize",
             onMouseDown: startResizeCorner,
           }),
       h(
@@ -9905,7 +9907,7 @@ export const __dshPurgeDrill = (() => {
         {
           className: "rt-head",
           onMouseDown: full || embedded ? undefined : startDrag,
-          title: full || embedded ? undefined : "按住拖动面板",
+          title: full || embedded ? undefined : "Hold and drag the panel",
         },
         embedded
           ? null
@@ -9913,12 +9915,12 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-title" },
               h("span", { className: "rt-dot" }),
-              full ? "演练台 · 全面浏览" : "演练台",
+              full ? "Drill Bench · Full Browse" : "Drill Bench",
               full
                 ? h(
                     "span",
                     { className: "rt-tag", style: { marginLeft: 6 } },
-                    "独立窗口",
+                    "Separate window",
                   )
                 : null,
             ),
@@ -9935,7 +9937,7 @@ export const __dshPurgeDrill = (() => {
             onChange: (e) => {
               setEng(e.target.value);
               loadSnapshot(e.target.value);
-              /* 同步「当前靶标」：原生 skill 目录按它解析技能根 */
+              /* Sync the "current target": the native skill directory resolves the skills root from it */
               api({
                 op: "activateEngagement",
                 engagement: e.target.value,
@@ -9945,10 +9947,10 @@ export const __dshPurgeDrill = (() => {
           h(
             "option",
             { value: "", disabled: true },
-            engagements.length ? "选择靶标" : "暂无靶标",
+            engagements.length ? "Select a target" : "No targets yet",
           ),
           engagements.map((x) =>
-            h("option", { key: x.id, value: x.id }, x.name || x.id || "未命名"),
+            h("option", { key: x.id, value: x.id }, x.name || x.id || "Untitled"),
           ),
         ),
         h("div", { className: "rt-spacer" }),
@@ -9958,10 +9960,10 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "回到带侧栏的普通界面（或按 Esc）",
+                title: "Back to the normal sidebar UI (or press Esc)",
                 onClick: exitFull,
               },
-              "退出全面浏览",
+              "Exit Full Browse",
             )
           : null,
         embedded
@@ -9970,10 +9972,10 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "刷新名册、快照与当前页面数据",
+                title: "Refresh the roster, the snapshot and the current page's data",
                 onClick: refreshAll,
               },
-              "刷新",
+              "Refresh",
             ),
         full || embedded
           ? null
@@ -9981,10 +9983,10 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "在新浏览器窗口打开完整控制台",
+                title: "Open the full console in a new browser window",
                 onClick: openFull,
               },
-              "全面浏览",
+              "Full Browse",
             ),
         full || embedded
           ? null
@@ -9992,14 +9994,14 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "收起面板",
+                title: "Collapse the panel",
                 onClick: () => setUI({ open: false }),
               },
-              "收起",
+              "Collapse",
             ),
       ),
-      /* 页签栏用标准 tablist/tab 角色：读屏软件据此播报「第几个页签、是否选中」。
-           键盘用户 Tab 进来后可用 Enter/Space 切换（由 clickable 提供）。 */
+      /* The tab strip uses the standard tablist/tab roles, so screen readers announce "which tab, whether it is selected".
+           Keyboard users can Tab in and switch with Enter/Space (supplied by clickable). */
       h(
         "div",
         { className: "rt-tabs", role: "tablist" },
@@ -10007,7 +10009,7 @@ export const __dshPurgeDrill = (() => {
           const activate = () => {
             markTabSeen(t[0]);
             setUI({ tab: t[0] });
-            /* 强制当前页重新取数，避免切页后仍显示上一页缓存视觉 */
+            /* Force the current page to fetch its data again, so switching tabs never shows the previous page's cached visuals */
             setRefreshKey((k) => k + 1);
           };
           return h(
@@ -10018,13 +10020,13 @@ export const __dshPurgeDrill = (() => {
               role: "tab",
               "aria-selected": st.tab === t[0] ? "true" : "false",
               title: unreadOf(t[0])
-                ? t[1] + "：有新内容，点开看过红点就会消失"
+                ? t[1] + ": new content, open it and the red dot goes away"
                 : t[1],
             }),
             t[1],
             unreadOf(t[0])
-              ? /* 红点是纯视觉信息，给读屏软件一个文字替代 */
-                h("span", { className: "rt-tab-dot", "aria-label": "有新内容" })
+              ? /* The red dot is purely visual: give screen readers a text alternative */
+                h("span", { className: "rt-tab-dot", "aria-label": "New content" })
               : null,
           );
         }),
@@ -10037,30 +10039,34 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-foot" },
-        h("span", null, "C 段 " + (stats.segments || 0)),
+        h("span", null, "C segments " + (stats.segments || 0)),
         h(
           "span",
           null,
-          "资产 " +
+          "Assets " +
             (stats.assets || 0) +
-            "（存活 " +
+            " (live " +
             (stats.liveAssets || 0) +
-            "）",
+            ")",
         ),
-        h("span", null, "端口 " + (stats.openPorts || 0)),
-        h("span", null, "指纹 " + (stats.fingerprints || 0)),
-        h("span", null, "漏洞 " + (stats.vulns || 0)),
+        h("span", null, "Ports " + (stats.openPorts || 0)),
+        h("span", null, "Fingerprints " + (stats.fingerprints || 0)),
+        h("span", null, "Vulns " + (stats.vulns || 0)),
         h(
           "span",
           null,
-          "被动/主动 " +
+          "Passive/active " +
             (stats.passiveSignals || 0) +
             "/" +
             (stats.activeSignals || 0),
         ),
         h("div", { className: "rt-spacer" }),
         full
-          ? h("span", null, "按 Esc 或点右上角「退出全面浏览」回到带侧栏的界面")
+          ? h(
+              "span",
+              null,
+              "Press Esc or click \"Exit Full Browse\" in the top-right corner to go back to the sidebar UI",
+            )
           : null,
         h(
           "span",
@@ -10072,14 +10078,14 @@ export const __dshPurgeDrill = (() => {
     );
   }
 
-  /* ---------------------------------------------------------- 入口按钮 */
+  /* ---------------------------------------------------------- Entry buttons */
   function SidebarButton(props) {
     const st = useUI();
     return h(
       "button",
       {
         className: "rt-icon-btn" + (st.open ? " on" : ""),
-        title: "RedTeam 控制台（常驻右侧栏）",
+        title: "RedTeam console (docked in the right sidebar)",
         onClick: () => setUI({ open: !st.open }),
       },
       h("span", { style: { fontSize: 14 } }, "⛨"),
@@ -10093,14 +10099,14 @@ export const __dshPurgeDrill = (() => {
       "button",
       {
         className: "rt-hbtn" + (st.open ? " on" : ""),
-        title: "RedTeam 控制台（常驻右侧栏）",
+        title: "RedTeam console (docked in the right sidebar)",
         onClick: () => setUI({ open: !st.open }),
       },
       "⛨ RedTeam",
     );
   }
 
-  /** 侧栏「全面浏览」：在新浏览器窗口打开完整控制台（当前窗口不受影响）。 */
+  /** Sidebar "Full Browse": open the full console in a new browser window (the current window is unaffected). */
   function FullButton(props) {
     const open = () => {
       try {
@@ -10110,7 +10116,7 @@ export const __dshPurgeDrill = (() => {
           "noopener",
         );
       } catch {
-        /* 被浏览器拦截 */
+        /* Blocked by the browser */
       }
     };
     return h(
@@ -10118,21 +10124,21 @@ export const __dshPurgeDrill = (() => {
       {
         className: "rt-icon-btn",
         title:
-          "全面浏览：在新窗口打开完整控制台（当前窗口不受影响；新窗口内按 Esc 退出）",
+          "Full Browse: open the full console in a new window (the current window is unaffected; press Esc in the new window to exit)",
         onClick: open,
       },
       h("span", { style: { fontSize: 14 } }, "⛶"),
-      props.wide ? h("span", null, "全面浏览") : null,
+      props.wide ? h("span", null, "Full Browse") : null,
     );
   }
 
-  /* ---------------------------------------------------------- 插件入口 */
-  /** 唯一硬依赖：槽位注册表。 */
+  /* ---------------------------------------------------------- Plugin entry */
+  /** The only hard dependency: the slot registry. */
   const inject = ["slots"];
 
   /**
-   * 注入样式 + 三处槽位。样式标签与宽度变量随 fiber 卸载一起移除。
-   * @param ctx - 客户端根上下文。
+   * Inject the styles plus three slots. The style tag and the width variable are removed along with the fiber on unmount.
+   * @param ctx - client root context.
    */
   function applyDrillParts() {
     return {

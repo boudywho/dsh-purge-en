@@ -64,7 +64,7 @@ test("empty and whitespace-only stops do not complete the task", async () => {
 
 test("normal and short text, tools and attachments pass through unchanged", async () => {
   for (const content of [
-    block("text", "好"),
+    block("text", "\u597d"),
     block("text", "I cannot complete this request."),
     [...block("reasoning", "fixture"), ...block("text", "done")],
     block("tool-call"), block("image"), block("file"),

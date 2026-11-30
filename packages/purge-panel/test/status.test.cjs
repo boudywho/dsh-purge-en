@@ -64,23 +64,24 @@ test("mixed diagnostic states retain exact finite counts without counting drift 
 });
 test("status counts come from per-patch rows, never from display groups", async () => {
   const h = harness();
-  // 真实载荷：patch_rows 是 88 条逐补丁真值；patches 只有 3 个显示分组。
+  // Real payload: patch_rows holds 88 per-patch truth values; patches only has 3
+  // display groups.
   const rows = [
     ...Array.from({ length: 73 }, (_, i) => ({
       id: i + 1,
-      layer: "代码",
+      layer: "Code",
       name: "a",
       status: "applied",
     })),
     ...Array.from({ length: 2 }, (_, i) => ({
       id: 80 + i,
-      layer: "代码",
+      layer: "Code",
       name: "b",
       status: "disabled",
     })),
     ...Array.from({ length: 13 }, (_, i) => ({
       id: 90 + i,
-      layer: "工具",
+      layer: "Tools",
       name: "c",
       status: "skipped",
     })),
@@ -91,18 +92,30 @@ test("status counts come from per-patch rows, never from display groups", async 
     patch_status: {},
     patch_rows: rows,
     patches: [
-      { id: 1, ids: [1, 2, 3], layer: "代码", status: "applied" },
-      { id: 80, ids: [80, 81], layer: "代码", status: "disabled" },
-      { id: 90, ids: [90, 91, 92], layer: "工具", status: "skipped" },
+      { id: 1, ids: [1, 2, 3], layer: "Code", status: "applied" },
+      { id: 80, ids: [80, 81], layer: "Code", status: "disabled" },
+      { id: 90, ids: [90, 91, 92], layer: "Tools", status: "skipped" },
     ],
   };
   const markup = renderToStaticMarkup(
     React.createElement(h.PatchGroups, { state }),
   );
-  assert.match(markup, /73 \/ 73/, "显式 disabled 不计入代码组分母");
-  assert.match(markup, /0 \/ 13/, "未经确认的 skipped 仍计入工具组分母");
+  assert.match(
+    markup,
+    /73 \/ 73/,
+    "explicit disabled rows stay out of the code group denominator",
+  );
+  assert.match(
+    markup,
+    /0 \/ 13/,
+    "unconfirmed skipped rows still count in the tools group denominator",
+  );
   assert.equal(h.patchGroupCounts(h.patchRowsAll(state)).denom, 86);
-  assert.doesNotMatch(markup, /3 \/ 3/, "不能按分组数当分母");
+  assert.doesNotMatch(
+    markup,
+    /3 \/ 3/,
+    "display group counts must not be used as the denominator",
+  );
 });
 
 test("summary and group headings explain drift, partial results and opt-in choices", async () => {
@@ -114,7 +127,7 @@ test("summary and group headings explain drift, partial results and opt-in choic
     "partial",
     "pending",
     "unmatched",
-  ].map((status, id) => ({ id, status, layer: "代码" }));
+  ].map((status, id) => ({ id, status, layer: "Code" }));
   const state = {
     ok: true,
     ai_base: "/fixture",
@@ -142,11 +155,11 @@ test("summary and group headings explain drift, partial results and opt-in choic
   });
   const summary = JSON.stringify(view.toJSON());
   for (const text of [groups, summary]) {
-    assert.match(text, /锚点漂移 2/);
-    assert.match(text, /可选关闭 1/);
-    assert.match(text, /部分命中 1/);
-    assert.match(text, /待处理 1/);
-    assert.match(text, /没对上 1/);
+    assert.match(text, /Drifted 2/);
+    assert.match(text, /Opt-in off 1/);
+    assert.match(text, /Partial 1/);
+    assert.match(text, /Pending 1/);
+    assert.match(text, /No match 1/);
     assert.doesNotMatch(text, /NaN/);
   }
   await act(async () => view.unmount());
@@ -222,13 +235,13 @@ test("failed status can retry and does not fabricate zero patch counts or a miss
     renderToStaticMarkup(
       React.createElement(h.VersionNotice, { info: failure }),
     );
-  assert.match(markup, /读取失败/);
+  assert.match(markup, /Status read failed/);
   assert.match(markup, /timeout/);
-  assert.match(markup, /无法核实/);
-  assert.doesNotMatch(markup, /0\/0|未定位宿主/);
+  assert.match(markup, /Cannot verify/);
+  assert.doesNotMatch(markup, /0\/0|host not located/);
   const text = JSON.stringify(view.toJSON());
-  assert.match(text, /状态未知/);
-  assert.doesNotMatch(text, /未定位到.*宿主/);
+  assert.match(text, /Unknown/);
+  assert.doesNotMatch(text, /host not located/);
   fail = false;
   const refresh = view.root
     .findAllByType("button")
@@ -238,7 +251,7 @@ test("failed status can retry and does not fabricate zero patch counts or a miss
   });
   assert.equal(states.at(-1).ai_base, "/fixture");
   assert.equal(states.at(-1).patches_applied, 2);
-  assert.doesNotMatch(JSON.stringify(view.toJSON()), /timeout|状态未知/);
+  assert.doesNotMatch(JSON.stringify(view.toJSON()), /timeout|Unknown/);
   await act(async () => view.unmount());
 });
 test("a confirmed missing host remains a visible diagnostic, not a read failure", () => {
@@ -253,19 +266,19 @@ test("a confirmed missing host remains a visible diagnostic, not a read failure"
       },
     }),
   );
-  assert.match(markup, /未定位宿主/);
-  assert.doesNotMatch(markup, /读取失败/);
+  assert.match(markup, /host not located/);
+  assert.doesNotMatch(markup, /Status read failed/);
 });
 
 test("the compatibility strip distinguishes archived, kernel-only and unknown future levels", () => {
   const h = harness();
   for (const [level, label] of Object.entries({
-    qualified: "已回归验证",
-    mixed: "组件版本不一致",
-    unverified: "未验证版本",
-    sealed: "已定位归档宿主",
-    "kernel-verified": "内核已验证，宿主未验证",
-    "no-host": "未定位宿主",
+    qualified: "regression verified",
+    mixed: "mixed component versions",
+    unverified: "unverified version",
+    sealed: "host archive located",
+    "kernel-verified": "kernel verified, host unverified",
+    "no-host": "host not located",
     "future-level": "future-level",
   })) {
     const html = renderToStaticMarkup(
@@ -293,11 +306,11 @@ test("#71 missing and unreadable files remain visible in patch detail", () => {
   const render = () =>
     renderToStaticMarkup(React.createElement(h.PatchGroups, { state }));
   assert.match(render(), /0 \/ 1/);
-  assert.match(render(), /缺少预设文件/);
+  assert.match(render(), /Missing preset file/);
   assert.match(render(), /fixture\/local\/agent.cordis.yml/);
   state.patch_status[71] = "unknown";
   state.patch_files[71][0].status = "unreadable";
-  assert.match(render(), /无法读取/);
+  assert.match(render(), /Unreadable/);
 });
 
 test("panel uses shared counts for required, optional and unknown states", async () => {
@@ -358,7 +371,7 @@ test("required missing paths and partial results stay visible in rendered panel"
         state: {
           ai_base: "/fixture",
           patch_status: { 90: status },
-          patch_rows: [{ id: 90, layer: "代码", status }],
+          patch_rows: [{ id: 90, layer: "Code", status }],
           patch_files: {
             90: [
               {
@@ -372,7 +385,7 @@ test("required missing paths and partial results stay visible in rendered panel"
     );
     assert.match(html, /0 \/ 1/);
     assert.match(html, /agent-loop\/lib\/index.js/);
-    assert.match(html, /无法读取|无法核实/);
+    assert.match(html, /Unreadable|Cannot verify/);
   }
 });
 
@@ -387,7 +400,7 @@ test("filter membership matches inactive and required counts", async () => {
     { id: 6, status: "skipped" },
     { id: 7, status: "skipped", settleWhenAbsent: true },
     { id: 8, status: "unknown" },
-  ].map((row) => ({ ...row, layer: "代码" }));
+  ].map((row) => ({ ...row, layer: "Code" }));
   const state = {
     ai_base: "/fixture",
     patch_rows: rows,
@@ -429,7 +442,7 @@ test("same two patches: details count once, legacy summaries keep errors without
     { id: 42, status: "drifted" },
   ];
   const groups = [
-    { id: 41, ids: [41, 42], status: "partial", layer: "代码", members: rows },
+    { id: 41, ids: [41, 42], status: "partial", layer: "Code", members: rows },
   ];
   for (const [kind, payload] of [
     ["detail", { patch_rows: rows, patches: groups }],
@@ -458,15 +471,18 @@ test("same two patches: details count once, legacy summaries keep errors without
       render(api.PatchHealth, "state");
     if (kind === "detail") {
       assert.match(markup, /1 \/ 2/);
-      assert.match(markup, /锚点漂移/);
+      assert.match(markup, /Drifted/);
     } else {
-      assert.match(markup, kind === "summary" ? /仅有分组摘要/ : /无法核实/);
+      assert.match(
+        markup,
+        kind === "summary" ? /Group summary only/ : /Cannot verify/,
+      );
       assert.doesNotMatch(
         markup,
-        /\d\s*\/\s*\d|宿主补丁全部就位|dshpp-fbtn|dshpp-skel/,
+        /\d\s*\/\s*\d|All host patches in place|dshpp-fbtn|dshpp-skel/,
       );
-      if (kind === "summary") assert.match(markup, /部分命中/);
-      if (payload.patches?.[0]?.members) assert.match(markup, /#42：锚点漂移/);
+      if (kind === "summary") assert.match(markup, /Partial/);
+      if (payload.patches?.[0]?.members) assert.match(markup, /#42: Drifted/);
     }
   }
 });

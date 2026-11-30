@@ -21,34 +21,34 @@ const FORMATS = {
 
 function declaredIcon() {
   const icon = manifest.icon ?? manifest.exports?.["./icon"];
-  assert.equal(typeof icon, "string", "package.json 缺少 icon 字段");
+  assert.equal(typeof icon, "string", "package.json is missing the icon field");
   return icon.default ?? icon;
 }
 
 test("the declared icon is a path inside the package", () => {
   const icon = declaredIcon();
-  assert.ok(icon.startsWith("./"), `icon 必须是相对路径：${icon}`);
-  assert.ok(!icon.includes("\\"), `icon 必须使用 / 分隔：${icon}`);
+  assert.ok(icon.startsWith("./"), `the icon must be a relative path: ${icon}`);
+  assert.ok(!icon.includes("\\"), `the icon must use / separators: ${icon}`);
   const target = path.resolve(root, icon);
   const outside = path.relative(root, target);
-  assert.ok(outside && !outside.startsWith("..") && !path.isAbsolute(outside), `icon 越出包目录：${icon}`);
-  assert.ok(path.basename(target).includes("."), `icon 必须带扩展名：${icon}`);
+  assert.ok(outside && !outside.startsWith("..") && !path.isAbsolute(outside), `the icon escapes the package directory: ${icon}`);
+  assert.ok(path.basename(target).includes("."), `the icon must carry a file extension: ${icon}`);
 });
 
 test("the icon exists, decodes as a known image, and stays under 256 KiB", () => {
   const target = path.resolve(root, declaredIcon());
   const bytes = fs.readFileSync(target);
-  assert.ok(bytes.length <= 256 * 1024, `icon 超过 256 KiB：${bytes.length} 字节`);
+  assert.ok(bytes.length <= 256 * 1024, `the icon exceeds 256 KiB: ${bytes.length} bytes`);
   const decode = FORMATS[path.extname(target).toLowerCase()];
-  assert.ok(decode, `不支持的图标格式：${path.extname(target)}`);
-  assert.ok(decode(bytes), `icon 内容不是有效的 ${path.extname(target)}：${path.basename(target)}`);
+  assert.ok(decode, `unsupported icon format: ${path.extname(target)}`);
+  assert.ok(decode(bytes), `the icon content is not a valid ${path.extname(target)}: ${path.basename(target)}`);
 });
 
 test("the icon ships with the package", () => {
   const relative = declaredIcon().replace(/^\.\//, "");
   assert.ok(
     manifest.files.some((entry) => entry === relative || entry === `*${path.extname(relative)}`),
-    `files 未包含 ${relative}，发行包不会带上图标`,
+    `files does not include ${relative}, so the release package will not carry the icon`,
   );
 });
 
@@ -59,7 +59,7 @@ test("a documented detail document is packaged with the icon", () => {
     const file = path.join(root, "locale", `${locale}.json`);
     const detail = JSON.parse(fs.readFileSync(file, "utf8")).meta?.detail;
     if (!detail) continue;
-    assert.ok(manifest.files.includes("locale"), `files 未包含 locale，${detail} 找不到`);
-    assert.ok(fs.existsSync(path.join(root, detail)), `${locale} 声明的详情文档不存在：${detail}`);
+    assert.ok(manifest.files.includes("locale"), `files does not include locale, so ${detail} cannot be found`);
+    assert.ok(fs.existsSync(path.join(root, detail)), `the detail document declared by ${locale} does not exist: ${detail}`);
   }
 });

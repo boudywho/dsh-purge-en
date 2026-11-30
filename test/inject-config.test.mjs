@@ -1,9 +1,10 @@
-// 注入层配置的读写逻辑：只动白名单字段，非法输入不破坏现有配置。
+// Read/write logic for the injection layer configuration: only whitelisted fields are touched,
+// and invalid input never damages the existing configuration.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeInjectConfig, describeInjectConfig, findPluginEntry, writeInjectConfig } from '../lib/inject-config.js';
 
-test('mergeInjectConfig：只写白名单字段，其它配置原样保留', () => {
+test('mergeInjectConfig: only whitelisted fields are written, everything else is preserved as is', () => {
   const current = {
     enabled: true,
     postPrompt: 'custom',
@@ -11,23 +12,23 @@ test('mergeInjectConfig：只写白名单字段，其它配置原样保留', () 
     excludePresets: ['a'],
   };
   const next = mergeInjectConfig(current, { excludeSessions: ['s1'], layers: { boost: false } });
-  assert.equal(next.enabled, true, '未提交的字段不变');
+  assert.equal(next.enabled, true, 'fields that were not submitted stay unchanged');
   assert.equal(next.postPrompt, 'custom');
   assert.equal(next.autoRetry, false);
-  assert.deepEqual(next.excludePresets, ['a'], '未提交则保留原值');
+  assert.deepEqual(next.excludePresets, ['a'], 'not submitted means the current value is kept');
   assert.deepEqual(next.excludeSessions, ['s1']);
   assert.deepEqual(next.layers, { boost: false });
 });
 
-test('mergeInjectConfig：忽略白名单外的恶意字段', () => {
+test('mergeInjectConfig: hostile fields outside the whitelist are ignored', () => {
   const current = { enabled: true };
   const next = mergeInjectConfig(current, { enabled: false, postPrompt: 'hacked', evil: 1 });
-  assert.equal(next.enabled, true, 'enabled 不在白名单内，不得被 UI 改');
-  assert.equal(next.postPrompt, undefined, 'postPrompt 不在白名单内');
+  assert.equal(next.enabled, true, 'enabled is not whitelisted and must not be changed by the UI');
+  assert.equal(next.postPrompt, undefined, 'postPrompt is not whitelisted');
   assert.equal(next.evil, undefined);
 });
 
-test('mergeInjectConfig：列表去空白、去重、预设转小写', () => {
+test('mergeInjectConfig: lists are trimmed, deduplicated and presets lowercased', () => {
   const next = mergeInjectConfig({}, {
     excludePresets: [' Minimal ', 'minimal', '', 'PT C', 123],
     excludeSessions: [' s1 ', 's1', ''],
@@ -36,7 +37,7 @@ test('mergeInjectConfig：列表去空白、去重、预设转小写', () => {
   assert.deepEqual(next.excludeSessions, ['s1']);
 });
 
-test('mergeInjectConfig：非法类型不覆盖已有值', () => {
+test('mergeInjectConfig: an invalid type does not overwrite the existing value', () => {
   const current = { excludePresets: ['keep'], excludeSessions: ['keep-s'] };
   const next = mergeInjectConfig(current, {
     excludePresets: 'not-array',
@@ -48,24 +49,24 @@ test('mergeInjectConfig：非法类型不覆盖已有值', () => {
   assert.equal(next.layers, undefined);
 });
 
-test('mergeInjectConfig：layers 合并而非整体替换，未写字段保持原值', () => {
+test('mergeInjectConfig: layers are merged, not replaced wholesale, and unwritten fields keep their value', () => {
   const current = { layers: { main: false, boost: true } };
   const next = mergeInjectConfig(current, { layers: { boost: false } });
-  assert.deepEqual(next.layers, { main: false, boost: false }, 'main 未被提交，保持 false');
+  assert.deepEqual(next.layers, { main: false, boost: false }, 'main was not submitted, so it stays false');
 });
 
-test('mergeInjectConfig：layers 的非法键被丢弃', () => {
+test('mergeInjectConfig: unknown layer keys are dropped', () => {
   const next = mergeInjectConfig({}, { layers: { main: false, bogus: false, __proto__: false } });
   assert.deepEqual(next.layers, { main: false });
 });
 
-test('mergeInjectConfig：cur 为空或非法时返回干净对象', () => {
+test('mergeInjectConfig: a null or invalid cur yields a clean object', () => {
   assert.deepEqual(mergeInjectConfig(null, { excludeSessions: ['a'] }), { excludeSessions: ['a'] });
   assert.deepEqual(mergeInjectConfig('bad', {}), {});
   assert.deepEqual(mergeInjectConfig({}, null), {});
 });
 
-test('describeInjectConfig：未分层时 layers 为 null，三层都跟随 enabled', () => {
+test('describeInjectConfig: layers is null when not split into layers, and all three layers follow enabled', () => {
   const d = describeInjectConfig({ enabled: true, excludePresets: ['X'] });
   assert.equal(d.enabled, true);
   assert.equal(d.layers, null);
@@ -73,35 +74,35 @@ test('describeInjectConfig：未分层时 layers 为 null，三层都跟随 enab
   assert.deepEqual(d.layersActive, { main: true, boost: true, protocol: true });
 });
 
-test('describeInjectConfig：分层后的逐层状态', () => {
+test('describeInjectConfig: the per-layer state after the layer split', () => {
   const d = describeInjectConfig({ enabled: true, layers: { boost: false } });
   assert.deepEqual(d.layers, { main: true, boost: false, protocol: true });
   assert.deepEqual(d.layersActive, { main: true, boost: false, protocol: true });
 });
 
-test('describeInjectConfig：空配置的默认呈现', () => {
+test('describeInjectConfig: the default presentation of an empty configuration', () => {
   const d = describeInjectConfig(undefined);
-  assert.equal(d.enabled, true, 'enabled 默认 true，与旧行为一致');
+  assert.equal(d.enabled, true, 'enabled defaults to true, matching the old behavior');
   assert.deepEqual(d.excludePresets, []);
   assert.deepEqual(d.excludeSessions, []);
   assert.equal(d.layers, null);
   assert.equal(d.preset, '');
 });
 
-test('findPluginEntry：没有 loader 时安全返回 undefined', () => {
+test('findPluginEntry: returns undefined safely when there is no loader', () => {
   assert.equal(findPluginEntry(undefined), undefined);
   assert.equal(findPluginEntry({}), undefined);
   assert.equal(findPluginEntry({ get: () => undefined }), undefined);
   assert.equal(findPluginEntry({ get: () => ({ entries: () => [] }) }), undefined);
 });
 
-test('findPluginEntry：按包名命中，跳过 disabled', () => {
+test('findPluginEntry: matches by package name and skips disabled entries', () => {
   const live = { options: { name: 'dsh-purge-community' }, disabled: false };
   const dead = { options: { name: 'dsh-purge-community' }, disabled: true };
   const other = { options: { name: 'some-other-plugin' }, disabled: false };
 
   const ctxDeadFirst = { get: () => ({ entries: () => [dead, other, live] }) };
-  assert.equal(findPluginEntry(ctxDeadFirst), live, '跳过 disabled 的那条');
+  assert.equal(findPluginEntry(ctxDeadFirst), live, 'the disabled entry is skipped');
 
   const ctxNone = { get: () => ({ entries: () => [dead, other] }) };
   assert.equal(findPluginEntry(ctxNone), undefined);

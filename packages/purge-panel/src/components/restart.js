@@ -45,7 +45,7 @@ export function RestartAsk(props) {
       return rd.createPortal(node, document.body);
     }
   } catch {
-    /* host 可能没暴露 react-dom */
+    /* the host may not expose react-dom */
   }
   return node;
 }
@@ -56,7 +56,8 @@ export function reopenAfterRestart() {
 
 export function waitForRestart(setNotice, setBusy, t) {
   const started = Date.now();
-  // 必须先看到旧进程掉线，再等新进程就绪；否则同进程立刻 200 会被当成「重启成功」又弹重启。
+  // The old process must be seen going down before waiting for the new one; otherwise an immediate
+  // 200 from the same process counts as "restart succeeded" and prompts for a restart again.
   let sawDown = false;
   const ping = () => {
     fetch(apiUrl("/dsh-purge/status"), {

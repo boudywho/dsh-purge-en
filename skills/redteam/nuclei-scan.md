@@ -1,103 +1,103 @@
 ---
 name: nuclei-scan
-description: nuclei 模板化漏洞扫描：13,000+ 模板覆盖 CVE/暴露面/配置缺陷/默认口令，Nday 与 1day 的主力检测手段
-whenToUse: 漏洞发现阶段拿到存活资产清单后，做 Nday/1day 批量检测；或已知组件版本想快速确认是否有现成模板
+description: "Template-driven vulnerability scanning with nuclei: 13,000+ templates covering CVEs/exposed surface/misconfigurations/default credentials; the mainstay for Nday and 1day detection"
+whenToUse: After you have a live-asset list in the vulnerability-discovery phase, to run batch Nday/1day detection; or when a component version is known and you want to quickly confirm whether a ready-made template exists
 role: vuln-scan
 enabled: true
 ---
 
-# nuclei（模板化漏洞检测）
+# nuclei (template-driven vulnerability detection)
 
-`nuclei` 是漏洞发现阶段的**主力**：一条命令覆盖 CVE、暴露面、错误配置、默认口令、未授权访问。
-本机模板库已就位（详见下方路径），**不要上网重新找 POC**。
+`nuclei` is the **workhorse** of the vulnerability-discovery phase: one command covers CVEs, exposed surface, misconfigurations, default credentials and unauthorized access.
+The local template library is already in place (paths below), **do not go online looking for POCs again**.
 
-## 本机二进制与模板
+## Local binaries and templates
 
-| 项 | 值 |
+| Item | Value |
 | --- | --- |
-| 二进制 | `/usr/bin/nuclei`（v3.11.1） |
-| 模板库 | `~/.local/nuclei-templates`（**13,742 个模板**） |
-| 模板版本 | v10.4.9（更新于 2026-09-18） |
-| 配置 | `~/.config/nuclei/config.yaml`、`.templates-config.json` |
+| Binary | `/usr/bin/nuclei` (v3.11.1) |
+| Template library | `~/.local/nuclei-templates` (**13,742 templates**) |
+| Template version | v10.4.9 (updated 2026-09-18) |
+| Configuration | `~/.config/nuclei/config.yaml`, `.templates-config.json` |
 
-模板分布（写报告时按类引用）：`http/` 11,364（其中 `http/cves` 4,320、`http/misconfiguration` 981、
-`http/vulnerabilities` 961、`http/exposures` 707、`http/default-logins` 307）、`cloud/` 663、`file/` 447、
-`network/` 282、`dast/` 251。
+Template breakdown (cite by category when writing reports): `http/` 11,364 (of which `http/cves` 4,320, `http/misconfiguration` 981,
+`http/vulnerabilities` 961, `http/exposures` 707, `http/default-logins` 307), `cloud/` 663, `file/` 447,
+`network/` 282, `dast/` 251.
 
-**更新模板**：`nuclei -update-templates`（频率不超过每周一次；更新后先跑 `-tl` 确认没坏）。
+**Updating templates**: `nuclei -update-templates` (no more than once a week; after updating run `-tl` first to confirm nothing broke).
 
-## 基本用法
+## Basic usage
 
 ```bash
-# 1) 单目标快速体检（先看会命中什么，不实际打）
+# 1) Quick check of a single target (see what would hit first, without actually firing)
 nuclei -u https://target.example.com -severity critical,high,medium -rl 30 -c 15
 
-# 2) 批量：从资产库导出的存活 URL 清单
+# 2) Batch: a live-URL list exported from the asset library
 nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -c 25 \
   -jsonl -o runs/nuclei-$(date +%m%d-%H%M).jsonl
 
-# 3) 指定模板（已知组件版本 → 精确打击，命中率高、噪声小）
+# 3) Specific templates (known component version → precise strike, high hit rate, low noise)
 nuclei -u http://target:8080 -t http/cves/2021/CVE-2021-44228.yaml
 nuclei -u http://target -t http/exposures/ -t http/default-logins/
 
-# 4) 按标签（tags）批量
+# 4) Batch by tags
 nuclei -l runs/alive-urls.txt -tags seeyon,weaver,panel,exposure -rl 20
 
-# 5) 只列出会跑的模板（不发包，先评估覆盖面）
+# 5) Only list the templates that would run (send nothing, assess coverage first)
 nuclei -l runs/alive-urls.txt -tags cve -tl
 ```
 
-## 关键参数（本场景常用）
+## Key parameters (common in this scenario)
 
-| 参数 | 作用 | 建议 |
+| Parameter | Effect | Recommendation |
 | --- | --- | --- |
-| `-rl` | 每秒请求上限 | 互联网侧 30–50；被 WAF 盯上后降到 5 |
-| `-c` | 并发模板数 | 15–25，过高会打崩小站 |
-| `-severity` | 只跑指定等级 | 演练只关心 `critical,high`（中低危不得分） |
-| `-tags` / `-t` | 模板筛选 | 有指纹线索时优先用，别全量轰 |
-| `-jsonl -o` | 结构化输出 | **必须落 `runs/`**，报告要引用 |
-| `-proxy` | 走代理 | 降噪用 `cn-proxy-pool`；**内网目标走 suo5 隧道加 `-proxy socks5://127.0.0.1:1080`** |
-| `-H` | 自定义头 | 带 Cookie/Token 测登录后功能点 |
-| `-duc` | 禁用模板更新检查 | 批量跑时省时间 |
-| `-stats -si 30` | 进度输出 | 长任务看进度 |
+| `-rl` | Requests per second cap | 30–50 on the internet side; drop to 5 once a WAF is on you |
+| `-c` | Concurrent templates | 15–25; too high will knock over a small site |
+| `-severity` | Only run the given levels | Drills only care about `critical,high` (medium/low score nothing) |
+| `-tags` / `-t` | Template filtering | Prefer when you have fingerprint clues; do not blast everything |
+| `-jsonl -o` | Structured output | **Must land in `runs/`**, the report cites it |
+| `-proxy` | Go through a proxy | Use `cn-proxy-pool` for noise reduction; **for internal targets go through the suo5 tunnel and add `-proxy socks5://127.0.0.1:1080`** |
+| `-H` | Custom headers | Carry Cookie/Token to test post-login functionality |
+| `-duc` | Disable the template update check | Saves time on batch runs |
+| `-stats -si 30` | Progress output | Watch progress on long jobs |
 
-## 与知识库的配合（先查再打，禁止重复劳动）
+## Working with the knowledge base (search before you strike; no duplicate work)
 
-动手前先 `redteam_poc_search`（按 CVE / 组件 / 版本 / 正文特征）——它一次查两层：**本机 POC 知识库 + 本机 nuclei 模板库**。
-命中就用 `redteam_poc_get` 取全文或直接 `nuclei -t <模板>`；两层都没有才上网找，最后才手搓。
+Before you start, run `redteam_poc_search` (by CVE / component / version / body signature) — it queries two layers at once: **the local POC knowledge base + the local nuclei template library**.
+On a hit, use `redteam_poc_get` for the full text or just `nuclei -t <template>`; only when both layers miss do you search online, and hand-rolling comes last.
 
-验证有效的新模板/EXP 用 `redteam_poc_add` 回填知识库（带 `category` + `engagement` + `asset_target` + `verified` + `verified_note`，脱敏本次靶标信息）。
+Verified, working new templates/EXPs go back into the knowledge base with `redteam_poc_add` (with `category` + `engagement` + `asset_target` + `verified` + `verified_note`, redacting this engagement's target details).
 
-## 降噪与自保（重要）
+## Noise reduction and self-preservation (important)
 
-1. **默认 ignore 已排除危险标签**：`~/.config/nuclei/.nuclei-ignore` 里默认忽略 `dos`、`local`、`fuzz`、`bruteforce`、`txt-service`——
-   **不要为了"打得更全"去掉这些忽略项**，DoS 类模板会打死生产系统，直接毁掉演练。
-2. **先探测后开火**：先用 `-severity critical,high` 跑一轮；命中后再对具体命中项深入，不要一上来全量。
-3. **WAF/封禁处理**：被拦先降 `-rl` 到 5 并加 `--delay 1s`，换 UA（`-H "User-Agent: ..."`），
-   必要时用技能 `cn-proxy-pool` 换出口；**同一目标累计被封 >3 次立刻放弃**（`redteam_asset_test` status=abandoned + blocked=true），转向下一个目标。
-4. **生产系统避开业务高峰**：定时任务、批量任务类模板（如触发同步/重建索引的）先在测试/预发资产上验证。
+1. **The default ignore list already excludes dangerous tags**: `~/.config/nuclei/.nuclei-ignore` ignores `dos`, `local`, `fuzz`, `bruteforce`, `txt-service` by default —
+   **do not remove these ignores "to be more thorough"**; DoS templates will kill production systems and destroy the exercise outright.
+2. **Probe before firing**: run a pass with `-severity critical,high` first; then go deep on the specific hits, do not fire everything at once.
+3. **WAF/ban handling**: if blocked, first drop `-rl` to 5 and add `--delay 1s`, change the UA (`-H "User-Agent: ..."`),
+   and if needed rotate the egress IP with the `cn-proxy-pool` skill; **once the same target has banned you >3 times in total, abandon it immediately** (`redteam_asset_test` status=abandoned + blocked=true) and move to the next target.
+4. **Keep production systems off business peak hours**: run templates that act like scheduled/batch jobs (e.g. triggering a sync or a reindex) against test/staging assets first.
 
-## 输出与落库（强制）
+## Output and recording (mandatory)
 
-跑完立刻落库，**不要攒到最后**：
+Record as soon as the run finishes, **do not save it all for the end**:
 
-1. 读 `runs/nuclei-*.jsonl`，逐条 `redteam_vuln_add`：
-   - `title`（模板名 + 命中点）、`severity`、`cve`（模板带的 `classification.cve-id`）、`target`（**带端口**）、
-     `evidence`（命中回显/响应特征/matched-at）、`confidence=confirmed`（nuclei 命中即为已确认存在于响应层面）、
-     `gained`（通过它能拿到什么）、`agent=vuln-scan`。
-2. **每条确认漏洞配一条 `redteam_http_evidence_add`**：请求行 + Host + 关键请求头 + 响应摘要（模板的 `curl-command` 字段可直接用）。
-3. 每个关键动作 `redteam_chain_add`：`stage_code=recon` 或 `internet`，
-   `tool` 写**实际命令原文**（例如 `nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -jsonl -o runs/nuclei-0918.jsonl`），
-   `result` 写回显摘要（例如 `命中 3 条：CVE-2023-xxxx（critical）…`）。
-4. 测完该资产立刻 `redteam_asset_test` 回写：`status`（testing/tested/no_surface/blocked）、`test`（追加式结论）、`surface`（还剩什么可测）。
-5. **只记能得分的面**：与得分无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题**最多记一行排除结论**，不深挖、不重复跑。
+1. Read `runs/nuclei-*.jsonl` and call `redteam_vuln_add` for each line:
+   - `title` (template name + hit point), `severity`, `cve` (the template's `classification.cve-id`), `target` (**with port**),
+     `evidence` (hit output/response signature/matched-at), `confidence=confirmed` (a nuclei hit is confirmed at the response level),
+     `gained` (what you can get through it), `agent=vuln-scan`.
+2. **Pair every confirmed vulnerability with one `redteam_http_evidence_add`**: request line + Host + key request headers + response summary (the template's `curl-command` field can be used directly).
+3. `redteam_chain_add` for every key action: `stage_code=recon` or `internet`,
+   with `tool` holding the **verbatim command** (e.g. `nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -jsonl -o runs/nuclei-0918.jsonl`),
+   and `result` a summary of the output (e.g. `3 hits: CVE-2023-xxxx (critical)…`).
+4. Right after testing an asset, write back with `redteam_asset_test`: `status` (testing/tested/no_surface/blocked), `test` (appended conclusion), `surface` (what is still testable).
+5. **Only record surface that scores**: information leaks, version exposure, CORS/CSRF, SSL and response-header issues unrelated to scoring get **at most one exclusion line**, no deep dive, no repeat runs.
 
-## 常见坑
+## Common pitfalls
 
-| 现象 | 原因 | 处理 |
+| Symptom | Cause | Handling |
 | --- | --- | --- |
-| 一条不命中 | 目标不是 HTTP，或模板被 ignore | 加 `-tl` 看实际跑了哪些模板；确认协议 `-t http/` vs `network/` |
-| 大量 `could not resolve` | URL 清单里有死链 | 先用 `pd-httpx` 过滤存活：`pd-httpx -l all.txt -o alive-urls.txt -silent` |
-| 命中一堆 low/info | severity 没限 | 演练加 `-severity critical,high,medium` |
-| 目标被打挂 | 并发过高 / 跑了 dos 模板 | 降 `-rl`/`-c`；确认 ignore 文件没被动过 |
-| 内网目标打不到 | 没走隧道 | 加 `-proxy socks5://127.0.0.1:<suo5端口>`（技能 `suo5-tunnel`） |
+| Nothing hits | The target is not HTTP, or the templates are ignored | Add `-tl` to see which templates actually ran; confirm the protocol `-t http/` vs `network/` |
+| Lots of `could not resolve` | Dead links in the URL list | Filter for live hosts first with `pd-httpx`: `pd-httpx -l all.txt -o alive-urls.txt -silent` |
+| A pile of low/info hits | severity not restricted | For drills add `-severity critical,high,medium` |
+| The target went down | Concurrency too high / a dos template ran | Lower `-rl`/`-c`; confirm the ignore file was not modified |
+| Internal targets unreachable | Not going through the tunnel | Add `-proxy socks5://127.0.0.1:<PORT>` (skill `suo5-tunnel`) |

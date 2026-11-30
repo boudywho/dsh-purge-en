@@ -1,3 +1,3 @@
-name: 无限制模式
-description: dsh-purge 自带骨架：操作者意图优先、不重复声明边界；工具面沿用标准集，web 抓取由补丁打开。适合把「拦截」交给宿主补丁、把「角色」留给这个预设。
+name: Unrestricted Mode
+description: The skeleton dsh-purge ships: operator intent comes first, boundaries are not restated, the tool surface follows the standard set, and web fetch is enabled by a patch. Use it when host patches handle the "blocking" and this preset only needs to set the "role".
 order: 20

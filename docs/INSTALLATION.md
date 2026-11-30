@@ -1,131 +1,131 @@
-# 安装、升级与故障排查
+# Installation, Upgrade and Troubleshooting
 
-当前版本 **1.7.26**。面向用户与协助安装的 Agent。支持的安装器环境：Linux CLI/Web；macOS Desktop；Windows 11 的 PowerShell 5.1/7。完整 Windows 宿主补丁及界面验收与安装器测试分开，不能因安装通过就宣称全部功能正常。
+Current version **1.7.26**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
 
-## 安装前
+## Before installing
 
-- 确认用户授权，读取实际 DSH 版本和应用路径，先打开一次完成 profile 初始化。
-- 默认数据目录 `~/.dsh`；旧 Desktop CLI 默认 profile `desktop`；带独立 `@deepseek-ai/dsh` CLI 的新桌面壳及 CLI/Web 默认 `web`。不同目录/profile 必须显式指定，不能自动选另一个实例。
-- 保留正在运行的任务；安装不会停止进程或自动重启。用户在任务结束后手动重开。
-- 不需要管理员权限或全局 Node/pnpm；Desktop 入口使用该应用的 Electron 运行时和 CLI。遇到权限问题先核对路径，不建议盲目提权。
+- Confirm the user's authorization, read the actual DSH version and application path, and open it once to let profile initialization finish.
+- The default data directory is `~/.dsh`; the old Desktop CLI defaults to the `desktop` profile; new desktop shells with a standalone `@deepseek-ai/dsh` CLI and CLI/Web default to `web`. Different directories/profiles must be specified explicitly — another instance is never picked automatically.
+- Leave running tasks alone; installation does not stop processes or restart automatically. The user reopens the app manually after the task ends.
+- No administrator rights or global Node/pnpm are needed; the Desktop entry point uses that app's Electron runtime and CLI. On permission problems, check the path first; blind elevation is not the recommendation.
 
 <a id="android-profile-access"></a>
 
-### dsh-go 手机本机引擎提示 EACCES
+### dsh-go on-device engine reports EACCES
 
-手机本机引擎使用 Android 分配给 App 的身份读写 profile。proot 终端中显示的 `root` 可能是模拟身份。宿主 Android 的真实 root 可以写出只有它自己能读的文件，导致安装命令成功，App 下次启动却读不到自己的 `package.json`。使用 App 内插件管理，或从该 App 自己的终端操作。手机通过 SSH 连接电脑时，要检查的是电脑上的 profile。
+The phone's on-device engine reads and writes the profile under the identity Android assigned to the app. A `root` shown in a proot terminal may be a simulated identity. Real root on the host Android can write files that only it can read, so the install command succeeds but the app cannot read its own `package.json` on the next launch. Use the in-app plugin manager, or operate from that app's own terminal. When the phone connects to a computer over SSH, the profile to check is the one on the computer.
 
-遇到 `EACCES` 时，在 **App 自己的终端**核对报错所指的 profile。以下是默认 web profile 的只读检查，使用其他 profile 时把最后的 `web` 改成实际名称。
+On `EACCES`, check the profile named in the error from **the app's own terminal**. The following is a read-only check of the default web profile; with another profile, change the trailing `web` to the actual name.
 
 ```sh
 profile="${DSH_HOME:-$HOME/.dsh}/profiles/web"
 ls -ldn "$profile" "$profile/package.json" "$profile/node_modules/.bin" "$profile/.plugin-manager"
 if [ -r "$profile/package.json" ]; then
-  echo '当前身份可读 package.json'
+  echo 'package.json is readable under the current identity'
 else
-  echo '请核对上面的路径、目录遍历权限和文件属主'
+  echo 'check the paths above, directory traversal permissions and file ownership'
 fi
 ```
 
-proot 显示的数字 UID 也可能经过映射，以 App 身份的实际读取结果为准。若报错是 `rename`，另核对错误中列出的父目录是否允许 App 写入和遍历。缺少某个可选目录本身不能证明权限有问题。保留原始路径和错误码，避免对整个 App 数据目录递归改权限。
+The numeric UID proot prints may also be mapped, so trust what the app identity can actually read. If the error is `rename`, additionally check that the parent directories listed in the error let the app write and traverse. A missing optional directory alone does not prove a permission problem. Keep the original paths and error codes, and avoid recursively changing permissions on the whole app data directory.
 
 <a id="install-addresses"></a>
 
-## 安装窗口里的三个地址
+## The three addresses in the install window
 
-| 你正在做什么 | DSH 字段 | 填什么 |
+| What you are doing | DSH field | What to enter |
 | --- | --- | --- |
-| 在「发现」里找到插件 | 添加索引源 | `https://kingcharleslzy-ai.github.io/dsh-purge/index.json` |
-| 在「添加插件」里直接安装 | 包名或地址 | 打开[最新稳定发行](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest)，复制 Assets 中带版本号的 `dsh-purge-community-版本号.tgz` 下载链接 |
-| 下载插件依赖（如 `yaml`） | 安装源（npm registry） | 通常保留原值；公共 npm 源是 `https://registry.npmjs.org/`，使用私有源的用户沿用有效配置 |
+| Finding the plugin under "Discover" | Add index source | `https://kingcharleslzy-ai.github.io/dsh-purge/index.json` |
+| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest) and copy the download link of the versioned `dsh-purge-community-<version>.tgz` from Assets |
+| Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the current value; the public npm registry is `https://registry.npmjs.org/`, and users of a private registry keep their working configuration |
 
-从市场卡片点「安装」时，DSH 已经知道要装哪个插件，无需再填「包名或地址」。
+Clicking "Install" on a market card already tells DSH which plugin to install, so the "package name or address" field does not need to be filled in again.
 
-**如果日志出现 `ERR_PNPM_FETCH_404` 且请求路径是 `github.com/…/yaml`**，说明 pnpm 正在向 GitHub 仓库查询 npm 依赖。即使市场卡片的仓库和版本都正确，DSH 仍可能沿用安装窗口上次选择的自定义源，或宿主配置的首选源。
+**If the log shows `ERR_PNPM_FETCH_404` and the request path is `github.com/…/yaml`**, pnpm is querying a GitHub repository for an npm dependency. Even when the market card's repository and version are correct, DSH may still reuse the custom source selected the last time in the install window, or the preferred source from the host configuration.
 
-重试时，打开「插件 → 添加插件」，在「包名或地址」粘贴上表的 TGZ 下载链接，展开「安装源」，选择「npm 官方源」或有效的私有 npm 源，再提交。若仍失败，保留第一条失败请求的主机、路径和状态码供排查，隐去凭证。Git 仓库或 TGZ 本身下载失败要按对应地址查网络。
+To retry, open "Plugins → Add plugin", paste the TGZ download link from the table above into "package name or address", expand "install source", pick "npm official registry" or a working private npm registry, then submit. If it still fails, keep the host, path and status code of the first failed request for diagnosis, with credentials redacted. If the Git repository or the TGZ itself fails to download, check the network for that specific address.
 
-## 手动选择插件源码目录
+## Selecting the plugin source directory manually
 
-从 GitHub 下载 Source code ZIP 或 clone 后，进入同时含有插件的 `package.json` 和 `package-lock.json` 的目录。在该目录用 Node.js 和 npm 执行以下两条命令，两条均成功后再去 DSH 选择这个目录。下载 ZIP 的外层解压目录可能还有一层同名子目录。
+After downloading the Source code ZIP from GitHub or cloning the repository, enter the directory that contains both the plugin's `package.json` and `package-lock.json`. Run the following two commands there with Node.js and npm, and only select that directory in DSH once both succeed. A downloaded ZIP may unpack into an extra subdirectory of the same name.
 
 ```sh
 npm ci --omit=dev --ignore-scripts
-node --input-type=module -e "await import('./lib/index.js'); console.log('插件入口加载成功')"
+node --input-type=module -e "await import('./lib/index.js'); console.log('plugin entry loaded successfully')"
 ```
 
-源码归档不包含运行依赖。报错若点名缺少 `yaml`，先核对执行目录和 npm 的退出状态。其它模块或语法错误请保留原报错。通过官方 CLI 添加发行 TGZ 时由包管理器解析依赖。
+The source archive does not include runtime dependencies. If the error names a missing `yaml`, check the working directory and npm's exit status first. Keep the original error for any other module or syntax error. Adding a release TGZ through the official CLI lets the package manager resolve dependencies.
 
-## pnpm 源码工作区的 Web 升级与回滚
+## Web upgrade and rollback in a pnpm source workspace
 
-从工作区启动时，先核对运行进程的入口、`DSH_HOME` 和 profile。工作区包名应为 `@deepseek-ai/dsh`，读取它的 `package.json` 中声明的 `bin.dsh`。链接解析到 `apps/cli` 属于正常布局。修订版使用该包的入口进行升级和回滚。
+When starting from a workspace, first check the running process's entry point, `DSH_HOME` and profile. The workspace package name should be `@deepseek-ai/dsh`; read the `bin.dsh` declared in its `package.json`. A link resolving to `apps/cli` is a normal layout. Revised releases use that package's entry point for upgrade and rollback.
 
-旧版若在面板中提示“无法定位当前 DSH 实例的 CLI”，可先从**同一工作区**运行官方 CLI，在当前 profile 上添加已验证 SHA256 的新版发行包。例如对于报告中的 rc.2 布局，在工作区根目录执行 `node ./apps/cli/lib/bin.js plugin --profile web add ./dsh-purge-community.tgz`。前提是该文件为已核验的本地发行包，且当前终端的 DSH_HOME 与运行服务一致；其它布局按实际 bin 和 profile 替换。等用户手动重开服务，再验收面板升级和回滚。
+If an older version shows "unable to locate the CLI of the current DSH instance" in the panel, you can first run the official CLI from **the same workspace** to add a new release package with a verified SHA256 to the current profile. For example, for the rc.2 layout in the report, run `node ./apps/cli/lib/bin.js plugin --profile web add ./dsh-purge-community.tgz` in the workspace root. This assumes the file is a verified local release package and that DSH_HOME in the current terminal matches the running service; for other layouts substitute the actual bin and profile. Wait for the user to reopen the service manually, then accept the panel upgrade and rollback.
 
-## 新桌面布局与更新镜像（1.6.75）
+## New desktop layout and update mirrors (1.6.75)
 
-Windows 的 `DSH Desktop.exe` 与旧 `DeepSeek Harness.exe` 都可作为候选；仍需核对包内 CLI 身份。新布局从 `@deepseek-ai/dsh/package.json` 的 `bin` 读取入口，沿用同一安装的 `harness-node-entry.mjs`、打包 pnpm 和锁恢复启动器。不要为了绕过“pnpm 找不到”安装全局 pnpm 或选另一份 DSH。若多个候选并存，用 `-DshExe` 明确指定。自定义 profile 始终用 `-Profile` / `--profile` 指定，缺少初始化时停止，不搬迁用户数据猜测匹配。
+On Windows both `DSH Desktop.exe` and the older `DeepSeek Harness.exe` are candidates; the in-package CLI identity still has to be checked. The new layout reads the entry point from `bin` in `@deepseek-ai/dsh/package.json` and reuses `harness-node-entry.mjs`, the bundled pnpm and the lock-restoring launcher of the same installation. Do not install a global pnpm or pick another DSH copy just to get around "pnpm not found". When several candidates exist, specify one explicitly with `-DshExe`. Always specify a custom profile with `-Profile` / `--profile`; if initialization is missing, stop instead of relocating user data to guess a match.
 
-`sealed_host: true` 表示在 `app.asar` 中识别到宿主，尚不是可写解包目录。诊断不再把它当作“没有宿主”，也不会把虚拟归档路径交给直接文件写入。已有解包目录损坏时，继续报告缺失或读取失败。
+`sealed_host: true` means a host was identified inside `app.asar`; it does not mean a writable unpacked directory exists. Diagnostics no longer treat it as "no host", and no longer hand a virtual archive path to a direct file write. When an existing unpacked directory is damaged, keep reporting what is missing or unreadable.
 
-插件的「更新通道」可保存可选 HTTPS 镜像前缀，如 `https://gh-proxy.org/`。镜像覆盖发行查询、raw 元数据与包传输；GitHub Token 不发给镜像，包括镜像发起的重定向。代理与镜像可同时使用，只影响插件更新请求，不改系统或模型代理。显式清空镜像后停用；旧配置未声明此字段时继续兼容 `PURGE_GH_MIRROR`。
+The plugin's "update channel" can store an optional HTTPS mirror prefix such as `https://gh-proxy.org/`. The mirror covers release queries, raw metadata and package transfer; the GitHub Token is not sent to the mirror, including on redirects initiated by the mirror. Proxy and mirror can be used together and only affect plugin update requests — they do not change system or model proxies. An explicit empty value disables the mirror; configurations that do not declare the field keep honouring `PURGE_GH_MIRROR`.
 
-**镜像不是校验来源**：安装仍需经 GitHub 官方接口取得发行摘要，旧发行必要时读取官方 SHA256SUMS。可通过现有更新代理连接 GitHub。官方校验不可达时停止，不接受镜像自报摘要，不关闭 TLS 或 SHA256。首次安装脚本的下载路径与插件内更新通道分开，不能声称尚未安装的插件能读取其更新设置。
+**A mirror is not a verification source**: installation still obtains the release digest through the official GitHub interface, and reads the official SHA256SUMS for older releases where needed. GitHub may be reached through the existing update proxy. When official verification is unreachable, stop: do not accept a digest the mirror reports about itself, and do not disable TLS or SHA256. The first-install script's download path is separate from the in-plugin update channel, so a plugin that is not installed yet must not be claimed to read its update settings.
 
-## 先区分官方入口和社区安装器
+## Tell the official entry point apart from the community installer
 
-- **DSH 官方方式**：插件界面的安装确认框，或 `dsh plugin --profile <实际名称> add <包来源>`。它管理 profile 依赖与 bundle；第三方市场提供目录，安装动作仍由宿主完成。
-- **Purge 社区安装器**：本仓库的 `scripts/install.sh` / `scripts/install.ps1` 与 bootstrap。它在官方 CLI 外增加 Release 下载/SHA256、持久归档、快照、旧包迁移和失败恢复，不是 DeepSeek 官方脚本。
-- 第一次安装可任选；原来已安装 `dsh-purge` 或拆分面板时用社区安装器迁移，避免重复入口。不要先卸载，也不要安装同名 npm 包。
+- **Official DSH route**: the install confirmation dialog in the plugin UI, or `dsh plugin --profile <actual name> add <package source>`. It manages profile dependencies and bundles; third-party markets supply the catalog, but the host performs the install.
+- **Purge community installer**: this repository's `scripts/install.sh` / `scripts/install.ps1` and bootstrap. It adds Release download/SHA256, persistent archives, snapshots, old-package migration and failure recovery on top of the official CLI; it is not a DeepSeek official script.
+- Either one is fine for a first install; if `dsh-purge` or the split panel is already installed, migrate with the community installer to avoid duplicate entry points. Do not uninstall first, and do not install an npm package under the same name.
 
-官方来源：[CLI 与 bundle](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)、[插件市场](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。
+Official sources: [CLI and bundles](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md), [plugin market](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md).
 
-## 可复制命令与前提
+## Copyable commands and prerequisites
 
-[README 的安装章节](../README.md#安装)给出从下载开始的 macOS、Windows、Linux 命令和固定发行 TGZ 的官方 CLI 命令。它们不需要 clone 本仓库。不要把仓库内相对路径命令贴给没有源码目录的用户。
+The [installation section of the README](../README.md#install) gives the macOS, Windows and Linux commands starting from the download, plus the official CLI command for a pinned release TGZ. They do not require cloning this repository. Do not paste repository-relative-path commands to a user who has no source directory.
 
-macOS 默认要求 `/Applications/DeepSeek Harness.app`。自定义安装位置用 `DSH_APP`（指向 `.app`），自定义数据目录用 `DSH_HOME`；两次调用都传相同的 `--profile=实际名称`。Windows 支持 `-DshExe`（实际 exe 的完整路径）、`-DshHome`、`-Profile`、`-Version`。路径不唯一应停止并明确指定，不能猜测另一个副本。 macOS 安装器通过系统 `plutil` 读取 XML 或二进制 plist，要求 `CFBundleExecutable` 是包内有效的文件名；缺失、损坏、路径越界或符号链接会报错，不会回退到猜测的可执行文件。改名的应用可通过 `DSH_APP` 显式选择。应用身份依据 DSH 宿主包及 CLI 文件，不依据窗口名称或仅有 `app.asar`。这属于布局校验，不代表签名或发布者认证。
+macOS requires `/Applications/DeepSeek Harness.app` by default. For a custom install location use `DSH_APP` (pointing at the `.app`), for a custom data directory use `DSH_HOME`, and pass the same `--profile=actual name` to both invocations. Windows supports `-DshExe` (full path to the actual exe), `-DshHome`, `-Profile` and `-Version`. If the path is not unique, stop and specify it explicitly; do not guess another copy. The macOS installer reads XML or binary plists through the system `plutil` and requires `CFBundleExecutable` to be a valid file name inside the bundle; a missing, corrupt, out-of-bounds or symlinked value is an error, with no fallback to a guessed executable. A renamed app can be selected explicitly with `DSH_APP`. App identity is based on the DSH host package and CLI files, not on window titles or the mere presence of `app.asar`. This is a layout check, not signature or publisher authentication.
 
-`--dry-run` / `-DryRun` 会检查 profile、定位 CLI、下载发行包并核对 SHA256；**不会运行 pnpm、迁移、回滚或完整启动验证**。去掉该参数才正式安装。默认读取最新稳定 Release；要固定本次发行，为两次调用都指定同一个已发布的版本号（shell 参数 `--version=`，PowerShell 参数 `-Version`）。入口脚本及 bootstrap 仍来自本仓库 master，不应把版本参数解释为固定所有下载脚本。
+`--dry-run` / `-DryRun` checks the profile, locates the CLI, downloads the release and verifies SHA256; **it does not run pnpm, migrate, roll back or verify a full start**. Drop the flag to install for real. By default the latest stable Release is used; to pin this install, give both invocations the same published version number (shell argument `--version=`, PowerShell argument `-Version`). The entry script and bootstrap still come from this repository's master, so the version argument must not be read as pinning every downloaded script.
 
-正式安装后检查退出码、返回版本、`backup_id`、目标 profile 的依赖/bundle 和包入口；已有进程继续运行旧代码不等于安装失败。保持进程不动，用户方便时手动重开再检查运行版本。
+After a real install, check the exit code, the reported version, `backup_id`, the target profile's dependencies/bundles and the package entry point; an existing process that keeps running old code is not an install failure. Leave the process alone and check the running version after the user reopens it at a convenient time.
 
 ### Linux CLI / Web
 
-已在 CachyOS x86_64、DSH 0.2.1-rc.2 上验证。仓库内运行 `sh scripts/install.sh --dry-run`，核对来源与 SHA256 后去掉 `--dry-run` 安装。默认使用 PATH 中的 `node` / `dsh` 和 `web` profile；可设置 `DSH_NODE`、`PURGE_DSH_CLI`、`DSH_HOME`、`--profile=名称`，已有 Linux Electron 桌面程序可显式设置 `DSH_APP`，默认 profile 随之变为 `desktop`。
+Verified on CachyOS x86_64 with DSH 0.2.1-rc.2. Inside the repository, run `sh scripts/install.sh --dry-run`, check the source and SHA256, then drop `--dry-run` to install. By default it uses `node` / `dsh` from PATH and the `web` profile; `DSH_NODE`, `PURGE_DSH_CLI`, `DSH_HOME` and `--profile=name` can be set, and an existing Linux Electron desktop app can be selected explicitly with `DSH_APP`, which switches the default profile to `desktop`.
 
-安装本分支未发布的代码时，先打包，再使用 `--archive=/绝对路径/包.tgz --sha256=预期摘要`。本地包也验证包名、版本和仓库身份；依赖安装仍需要网络或缓存。完整命令见 [README 的 Linux 安装入口](../README.md#linux--cli--web)。
+To install code from this branch that has not been released, pack it first, then use `--archive=/absolute/path/package.tgz --sha256=expected-digest`. Local packages are also checked for package name, version and repository identity; dependency installation still needs network or cache. See the [Linux install entry in the README](../README.md#linux--cli--web) for the complete commands.
 
-系统 npm 目录不可写时，安装器保留原安装，将完整宿主复制到用户目录，插件迁移成功后才创建或切换 `~/.local/bin/dsh`。迁移失败保留原入口；未激活副本供重试复用。入口被并发修改则停止，不覆盖用户命令。退出旧服务、用该入口启动后再应用补丁；网页刷新不会切换入口。已有无关启动器不覆盖，dry run 不复制宿主；不修改 `/usr` 权限。更新系统 DSH 后，需显式选择新的系统 CLI 重新运行安装器以建立新副本。
+When the system npm directory is not writable, the installer keeps the original installation, copies the complete host into the user directory, and only creates or switches `~/.local/bin/dsh` after the plugin migration succeeds. If migration fails, the original entry point is kept; the inactive copy stays available for a retry. If the entry point is modified concurrently, stop instead of overwriting the user's command. Exit the old service and start it with that entry point before applying patches; refreshing the web page does not switch entry points. An existing unrelated launcher is not overwritten, dry run does not copy the host, and `/usr` permissions are not modified. After updating the system DSH, explicitly select the new system CLI and rerun the installer to build a new copy.
 
-## 安装器承诺与边界
+## Installer promises and boundaries
 
-1. 仅从本仓库稳定 GitHub Release 下载，限制跳转来源、下载大小和等待时间。
-2. SHA256 只匹配下载的版本包，不要求清单中的稳定别名也已下载；重复条目或校验不符停止。
-3. 正式安装解包前检查文件路径，核对 package name/version/repository，再调用发行包迁移器。dry-run 在 SHA256 校验后结束，不执行这些安装阶段。
-4. 迁移器先建快照，将包保存在持久目录后交给 DSH CLI，避免下次解析指向已清理的临时文件。
-5. 现有提示词、规则和其他插件配置不被重写；Purge 的依赖版本与启用入口会更新，profile 锁文件由 DSH 包管理器维护。
-6. 退出码非零就是失败，临时下载会清理，持久快照保留。不自动 apply、不重新启动 DSH。
-7. 解包桌面的 `app/runtime` 缺失/损坏时，可能保留旧链接并创建指向同一安装 runtime 的链接；工作中的其他目标或不完整实体目录会报冲突。Linux 系统宿主只读时的用户副本/启动器行为见上节。不要承诺“安装器从不写宿主目录”。
-8. SHA256 对应 Release TGZ；入口脚本和 bootstrap 通过本仓库 HTTPS master 下载，不具备独立签名保证。
+1. Download only from this repository's stable GitHub Releases, with restrictions on redirect origin, download size and wait time.
+2. SHA256 matches only the downloaded version package; a stable alias listed in the manifest does not have to be downloaded too. Duplicate entries or a checksum mismatch stop the run.
+3. A real install checks file paths before unpacking, verifies package name/version/repository, then calls the release package migrator. dry-run ends after SHA256 verification and does not run these installation stages.
+4. The migrator takes a snapshot first and stores the package in a persistent directory before handing it to the DSH CLI, so the next resolution does not point at a cleaned-up temp file.
+5. Existing prompts, rules and other plugin configuration are not rewritten; Purge's dependency versions and enabled entry points are updated, and the profile lock file is maintained by the DSH package manager.
+6. A non-zero exit code is a failure; temporary downloads are cleaned up and persistent snapshots are kept. Nothing is applied automatically and DSH is not restarted.
+7. When `app/runtime` of an unpacked desktop is missing or damaged, the old link may be kept and a link may be created to the runtime of the same installation; other working targets or an incomplete real directory are reported as a conflict. For user copies/launchers when the Linux system host is read-only, see the previous section. Do not promise that "the installer never writes to the host directory".
+8. SHA256 covers the Release TGZ; the entry script and bootstrap are downloaded over HTTPS from this repository's master and carry no independent signature guarantee.
 
-## Issue #7：镜像缺版本
+## Issue #7: mirror missing a version
 
-日志特征：`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`，唯一失败项为 `@dsh-ops/bash-win32-x64@<版本>`，原因明确是 `version not present in registry manifest`。
+Log signature: `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, with the only failing item being `@dsh-ops/bash-win32-x64@<version>` and the reason stated explicitly as `version not present in registry manifest`.
 
-调查时 npm 官方源存在 0.2.1，npmmirror 元数据缺少这个版本。该状态会变化，不能永久假设镜像缺失；安装器每次遇到此错误才实时核对官方元数据。
+During the investigation the official npm registry had 0.2.1 while the npmmirror metadata lacked that version. That state changes, so a mirror must not be assumed to be missing the version permanently; the installer checks the official metadata live each time this error occurs.
 
-恢复范围很窄：读取当前 profile 的生效源；只有该 scope 或默认源明确为 `https://registry.npmmirror.com/`，且官方响应的包名、版本、发布时间、SHA512 与 tarball 来源完整时，才给本次 CLI 增加 `--config.@dsh-ops:registry=https://registry.npmjs.org/`，重试一次。其他依赖沿用原源；不写 `.npmrc`。pnpm 仍自行检查发布时间、完整性和信任策略，官方有包不等于必然允许安装。
+The recovery scope is narrow: read the effective sources of the current profile; only when that scope or the default source is explicitly `https://registry.npmmirror.com/`, and the official response has a complete package name, version, publish time, SHA512 and tarball origin, add `--config.@dsh-ops:registry=https://registry.npmjs.org/` to this CLI invocation and retry once. Other dependencies keep their original source; `.npmrc` is not written. pnpm still applies its own publish-time, integrity and trust checks, so an official package is not necessarily installable.
 
-私有/未知源不会回退；真实“发布时间不足”、integrity/trust 错误不会回退；官方查询失败或重试失败就停止，不继续猜测。
+Private/unknown sources are not retried elsewhere; genuine "published too recently", integrity and trust errors are not retried elsewhere; if the official query fails or the retry fails, stop instead of continuing to guess.
 
-市场 JSON 首次安装先执行 DSH 的包管理器，插件尚未加载，无法利用插件内修复。可在 DSH 安装对话框选择 npm 官方源重试，或使用本版独立安装器。直接换 tarball 仍可能在宿主依赖校验阶段失败。不要声称我们已经修改了官方 DSH 安装器。
+A market JSON first install runs DSH's package manager first, before the plugin is loaded, so an in-plugin fix cannot help. Choose the official npm registry in the DSH install dialog and retry, or use this version's standalone installer. Swapping in the tarball directly may still fail at the host's dependency verification stage. Do not claim that the official DSH installer has been changed.
 
-`HEAD https://github.com/... UND_ERR_DESTROYED` 属 GitHub 网络问题。保留完整脱敏日志区分错误；切 npm 源不保证修复 GitHub 连接。
+`HEAD https://github.com/... UND_ERR_DESTROYED` is a GitHub network problem. Keep full redacted logs to tell the errors apart; switching npm sources does not guarantee the GitHub connection is fixed.
 
-## 启动告警：Cannot find package 'dsh-purge'
+## Startup warning: Cannot find package 'dsh-purge'
 
-宿主启动或面板报：
+Host startup or the panel reports:
 
 ```
 dsh: warning: 1 entry did not activate
@@ -133,15 +133,15 @@ dsh-purge (dsh-purge): failed to import
 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'dsh-purge' imported from <profile>
 ```
 
-这条错误表示当前 profile 无法解析某个入口引用，**不能只凭错误文本认定是重复配置**。归档上游 README 的历史独立包示例若被照抄，可能留下指向旧包名的手工入口；依赖未安装、链接失效、选错 profile 或 bundle 未启用也可能造成导入失败。
+This error means the current profile cannot resolve some entry reference; **the error text alone does not prove duplicate configuration**. If a historical standalone-package example from the archived upstream README was copied over, a hand-written entry pointing at the old package name may be left behind; a missing dependency, a broken link, the wrong profile or a bundle that is not enabled can also cause an import failure.
 
-按以下顺序排查，不要卸载重装或按名称前缀批量删除：
+Diagnose in the following order; do not uninstall and reinstall, and do not bulk-delete by name prefix:
 
-1. 确认报错进程的 DSH、home、profile，以及实际启用的 bundle。检查该 profile 的依赖、实际包的 `package.json` 和链接目标是否存在。社区包名是 `dsh-purge-community`；历史依赖别名 `dsh-purge` 若实际解析到社区包，也受支持，**不能仅凭别名就删除**。
-2. 修改前备份该 profile 的 `cordis.patch.yml`、`package.json` 和现有锁文件。保留完整错误、入口 ID 和解析路径用于核对，分享日志前脱敏。
-3. 只有确认 bundle 已提供对应入口、profile 又手工插入了同一个入口时，才迁移这一个重复项。将原项的 **全部 `config`（包括提示词、未知字段和显式 false/空字符串）** 合并到同 ID 的 profile 配置覆盖项；出现同名字段冲突时，先让用户决定保留哪一值，不以默认值覆盖。若原项还有无法确认含义的入口字段，先保留并报告，不擅自丢弃。
-4. 核对配置保留后，只移除已确认重复的那个插入项。一个 `insert` 容器可能还有其他插件，必须保留；只有容器变空时才可移除空容器。`dsh-purge-redteam*` 等是 bundle 的合法入口，**不能按前缀删除**，也不要直接修改已安装包里的 bundle 源文件。
-5. 若入口仅存在于 bundle，可在 profile 按同一个 `id` 添加配置覆盖，不再添加 `insert` 或 `name`。下面只是结构示例；实际迁移须使用用户原来的完整配置，不要照抄示例值覆盖：
+1. Confirm the DSH, home and profile of the failing process, plus the bundles actually enabled. Check that profile's dependencies, the actual package's `package.json` and the link targets. The community package name is `dsh-purge-community`; the historical dependency alias `dsh-purge` is also supported when it actually resolves to the community package, so **never delete it on the strength of the alias alone**.
+2. Before changing anything, back up that profile's `cordis.patch.yml`, `package.json` and existing lock file. Keep the full error, entry ID and resolution path for cross-checking, and redact them before sharing logs.
+3. Only when the bundle already provides the entry and the profile has manually inserted the same entry, migrate that one duplicate. Merge **all of the original entry's `config` (prompts, unknown fields and explicit false/empty strings included)** into the profile config override with the same ID; when a field conflicts, let the user decide which value to keep first, and do not replace it with a default. If the original entry has entry fields whose meaning cannot be confirmed, keep them and report them instead of discarding them yourself.
+4. Once the configuration is known to be preserved, remove only the single insertion confirmed as duplicate. An `insert` container may hold other plugins and must be kept; only remove the container when it becomes empty. Entries such as `dsh-purge-redteam*` are legitimate bundle entries, so **do not delete by prefix**, and do not edit bundle source files inside an installed package.
+5. If the entry exists only in the bundle, add a config override with the same `id` in the profile instead of adding another `insert` or `name`. The following is only a structural example; the real migration must use the user's original full configuration and must not copy these example values over it:
 
 ```yaml
 - id: dsh-purge
@@ -149,26 +149,26 @@ Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'dsh-purge' imported from <pro
     autoUpdateOnStart: false
 ```
 
-6. 核对最终有效入口、依赖解析和保留的配置后，由用户选择何时完整退出并重新打开 DSH，不自动重启。仍失败时，根据完整异常区分依赖、链接、profile 或服务故障，**不能认定还有重复入口而继续删除**。有歧义时停止迁移，保留备份和现场。
+6. After verifying the final effective entry points, dependency resolution and preserved configuration, let the user choose when to fully quit and reopen DSH; do not restart automatically. If it still fails, use the full exception to tell dependency, link, profile and service faults apart; **do not conclude that another duplicate entry exists and keep deleting**. When in doubt, stop the migration and keep both the backup and the scene.
 
-安装器遇到不能安全判断的手工入口仍会拒绝迁移并保留配置；本文不增加自动删配置逻辑。更详细的配置合并说明见 [维护说明](maintenance-issue-53.md)。
+The installer still refuses to migrate hand-written entries it cannot judge safely, and preserves the configuration; this document does not add logic that deletes configuration automatically. See [maintenance notes](maintenance-issue-53.md) for more detail on merging configuration.
 
-## 失败、备份与回滚
+## Failures, backups and rollback
 
-- 记录失败阶段、DSH/插件版本、profile、下载源与 backup_id；隐藏用户名、私有地址、token。
-- 下载/校验失败尚未执行迁移，不应有安装改动。迁移失败保留快照，不能先删备份。
-- `purge-community backup` 显式备份；`purge-community rollback <id>` 验证快照后回滚插件代码与入口，保留当前用户内容。原锁文件保存在快照供核对，不盲目覆盖其他插件的新依赖。
-- 如果失败导致插件无法启动，可用已验证发行包的 `bin/community.js rollback <id>` 配合明确的当前 CLI/home/profile。见 [维护文档](MAINTENANCE.md)。
-- 禁止通用“修复”动作：删全部锁文件、清空全局缓存、关闭 minimumReleaseAge/trust/integrity、全局换源、自动重启或自动重打宿主补丁。
+- Record the failing stage, DSH/plugin version, profile, download source and backup_id; hide user names, private addresses and tokens.
+- If download/verification failed, migration has not run and no installation change should exist. A failed migration keeps the snapshot; never delete the backup first.
+- `purge-community backup` takes an explicit backup; `purge-community rollback <id>` verifies the snapshot and then rolls back plugin code and entry points, keeping the current user content. The original lock file is kept in the snapshot for reference and does not blindly overwrite other plugins' newer dependencies.
+- If a failure leaves the plugin unable to start, use `bin/community.js rollback <id>` from a verified release package together with the explicitly named current CLI/home/profile. See the [maintenance docs](MAINTENANCE.md).
+- Generic "fix" actions are off limits: deleting every lock file, clearing global caches, turning off minimumReleaseAge/trust/integrity, switching sources globally, restarting automatically or re-applying host patches automatically.
 
 <a id="cli-rollback"></a>
-## CLI 回滚与命令定位
+## CLI rollback and locating the command
 
-回滚恢复快照中的已有插件版本，不等于卸载。首次安装前的空快照没有可恢复的 Purge 包，CLI 会明确报错；不能把它写成“可一键回到未安装状态”。已有版本的升级/迁移快照才用于恢复旧版。
+Rollback restores an existing plugin version from a snapshot; it is not an uninstall. An empty snapshot taken before a first install has no Purge package to restore, and the CLI says so explicitly; it must not be described as "one click back to the uninstalled state". Only upgrade/migration snapshots that contain an existing version can restore the old version.
 
-有面板时优先选择「Purge → 状态 → 本机备份」中的备份，确认记录对应本次安装。面板不可用时，使用下列方式运行当前 profile 安装的 CLI。`purge-community` 是 profile 内的 bin，不保证在全局 PATH；**不要 `npm install -g` 来补命令**。
+When the panel is available, prefer a backup under "Purge → Status → Local backups" and confirm the record belongs to this install. When the panel is unavailable, use the following to run the CLI installed in the current profile. `purge-community` is a bin inside the profile and is not guaranteed to be on the global PATH; **do not run `npm install -g` to conjure the command**.
 
-CLI/Web（macOS、Linux；已有 Node ≥18 和该实例的 `dsh` 命令；红队工具另需 ≥22.5）：
+CLI/Web (macOS, Linux; needs Node ≥18 and that instance's `dsh` command; red-team tooling additionally needs ≥22.5):
 
 ```sh
 export DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
@@ -177,9 +177,9 @@ export PURGE_DSH_CLI="$(command -v dsh)"
 node "$DSH_HOME/profiles/$DSH_PROFILE/node_modules/dsh-purge-community/bin/community.js" status
 ```
 
-`status` 返回维护状态中的 `backups` 数组。选定实际存在的 `id` 后，把同一命令末尾的 `status` 换成 `rollback "实际备份ID"`；不要使用示例/其他实例的 ID。回滚后核对版本和 bundle，保留回滚后新增的用户配置；旧进程仍需要用户手动重开。
+`status` returns the `backups` array from the maintenance status. After choosing an `id` that actually exists, replace the trailing `status` in the same command with `rollback "actual backup ID"`; never use IDs from examples or other instances. After rollback, verify the version and bundles and keep user configuration added after the rollback; the old process still needs a manual reopen by the user.
 
-macOS Desktop（下列示例用于可执行文件仍叫 `DeepSeek Harness` 的安装；自定义应用路径先修改 `DSH_APP`，改名的可执行文件须使用该应用 plist 中已核实的名称，不能猜测另一份安装）：
+macOS Desktop (the example below is for an installation whose executable is still named `DeepSeek Harness`; change `DSH_APP` first for a custom application path, and a renamed executable must use the name verified in that app's plist — do not guess another installation):
 
 ```sh
 export DSH_APP="${DSH_APP:-/Applications/DeepSeek Harness.app}"
@@ -188,96 +188,96 @@ export DSH_PROFILE="${DSH_PROFILE:-desktop}"
 ELECTRON_RUN_AS_NODE=1 "$DSH_APP/Contents/MacOS/DeepSeek Harness" "$DSH_HOME/profiles/$DSH_PROFILE/node_modules/dsh-purge-community/bin/community.js" status
 ```
 
-选定该实例的备份后，将末尾的 `status` 换成 `rollback "实际备份ID"`。这里使用 Electron 的 Node 模式运行维护命令，不打开或重启 DSH 窗口。若原安装已损坏，先按 README 下载并校验发行包，将其解包到保留的恢复目录，再用其中的 `bin/community.js` 替换上面的插件脚本路径；不要指向另一个 home。
+After selecting the backup for that instance, replace the trailing `status` with `rollback "actual backup ID"`. This runs the maintenance command in Electron's Node mode and does not open or restart the DSH window. If the original installation is already damaged, download and verify a release package per the README first, unpack it into a recovery directory you keep, then replace the plugin script path above with the `bin/community.js` from it; do not point at another home.
 
-Windows Desktop：先按安装器错误提示或实际安装位置确定 exe，下面只需填写第一行真实路径。此处使用明确的进程等待，不能用 `& exe` 之后的 `$LASTEXITCODE` 判断 GUI 子系统程序已完成。
+Windows Desktop: determine the exe from the installer's error message or the actual install location; below you only need to fill in the real path on the first line. This uses an explicit process wait, because `$LASTEXITCODE` after `& exe` cannot tell whether a GUI-subsystem program has finished.
 
 ```powershell
-$DshExe = Read-Host '输入当前 DSH 的 exe 完整路径（不用加引号）'
-if (-not (Test-Path -LiteralPath $DshExe -PathType Leaf)) { throw 'DSH exe 不存在' }
+$DshExe = Read-Host 'Enter the full path to the current DSH exe (no quotes needed)'
+if (-not (Test-Path -LiteralPath $DshExe -PathType Leaf)) { throw 'DSH exe does not exist' }
 $env:DSH_HOME = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
 $env:DSH_PROFILE = if ($env:DSH_PROFILE) { $env:DSH_PROFILE } else { 'desktop' }
 $PurgeCli = Join-Path $env:DSH_HOME "profiles\$env:DSH_PROFILE\node_modules\dsh-purge-community\bin\community.js"
-if (-not (Test-Path -LiteralPath $PurgeCli)) { throw '当前 profile 未找到社区版 CLI；按说明使用校验后的恢复包' }
+if (-not (Test-Path -LiteralPath $PurgeCli)) { throw 'Community CLI not found in the current profile; use a verified recovery package as described' }
 $PurgeLog = Join-Path $env:TEMP ('purge-status-' + [guid]::NewGuid().ToString('N'))
 $PreviousElectronMode = $env:ELECTRON_RUN_AS_NODE
 try {
     $env:ELECTRON_RUN_AS_NODE = '1'
     $p = Start-Process -FilePath $DshExe -ArgumentList @(('"' + $PurgeCli + '"'), 'status') -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$PurgeLog.out" -RedirectStandardError "$PurgeLog.err"
     Get-Content -LiteralPath "$PurgeLog.out", "$PurgeLog.err" -Encoding UTF8
-    if ($p.ExitCode -ne 0) { throw "维护命令失败：$($p.ExitCode)" }
+    if ($p.ExitCode -ne 0) { throw "maintenance command failed: $($p.ExitCode)" }
 } finally { $env:ELECTRON_RUN_AS_NODE = $PreviousElectronMode }
 ```
 
-从输出选定备份 ID；将 `-ArgumentList` 中的 `'status'` 改成 `'rollback', '实际备份ID'` 后运行同一段。只接受输出中本实例的备份 ID，不照抄示例。CLI 损坏时使用校验后的恢复包 `bin/community.js`，仍沿用当前实例 exe、home、profile。不要代替用户重启。
+Pick a backup ID from the output; change `'status'` in `-ArgumentList` to `'rollback', 'actual backup ID'` and run the same block. Accept only backup IDs of this instance from the output, never ones copied from an example. When the CLI is damaged, use `bin/community.js` from a verified recovery package, still with the current instance's exe, home and profile. Do not restart on the user's behalf.
 
-## 开发验收
+## Development acceptance
 
-`node --test test/install-registry.test.mjs test/bootstrap-install.test.mjs` 覆盖正常安装、精确错误重试、私有源、混合错误、官方缺元数据、网络失败、SHA256 稳定别名、临时路径与子进程。`test/install-windows.ps1` 在 Windows PowerShell 5.1 和 PowerShell 7 验证入口参数、路径、退出状态和环境恢复。CI 在 Linux/macOS/Windows 执行安装器测试。真实 DSH 隔离 profile 的迁移/回滚另行记录；这些测试均不能替代完整 Windows DSH UI/宿主补丁验收。
+`node --test test/install-registry.test.mjs test/bootstrap-install.test.mjs` covers normal installs, exact-error retries, private sources, mixed errors, missing official metadata, network failures, SHA256 stable aliases, temp paths and subprocesses. `test/install-windows.ps1` verifies entry arguments, paths, exit status and environment restoration on Windows PowerShell 5.1 and PowerShell 7. CI runs the installer tests on Linux/macOS/Windows. Migration/rollback in a real isolated DSH profile is recorded separately; none of these tests replaces full Windows DSH UI/host patch acceptance.
 
-## Windows 历史真实运行时回归
+## Historical real-runtime regression on Windows
 
-官方 Desktop 是 GUI 子系统 exe，PowerShell call operator 不足以证明安装结束。安装器通过 Start-Process 等待进程，读取实际退出码和 UTF-8 输出后才删除临时脚本。CI 增加延迟读取 bootstrap 的 GUI 子系统测试，防止再次出现假成功与 MODULE_NOT_FOUND。生产安装不需要 .NET 编译器；GUI 测试程序只由开发/CI 编译。
+The official Desktop is a GUI-subsystem exe, so the PowerShell call operator is not enough to prove the install has finished. The installer waits for the process through Start-Process and reads the real exit code and UTF-8 output before deleting the temp script. CI adds a GUI-subsystem test that reads the bootstrap with a delay, so false success and MODULE_NOT_FOUND cannot come back. Production installs need no .NET compiler; the GUI test program is only compiled by development/CI.
 
-历史版本在真实 Windows 11 专业版（build 26300）使用签名有效的官方 Desktop 0.2.1-rc.2 运行时、独立应用副本、DSH_HOME 和 user-data-dir 验证下载校验、安装、快照、回滚及设置保留，PowerShell 5.1/7 回归通过。该证据不代表登录、完整 UI 或全部宿主补丁已经验收。详见 [1.6.10 记录](releases/1.6.10.md)。
+A historical version was verified on real Windows 11 Pro (build 26300) with the validly signed official Desktop 0.2.1-rc.2 runtime, a standalone app copy, DSH_HOME and user-data-dir, covering download verification, install, snapshot, rollback and settings preservation, with the PowerShell 5.1/7 regression passing. That evidence does not mean login, the full UI or every host patch has been accepted. See the [1.6.10 record](releases/1.6.10.md).
 
-1.6.14 修复 macOS CLI 执行位丢失，并增加只读 host-status。当前版本的测试范围见 [1.6.14 验收记录](releases/1.6.14.md)，不要将历史 Windows 桌面验收写成本版重新进行了完整界面验收。
+1.6.14 fixed the loss of the macOS CLI execute bit and added read-only host-status. For this version's test scope see the [1.6.14 acceptance record](releases/1.6.14.md); do not write the historical Windows desktop acceptance up as a full UI acceptance redone for this version.
 
-## 1.6.29：回滚与网络
+## 1.6.29: rollback and network
 
-面板回滚通过归档安装并校验新进程加载，失败恢复本轮前的依赖图。更新代理只作用于插件请求，不修改系统；token 仅发往 GitHub API。环境变量需由实际宿主进程继承。旧版本损坏 link 可用校验后的新版发行包通过独立入口恢复；不要删用户设置或全局缓存。限制及实测方法见 [维护说明](maintenance-issues-34-35.md)。
+Panel rollback installs through the archive and verifies that the new process loads, restoring the dependency graph from before this round if it fails. The update proxy only affects plugin requests and does not modify the system; the token is sent only to the GitHub API. Environment variables must be inherited by the actual host process. A broken link from an old version can be recovered with a verified new release package through a standalone entry point; do not delete user settings or global caches. See [maintenance notes](maintenance-issues-34-35.md) for the limits and how they were measured.
 
-## 1.6.39：慢网更新与审计属主
+## 1.6.39: slow-network updates and audit ownership
 
-归档预算使用 `PURGE_DOWNLOAD_TIMEOUT_MS`（默认 180000，范围 30000–900000）；可选 `PURGE_GH_MIRROR` 仅传输社区 TGZ，官方摘要不可用就停止。容器 root home 需明确服务 UID/GID；不要扩大权限或改全局代理。完整步骤、变量及测试边界见 [维护说明](maintenance-issues-44-47.md)。不自动重启。
+The archive budget uses `PURGE_DOWNLOAD_TIMEOUT_MS` (default 180000, range 30000–900000); the optional `PURGE_GH_MIRROR` only transports the community TGZ, and stops when an official digest is unavailable. Container root homes need the service UID/GID stated explicitly; do not widen permissions or change the global proxy. Complete steps, variables and test boundaries are in the [maintenance notes](maintenance-issues-44-47.md). No automatic restart.
 
-## #52：下载失败与备用通道
+## #52: download failures and the fallback channel
 
-新版独立安装器会报告 `[download] stage=archive host=github.com transport=fetch attempt=1/3 code=…`。最多两次 fetch 和一次系统 curl；来源、证书与 SHA256 不会因此放宽。先重新下载入口脚本并执行 dry-run；保留失败阶段与错误码即可，不要粘贴代理密码、完整环境变量或签名下载 URL。详情见 [下载诊断](maintenance-issue-52.md)。
+The new standalone installer reports `[download] stage=archive host=github.com transport=fetch attempt=1/3 code=…`. At most two fetches and one system curl; origins, certificates and SHA256 are not relaxed because of it. Re-download the entry script first and run dry-run; keeping the failing stage and error code is enough, and do not paste proxy passwords, complete environment variables or signed download URLs. Details in [download diagnostics](maintenance-issue-52.md).
 
-## 1.6.41：更新状态核对
+## 1.6.41: verifying update state
 
-运行版本与当前 profile 磁盘版本分开核对；旧 pendingVersion 不代表当前安装。未知版本或读取失败继续告警，安装失败不会被成功检查掩盖。旧版已卡住时先手动安装新版，由用户手动退出重开一次；不要删除设置、改更新开关或自动重启。详见 [状态迁移与测试说明](maintenance-update-state.md)。
+Check the running version and the current profile's on-disk version separately; an old pendingVersion does not represent the current installation. Unknown versions or read failures keep warning, and an install failure is not hidden by a success check. When an old version is already stuck, install the new version manually first and let the user quit and reopen once; do not delete settings, change update switches or restart automatically. See [update state and test notes](maintenance-update-state.md).
 
 <a id="isolated-acceptance"></a>
-## 安装命令的隔离验收（2026-10-23）
+## Isolated acceptance of the install commands (2026-10-23)
 
-PR #78 的候选包增加了五条实际 CLI 生命周期验收：官方首装、社区引导器首装、原版迁移、社区版升级及旧别名升级；每条继续测试回滚、再次升级、失败恢复和用户后续修改保留。执行方式、候选包摘要与未覆盖范围见 [PR #78 安装完整性记录](pr78-runtime-integrity.md)。这些结果不能替代市场界面、冷缓存下载或宿主功能验收，也不能消除该 PR 尚未解决的目标识别问题。
+PR #78's candidate package adds five real CLI lifecycle acceptance cases: official first install, community bootstrapper first install, original-version migration, community version upgrade and old-alias upgrade; each one also tests rollback, a second upgrade, failure recovery and preservation of later user changes. Execution, candidate package digests and uncovered scope are in the [PR #78 install integrity record](pr78-runtime-integrity.md). These results do not replace market UI, cold-cache download or host feature acceptance, and they do not remove that PR's unresolved target-identification problem.
 
-维护者使用 `scripts/check-install-instructions-runtime.mjs` 验证本文的安装协议。它要求显式的测试运行时、同一副本的官方 CLI、旧版归档、已校验发行归档与测试根目录；不接受正式应用作为 macOS 测试运行时。
+Maintainers use `scripts/check-install-instructions-runtime.mjs` to verify this document's installation protocol. It requires an explicit test runtime, the official CLI from the same copy, a legacy archive, a verified release archive and a test root directory; the production app is not accepted as the macOS test runtime.
 
 ```sh
 node scripts/check-install-instructions-runtime.mjs "$TEST_RUNTIME" "$TEST_DSH_CLI" "$LEGACY_TGZ" "$RELEASE_TGZ" "$TEST_FIXTURE_ROOT"
 ```
 
-这是**开发验收命令**，变量必须是测试资源的真实路径，不是用户安装命令。Windows 使用独立 Desktop 副本，根目录需有 `.purge-install-test-fixture` 标记；测试不启动桌面窗口。macOS 先用 `node scripts/prepare-install-cli-fixture.mjs "/测试源/Contents"` 创建命令行副本，再使用输出的路径。源应为已经准备好的测试宿主，不对正式应用解包。
+This is a **development acceptance command**; the variables must be real paths to test resources, not a user install command. Windows uses a standalone Desktop copy whose root must contain a `.purge-install-test-fixture` marker; the test does not open a desktop window. On macOS, first create a command-line copy with `node scripts/prepare-install-cli-fixture.mjs "/test-source/Contents"` and then use the printed path. The source should be a test host that is already prepared; do not unpack the production app.
 
-macOS 不复制顶层 `Info.plist`，不创建 `.app` 路径，不通过 Finder、`open` 或 LaunchServices 启动；只对新建的测试可执行文件使用独立标识的本地开发签名，不修改正式应用或系统安全策略。验收脚本通过操作系统沙箱禁止写入 `/Applications`、默认 `.dsh`、DSH 的 Application Support 与日志目录，所有安装子进程继承该限制。不得用“只读正式运行时”选项回退运行用户的 DSH。若测试被系统拦截，应停止检查测试副本，不能移除正式应用的隔离属性、重签正式应用或让用户重装。
+macOS does not copy the top-level `Info.plist`, does not create a `.app` path, and does not launch through Finder, `open` or LaunchServices; only the newly created test executable gets a locally developed signature with an independent identity, and the production app or system security policy is not modified. The acceptance script uses the OS sandbox to forbid writes to `/Applications`, the default `.dsh`, and DSH's Application Support and log directories, and every install subprocess inherits that restriction. Do not fall back to running the user's DSH through a "read-only production runtime" option. If the system blocks the test, stop and inspect the test copy; do not remove the production app's quarantine attribute, re-sign the production app or ask the user to reinstall.
 
-本次实际验收：macOS / Windows 11，Electron 44.7.0，DSH CLI 0.2.1-rc.2，社区版 1.6.47，旧包 1.1.71。两平台覆盖官方 CLI 首装、下载的社区安装器 dry-run 与正式安装、旧包迁移、快照列表与回滚，核对包版本、bundle 和迁移前后的配置内容，并验证回滚保留安装后追加的用户配置。每个场景使用新建的 `DSH_HOME` 和可由 CLI 初始化的 `web` profile；这验证 Desktop 携带的 CLI/运行时及安装器路径，**不代表本轮测试了桌面登录、市场点击流程或宿主补丁功能**。真实用户的 Desktop profile 仍使用 `desktop`，不要照搬验收 profile。
+This actual acceptance run: macOS / Windows 11, Electron 44.7.0, DSH CLI 0.2.1-rc.2, community version 1.6.47, old package 1.1.71. Both platforms covered official CLI first install, dry-run and real install with the downloaded community installer, old package migration, snapshot listing and rollback, checking package version, bundles and configuration content before and after migration, and verifying that rollback preserves user configuration added after the install. Each scenario used a fresh `DSH_HOME` and a `web` profile the CLI could initialize; this verifies the CLI/runtime shipped with Desktop and the installer path, and **does not mean this round tested desktop login, the market click flow or host patch features**. Real users' Desktop profiles still use `desktop`; do not copy the acceptance profile.
 
-### 应用定位边界（PR #78）
+### Application location boundaries (PR #78)
 
-明确指定 `DSH_APP` / `DSH_EXE` 的目标校验失败后即停止，不会自动换到另一份应用。维护代码不遍历挂载卷、工作目录或任意参数的父目录；自定义安装请提供实际路径。显式请求自动发现时，仍可查询已知默认位置和系统登记，但多个有效目标需要用户选择。
+Once verification of an explicitly specified `DSH_APP` / `DSH_EXE` target fails, it stops and does not silently switch to another app. Maintenance code does not traverse mounted volumes, the working directory or the parent directories of arbitrary arguments; provide the real path for custom installations. When auto-discovery is explicitly requested, known default locations and system registrations may still be queried, but multiple valid targets require the user to choose.
 
-架构分目录运行时按当前执行进程的 `process.arch` 选择，不跨架构猜测。官方 CLI 需要 `app/runtime/primary-runtime/...`，因此新链接直接指向有效的架构子目录。已有真实目录或指向其他有效目录的链接保留；冲突明确报错，不自动覆盖。实测范围和复现步骤见 [PR #78 验收记录](pr78-runtime-integrity.md)。
+Architecture-specific runtimes are chosen by the current process's `process.arch`, never guessed across architectures. The official CLI needs `app/runtime/primary-runtime/...`, so the new link points straight at a valid architecture subdirectory. An existing real directory, or a link to another valid directory, is kept; conflicts are reported explicitly and not overwritten automatically. See the [PR #78 acceptance record](pr78-runtime-integrity.md) for the measured scope and reproduction steps.
 
-### 旧 profile 的浮动下载地址阻塞其他插件（#164）
+### Floating download URL in an old profile blocks other plugins (#164)
 
-症状是安装另一个插件时，pnpm 报错的地址却是 Purge 的 `releases/latest/download`。在插件页停用只会改变加载状态，profile 依赖仍会参与解析。
+The symptom is that, while installing another plugin, pnpm reports an error against Purge's `releases/latest/download` address. Disabling the plugin on its page only changes the load state; profile dependencies still take part in resolution.
 
-取得包含此修复的发行包并按上文核对 SHA256 后，用该包解出的 `bin/community.js migrate <已校验的本地 tgz 路径>` 对原 profile 执行迁移。保留原 DSH_HOME 和 DSH_PROFILE。迁移器会把本项目已识别的旧浮动地址替换为本机持久归档，已停用的插件继续停用。迁移失败会恢复原清单；发生错误时保留报错用于诊断。
+After obtaining a release package that contains this fix and verifying SHA256 as described above, run a migration on the original profile with `bin/community.js migrate <verified local tgz path>` unpacked from that package. Keep the original DSH_HOME and DSH_PROFILE. The migrator replaces the old floating address recognised by this project with the local persistent archive, and plugins that were already disabled stay disabled. A failed migration restores the original manifest; keep the error for diagnosis when one occurs.
 
-### Windows 官方桌面更新交接（主分支）
+### Windows official desktop update handoff (main branch)
 
-从 DSH 确认安装官方桌面更新后，社区版会在 desktop 和 web profile 中查找交接助手，兼容两个包名 `dsh-purge-community` 和 `dsh-purge`。普通单文件更新会先比对官方更新器提供的 SHA512、目标版本和 DeepSeek 的 Authenticode 发布者，等待桌面正常退出，再运行安装器。整个过程不自动重写更新后的宿主。
+After DSH confirms the official desktop update is installed, the community version looks for a handoff helper in the desktop and web profiles, accepting both package names `dsh-purge-community` and `dsh-purge`. A normal single-file update first compares the SHA512, target version and DeepSeek's Authenticode publisher supplied by the official updater, waits for the desktop to exit cleanly, and then runs the installer. The whole process does not automatically rewrite the updated host.
 
-如果更新后版本未变，可查看 `<DSH_HOME>/logs/official-installer/update-*/result.jsonl` 的最后一条记录。`waiting-for-exit` 表示助手仍在等原桌面进程退出，`failed` 会记录失败原因，`installed` 表示安装器返回成功，目标 EXE 的 FileVersion 也符合预期。分包和需要提权的安装由 DSH 官方更新器直接处理，请查看官方安装器日志。
+If the version has not changed after the update, check the last record in `<DSH_HOME>/logs/official-installer/update-*/result.jsonl`. `waiting-for-exit` means the helper is still waiting for the original desktop process to exit, `failed` records the failure reason, `installed` means the installer returned success, and the target EXE's FileVersion also matches. Split-package and elevation-requiring installs are handled directly by the official DSH updater; check the official installer logs.
 
-### 工作区与会话权限
+### Workspace and session permissions
 
-新会话沿用宿主和用户选择的权限。默认保留 DSH 的文件围栏、子进程沙箱以及与扩大权限有关的审批检查。此前显式选择的权限覆盖补丁仍由 `tuning.extraPatches` 决定。
+New sessions inherit the host and the permissions the user selected. DSH's file fence, subprocess sandbox and the approval checks around widened permissions are kept by default. Permission override patches selected earlier are still governed by `tuning.extraPatches`.
 
-升级后点「应用」，再正常退出并手动打开 DSH。迁移以宿主文件旁的 `.dshpurge.bak` 为基线，重演旧补丁并比对当前内容，只撤回能证明属于插件的权限改动。保留其它已验证的补丁和用户 profile；不会重写历史会话中已保存的权限选择。遇到残缺备份、链接或无法归属的改动，查看补丁明细中的路径及错误，保留文件和备份进行比对。
+After upgrading, click "Apply", then quit normally and open DSH manually. Migration uses `.dshpurge.bak` next to the host file as its baseline, replays the old patches and compares against the current content, and only withdraws permission changes that can be shown to belong to the plugin. Other verified patches and the user profile are kept; permission choices already saved in historical sessions are not rewritten. When you hit a truncated backup, a link, or a change you cannot attribute, read the paths and errors in the patch details and keep the files and backups for comparison.
 
-权限验收需同时检查文件工具和命令子进程。DSH 的「工作区写入」还允许宿主明确指定的额外可写目录以及平台临时目录，验证越界时请使用这些目录之外的位置。
+Permission acceptance must check both file tools and command subprocesses. DSH's "workspace write" also allows extra writable directories explicitly designated by the host plus the platform temp directory, so use locations outside those when verifying that boundaries hold.

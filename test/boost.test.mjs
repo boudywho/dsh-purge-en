@@ -23,7 +23,7 @@ test("boost switch round-trips with POSIX-private mode where supported", (t) => 
     assert.equal(readBoost(home), true);
     assert.equal(writeBoost(false, home), false);
     assert.equal(readBoost(home), false);
-    // 老版 boost.json 继续兼容
+    // the legacy boost.json stays compatible
     assert.equal(readBoost(home), false);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });

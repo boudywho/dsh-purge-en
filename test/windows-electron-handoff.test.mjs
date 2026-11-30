@@ -8,15 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { WINDOWS_ASAR_HANDOFF_PS1, readWindowsAsarHandoff } from '../lib/windows-asar-handoff.js';
 
-// 夹具用 import.meta.url 定位：Windows 上 cwd 可能被外层脚本改掉，
-// 用 cwd 拼接时（path.resolve 相对写法）会指向不存在的路径。
+// Fixtures are located through import.meta.url: on Windows an outer script may change cwd, so
+// assembling them from cwd (a relative path.resolve) would point at a path that does not exist.
 const FIXTURE_ERRORS = fileURLToPath(new URL('./fixtures/windows-handoff-errors.ps1', import.meta.url));
 
 const electron = process.env.PURGE_ELECTRON_EXEC;
 test('real Windows Electron: helper executes and survives its launcher exiting', {
   skip: process.platform !== 'win32' || !electron,
 }, async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge electron 中文 '));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge electron \u4e2d\u6587 '));
   const exe = path.join(root, 'holder.exe'), asar = path.join(root, 'app.asar');
   fs.copyFileSync(process.execPath, exe);
   fs.mkdirSync(path.join(root, 'app'));
@@ -79,7 +79,7 @@ test('Windows native sharing violation retries, permanent collision fails withou
     assert.equal(locked.observed.error.win32_code,32);
     assert.equal(locked.final.phase,'complete');
     assert.equal(locked.exitCode,0);
-    assert.equal(locked.backupExists,true,'备份文件必须存在，否则换包没真正发生');
+    assert.equal(locked.backupExists,true,'the backup file must exist, otherwise the package swap never really happened');
     assert.equal(locked.backupText,'original fixture');
     assert.equal(locked.originalExists,false);
     const collision=result.results.find(r=>r.scenario==='collision');

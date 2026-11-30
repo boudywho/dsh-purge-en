@@ -1,39 +1,39 @@
-# #52：独立安装器下载失败
+# #52: standalone installer download fails
 
-## 证据与根因边界
+## Evidence and root-cause boundary
 
-报告者能用 curl 下载 raw 安装脚本，但在 `Downloading Purge Community 1.6.38...` 后仅看到 `fetch failed`。1.6.38 Release、归档和 SHA256 清单均存在；维护端实际下载、核对 SHA256、Electron dry-run 成功。因此没有证据认定发行附件丢失，也不能仅凭这行报错断定报告者是代理、证书或超时。
+The reporter can download the raw install script with curl, but after `Downloading Purge Community 1.6.38...` all they see is `fetch failed`. The 1.6.38 Release, the archive, and the SHA256 manifest all exist; on the maintenance side the download actually succeeded, the SHA256 checked out, and the Electron dry-run passed. So there is no evidence that the release attachment is missing, and this one error line alone does not prove that the reporter is behind a proxy, has a certificate problem, or is hitting a timeout.
 
-已确认的代码缺陷是：独立 bootstrap 使用一次性 Node fetch，未提供备用传输；顶层仅显示 error.message，丢弃 cause/聚合连接错误。curl 与 Node/Electron fetch 的代理和证书处理可以不同。插件内 update-http 的修复没有覆盖独立入口。
+The confirmed code defect is: the standalone bootstrap uses a one-shot Node fetch with no fallback transport; the top level only prints error.message and drops cause/aggregated connection errors. curl and Node/Electron fetch can handle proxies and certificates differently. The update-http fix inside the plugin never covered the standalone entry point.
 
-## 1.6.39 的修复
+## Fixes in 1.6.39
 
-- 保持 bootstrap 自包含，仅使用 Node 内建模块，不依赖尚未安装的包。
-- 每个下载最多两次 fetch，然后一次系统 curl；只对已识别的瞬时网络错误或 HTTP 408/429/500/502/503/504 重试。每次从原始官方地址重新开始，不重用过期的签名重定向。
-- metadata/checksum 总预算各 60 秒；archive 默认 180 秒，沿用 `PURGE_DOWNLOAD_TIMEOUT_MS` 的 30000–900000 范围。fetch 每一跳最多 20 秒，所有重试共享总预算。
-- 系统 curl 使用固定路径、不经 shell、不读 curlrc、不自动跳转。每一跳检查 HTTPS、443、无 URL 凭证及官方域名白名单；响应头和正文均有大小上限。curl stdout 按 HTTP 头和二进制正文分离，支持 interim 响应；部分失败内容不复用。
-- 所有通道保持 TLS 校验。显式 `CURL_CA_BUNDLE` 作为 `--cacert` 传给 curl，兼容 Windows Schannel；不会安装证书或更改系统信任库。fetch 明确报告证书错误时直接停止，不以备用通道绕过该错误。
-- 来源、证书、大小、永久 HTTP 错误及 SHA256 不符都保持失败。下载完成仍需检查 SHA256、归档路径、包名/版本/仓库身份，才进入原迁移器。
-- 日志输出 stage/host/transport/attempt/code，递归展开 cause 和 AggregateError 的错误码。原始 error/stderr、代理 URL、签名 URL、令牌不输出。
+- Keep the bootstrap self-contained: Node built-in modules only, no dependency on packages that are not installed yet.
+- At most two fetches per download, then one system curl; retry only on recognized transient network errors or HTTP 408/429/500/502/503/504. Each attempt restarts from the original official address and never reuses a stale signed redirect.
+- metadata/checksum budgets are 60 seconds each; the archive defaults to 180 seconds within the existing 30000–900000 range of `PURGE_DOWNLOAD_TIMEOUT_MS`. Each fetch hop is capped at 20 seconds, and all retries share the total budget.
+- The system curl uses a fixed path, never goes through a shell, does not read curlrc, and does not follow redirects automatically. Every hop checks HTTPS, port 443, absence of URL credentials, and the official domain allowlist; both response headers and bodies have size caps. curl stdout is split into HTTP headers and binary body, interim responses are supported, and partially failed content is never reused.
+- Every transport keeps TLS verification. An explicit `CURL_CA_BUNDLE` is passed to curl as `--cacert`, which works with Windows Schannel; no certificate is installed and the system trust store is not touched. When fetch explicitly reports a certificate error, it stops there and does not route around that error with the fallback transport.
+- Source, certificate, size, permanent HTTP errors, and SHA256 mismatch all still count as failure. A completed download still has to pass the SHA256, archive path, and package name/version/repository identity checks before it reaches the original migrator.
+- Logs emit stage/host/transport/attempt/code and recursively expand cause and AggregateError error codes. The raw error/stderr, proxy URL, signed URL, and tokens are never output.
 
-## 网络与设置边界
+## Network and settings boundary
 
-本修复不修改系统代理、Clash、DSH 设置、profile、用户提示词、预设或原有功能；不自动 apply/restart。curl 只继承进程环境和系统默认信任库，不保证读取 Windows/macOS GUI 代理、PAC 或插件专用 `PURGE_HTTPS_PROXY`，也不添加镜像。若当前环境两条通道都不可达，明确报错，不自动改网络。
+This fix does not modify the system proxy, Clash, DSH settings, profiles, user prompts, presets, or existing features; it does not auto-apply or auto-restart. curl only inherits the process environment and the system default trust store, so it is not guaranteed to pick up Windows/macOS GUI proxies, PAC, or the plugin-specific `PURGE_HTTPS_PROXY`, and it adds no mirrors. If neither transport is reachable in the current environment, it fails with an explicit error instead of changing the network on its own.
 
-系统 curl 缺失会报告 CURL_UNAVAILABLE。下载或校验失败尚未进入迁移，无须安装回滚、清锁文件或删配置。`--dry-run`/`-DryRun` 仍只校验下载，不安装。
+A missing system curl is reported as CURL_UNAVAILABLE. A failed download or verification has not entered migration yet, so no install rollback, lock-file cleanup, or config deletion is needed. `--dry-run`/`-DryRun` still only verifies the download and does not install.
 
-## 复测与需要报告者补充的内容
+## Retest and what the reporter needs to supply
 
-1. 重新下载 master 的 install.sh/install.ps1，避免沿用旧入口；运行 dry-run。
-2. 若成功，去掉 dry-run 再按自己的意愿安装；需要加载新版时手动重开 DSH。
-3. 若失败，提供 OS/DSH 版本、失败的 `[download]` / `Release download failed` 行，说明是否能在浏览器下载同一发行附件，以及终端是否继承代理（只回答是/否，不贴地址或凭证）。
-4. 关注 `stage=metadata`（API）、`archive`（GitHub/CDN）、`checksum`（校验清单）；403/404不应泛化成超时。新版日志用于确认报告者具体网络根因，不声称已经在他的机器复现。
+1. Re-download install.sh/install.ps1 from master so you are not on the old entry point; run the dry-run.
+2. If it succeeds, drop the dry-run and install as you prefer; to load the new version, reopen DSH manually.
+3. If it fails, provide the OS/DSH versions, the failing `[download]` / `Release download failed` lines, whether the same release attachment can be downloaded in a browser, and whether the terminal inherits the proxy (answer yes/no only; do not paste addresses or credentials).
+4. Watch `stage=metadata` (API), `archive` (GitHub/CDN), `checksum` (checksum manifest); a 403/404 should not be lumped in as a timeout. The new logs are for pinning down this reporter's actual network root cause; they are not a claim that the failure was reproduced on his machine.
 
-## 测试
+## Tests
 
-- `test/bootstrap-download.test.mjs`：重试次数、备用通道、来源/端口/凭证拒绝、错误分层和脱敏、截断与限额、预算、SHA256 失败不安装和设置不变。
-- `test/bootstrap-curl.test.mjs`：本地真实 TLS + CONNECT 代理，真实系统 curl 的二进制下载、interim 响应、逐跳来源拦截、curlrc 不加载、超大响应、超时、无效证书拒绝。测试代理仅注入测试子进程，不写系统代理或证书库。
-- `scripts/check-bootstrap-download-runtime.mjs [版本]`：在选定 Node/Electron 中下载真实官方 Release 并核对摘要；分别跑默认路径和只对 fetch 注入网络错误、由真实 curl 完成归档与清单下载。使用一次性 profile，禁止进入安装。
-- 其余安装、权限、备份、回滚与宿主功能回归保留。下载实测不能替代完整 DSH 图形界面或模型能力测试。
+- `test/bootstrap-download.test.mjs`: retry counts, fallback transport, source/port/credential rejection, error layering and redaction, truncation and size limits, budgets, SHA256 failure without installing, and settings staying unchanged.
+- `test/bootstrap-curl.test.mjs`: a local real TLS + CONNECT proxy, binary download through the real system curl, interim responses, per-hop source interception, curlrc not being loaded, oversized responses, timeouts, and rejection of invalid certificates. The test proxy is injected into the test child process only; it never writes the system proxy or the certificate store.
+- `scripts/check-bootstrap-download-runtime.mjs [version]`: download the real official Release in the selected Node/Electron and verify the digest; run the default path and also the path where only fetch is injected with network errors and the real curl finishes the archive and manifest downloads. It uses a throwaway profile and must not enter installation.
+- The remaining install, permission, backup, rollback, and host-feature regressions are retained. A real download test cannot stand in for a full DSH GUI or model-capability test.
 
-本地验收（2026-10-21）：macOS 全量 269 项，257 通过、12 项环境/平台跳过；Windows 11 实机全量 269 项，246 通过、23 项环境/平台跳过。新增真实 curl/TLS 用例在两端均执行通过，没有跳过。两端使用 Electron 44.7.0 实际下载 1.6.38 官方归档与清单，默认路径和注入 fetch 失败后的 curl 路径均通过 SHA256；隔离 profile 设置保持原字节。既有 Electron 诊断通过，macOS 在一次性 Electron 副本完成手动退出换包/回滚回归，未重启用户 DSH。完整三平台官方 npm 宿主安装/回滚由 PR CI 另行执行，不与以上下载验收混为一项。
+Local acceptance (2026-10-21): macOS full suite of 269 items, 257 passed, 12 skipped for environment/platform; Windows 11 real machine full suite of 269 items, 246 passed, 23 skipped for environment/platform. The new real curl/TLS cases ran and passed on both ends with no skips. Both ends used Electron 44.7.0 to really download the 1.6.38 official archive and manifest; both the default path and the curl path after injected fetch failures passed SHA256; the isolated profile settings kept their original bytes. The existing Electron diagnostics passed, and on macOS the manual exit / package-swap rollback regression was done on a throwaway Electron copy without restarting the user's DSH. The full three-platform official npm host install/rollback is run separately by PR CI and is not mixed into the download acceptance above.

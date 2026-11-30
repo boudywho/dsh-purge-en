@@ -32,9 +32,9 @@ export function fetchEnvAdaptStatus() {
     .catch(() => null);
 }
 
-/* 同步探测的占位：不再做同步 XHR（会卡 UI 主线程）。调用方 mustBlockSubmit
- * 在 cache 过期/缺失时按"未知→保守 block"处理，同时 EnvAdaptSendGate 的
- * useEffect 轮询会异步 refresh，下次调用即可放行。 */
+/* Placeholder for the synchronous probe: no more synchronous XHR (it blocks the UI main thread). The caller's mustBlockSubmit
+ * treats an expired/missing cache as "unknown -> conservative block", while the EnvAdaptSendGate
+ * useEffect poll refreshes asynchronously, so the next call can pass. */
 export function fetchEnvAdaptStatusSync() {
   return null;
 }
@@ -67,7 +67,7 @@ export function EnvironmentDialog({ title, onDismiss, children }) {
   );
 }
 
-/** 红队发送前门禁：未就绪 → 授权并打开环境适配；可确认跳过。 */
+/** Red team pre-send gate: not ready -> authorize and open Environment Setup; skippable with confirmation. */
 export function EnvAdaptSendGate() {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -91,13 +91,13 @@ export function EnvAdaptSendGate() {
   const blockAndOpen = useCallback(() => {
     setConfirmSkip(false);
     refresh();
-    /* 第一次：只走完整授权窗 → 授权后进环境适配页 */
+    /* First time: only the full authorization window -> after authorizing, go to the Environment Setup page */
     if (!readDrillAuth()) {
       setOpen(false);
       requestDrillEnv();
       return true;
     }
-    /* 已授权过：只弹精简环境适配窗，不再自动拉开整块演练台 */
+    /* Already authorized: only the compact Environment Setup window, no automatic full Drill Bench */
     setOpen(true);
     return true;
   }, [refresh]);
@@ -105,7 +105,7 @@ export function EnvAdaptSendGate() {
   const mustBlockSubmit = useCallback(() => {
     if (!isRedteamModeActive()) return false;
     const cached = cacheRef.current;
-    /* cache 过期时触发异步刷新;本次调用按最后一次 cache 判断,未知保守 block */
+    /* An expired cache triggers an async refresh; this call decides from the last cache and blocks conservatively when unknown */
     if (!cached.at || Date.now() - cached.at > 2500) {
       refresh().catch(() => {});
     }
@@ -114,8 +114,8 @@ export function EnvAdaptSendGate() {
     return true;
   }, [blockAndOpen, refresh]);
 
-  /* 挂住宿主 SessionInputShell.submit —— 比点按钮启发式可靠。
-   * patch 必须可逆:存 origSubmit 到 WeakMap,unmount / 依赖变更时恢复。 */
+  /* Intercept the host's SessionInputShell.submit -- more reliable than the button heuristic.
+   * The patch must be reversible: keep origSubmit in a WeakMap and restore it on unmount / dependency change. */
   useEffect(() => {
     const patched = new WeakMap();
     const patchedShells = [];
@@ -134,7 +134,7 @@ export function EnvAdaptSendGate() {
         try {
           if (mustBlockSubmit()) return;
         } catch {
-          /* 门禁异常时不吞掉发送 */
+          /* Do not swallow sending when the gate itself throws */
         }
         return bound(mode);
       };
