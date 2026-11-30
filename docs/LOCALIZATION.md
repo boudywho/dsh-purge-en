@@ -17,6 +17,9 @@ Translated to English:
   comments, prompt text, and skill/runbook prose.
 - Generated bundles (`client.js`, `packages/purge-panel/client.js`) are **rebuilt from
   source** with `npm run build:client`; they are never hand-edited.
+- The default injection body (formerly Chinese) is translated and sealed into
+  `lib/asset-table.js` with `npm run embed-prompt`. Its plaintext source
+  `lib/default-prompt-inject.md` stays untracked, as upstream intends.
 
 ## What was deliberately preserved
 

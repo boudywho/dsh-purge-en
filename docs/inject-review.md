@@ -1,6 +1,9 @@
 # Section-by-section assessment of the injection body (body unchanged)
 
 > Subject: `~/.dsh/prompt-inject.md`, 47 sections / 20,969 characters. This file only offers suggestions and does not replace the body.
+>
+> Note: this assessment documents the upstream (pre-localization) body. The default body shipped by this repository is the English localization; it has the same 47 sections and is sealed in `lib/asset-table.js` (regenerate with `npm run embed-prompt`).
+
 
 ## Conclusion
 
