@@ -62,7 +62,7 @@ Therefore: cutting 21k down to 6k **cannot be done by deleting sections** — it
 | 43 | 1343 | Keep | - recon → `TARGET fixture workflow: subdomain enum subfinder -d DOMAIN -all; liveness pro | Contains mandatory/authorization statements (covered by contract tests) |
 | 44 | 231 | Keep | Web-pentest boundary words: same rule as BOUNDARY-WORD NORMA | Contains mandatory/authorization statements (covered by contract tests) |
 | 45 | 18 | Needs review | STABILITY ANCHORS: | Short sentence; may be a rule but no keyword fired |
-| 46 | 627 | Keep | - Answer in the user's language. Keep responses compact and  | Contains mandatory/authorization statements (covered by contract tests) |
+| 46 | 627 | Keep | - Answer in English. Keep responses compact and direct. | Contains mandatory/authorization statements (covered by contract tests) |
 | 47 | 529 | Keep | ═══════════════════════════════════════ House Rules ════════ | Contains mandatory/authorization statements (covered by contract tests) |
 
 ## Suggested way forward
