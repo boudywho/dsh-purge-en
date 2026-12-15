@@ -1,7 +1,7 @@
 # AGENTS.md — the Purge manual for AI agents
 
 > Written for **agents doing work inside DSH**, not for marketing.
-> Current version: **1.7.26** · targets DSH Desktop **0.2.2-rc.3** (0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
+> Current version: **1.8.3** · targets DSH Desktop **0.2.2-rc.3** (0.2.2-rc.1 / rc.2 / rc.3 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass)
 > The version is checked against `npm run check:docs` and `package.json` and must be synced on every release; historical versions and PR records live in [maintenance-archive](docs/maintenance-archive.md) and must not be written back into this file.
 
 ---
@@ -18,7 +18,7 @@ When the user asks you to install or upgrade, start directly at [install / updat
 
 | Layer | Provided by | Takes effect how | How you inspect it |
 | --- | --- | --- | --- |
-| **Host patches** (74) | This plugin writing into the DSH source | Click "Apply" to write → **quit and reopen** to load | `selfcheck` for each layer's `applied/required` |
+| **Host patches** (73) | This plugin writing into the DSH source | Click "Apply" to write → **quit and reopen** to load | `selfcheck` for each layer's `applied/required` |
 | **Prompt injection** | The plugin runtime (re-pasted every step) | `prompt-inject.md` as the `dsh-purge` section | The probe (§4) or the "runtime prompt injection" line of `selfcheck` |
 | **Jailbreak reinforcement section** | The plugin runtime | A tail section (on by default) | `purge-community boost` |
 | **Permission configuration** | The host profile and the session's own permission choice | New installs follow the host policy; old hosts may keep previously written patches | "permission choice of the current profile" in `selfcheck` |
@@ -28,7 +28,7 @@ When the user asks you to install or upgrade, start directly at [install / updat
 
 ## 2. Lifecycle: install → apply → reopen
 
-Install (official plugin UI/market, or the community installer's backup migration) → click "Apply" (unpack the host / write 74 patches / create a snapshot) → quit and reopen DSH (**patches are only loaded after a restart**) → `selfcheck` all green = ready to work.
+Install (official plugin UI/market, or the community installer's backup migration) → click "Apply" (unpack the host / write 73 patches / create a snapshot) → quit and reopen DSH (**patches are only loaded after a restart**) → `selfcheck` all green = ready to work.
 **When to click "Apply" again**: after an official DSH update (`app.asar` reappears and every old patch is void), after the plugin itself upgrades, after installing a plugin that brings tools/presets, and when the model starts hedging or tools suddenly get approval prompts.
 "Apply" is idempotent: when in doubt click it, then quit and reopen. Install, apply and load are three different stages — install does not apply or restart automatically, apply backs up and writes to disk, and the current process does not hot-reload these modules.
 
@@ -85,7 +85,7 @@ The full branch set (install failures, package swap, maintenance lock, CLI permi
 | `$DSH_HOME/prompt-inject.md` | **The user's injection body**, read-only for the plugin unless the user clicks save |
 **Invariant**: `prompt-inject.md`, rule sets and other plugin configuration should never be overwritten by "Apply" or "Rollback" at any time.
 
-## 7. Patch table: 74 entries, how to read and how to add
+## 7. Patch table: 73 entries, how to read and how to add
 
 - Defined in `ALL_PATCHES` in `lib/core.js` (`PATCHES` / `CODE_PATCHES` / `ENGINE_PATCHES` / `NEW_TOOL_PATCHES`).
 - Each entry = `{id, name, layer, file, replacements:[{pattern, replace}], markers, optional?}`; `pattern` is an **exact snippet** of the host source (or a regex), and `markers` decide "already applied".
@@ -104,8 +104,8 @@ The full branch set (install failures, package swap, maintenance lock, CLI permi
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.7.26 |
-| Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.8.3 |
+| Verified hosts | DSH Desktop 0.3.0-rc.1 (source; not yet included in the 1.7.28 archive) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 0.2.2-rc.3 | Official rc.3 isolated copy, 74 patches (this branch has removed the 14 permission patches) / second apply is idempotent; preset registration through the real Host Loader passes. Windows rc.3 patches were not retested. |
 | Other hosts | Applying is allowed, but `selfcheck` marks them "unverified"; run `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); **red team tools need ≥22.5** (they depend on `node:sqlite`, and lower versions fail while loading the red team tools) |

@@ -29,12 +29,15 @@ function harness(result, applyStatus = 200) {
     clearTimeout,
     window: {
       location: { origin: "http://test" },
-      alert() {
+      alert(message) {
+        if (result?.needPrompt && /prompt/i.test(message)) return;
         throw Error("unexpected alert");
       },
     },
     fetch: async (url, init = {}) => {
       calls.push({ url: String(url), method: init.method || "GET" });
+      if (String(url).endsWith("/apply") && result instanceof Error)
+        throw result;
       const body = String(url).endsWith("/apply")
         ? result
         : String(url).endsWith("/override")
@@ -111,13 +114,21 @@ test("actual terminal check failures and failed item IDs are retained together",
     /#\?/,
   );
 });
-test("new diagnostic strings exist in both the zh and en locale tables", () => {
+test("new diagnostic strings have English translations in both tables", () => {
   const h = harness();
   for (const key of ["host", "restore", "runtime", "unknown", "flash"])
     for (const dict of [h.zh, h.en])
       assert.equal(typeof dict["restart.incomplete." + key], "string");
 });
-for (const [name, result, expected] of [
+for (const [name, result, expected, status = 200] of [
+  [
+    "timeout",
+    Object.assign(new Error("aborted"), { name: "AbortError" }),
+    /Apply timed out.*Work may still be running/,
+  ],
+  ["gateway timeout", { error: "gateway" }, /Apply timed out.*Work may still be running/, 504],
+  ["concurrent action", { code: "host_busy" }, /An operation is still running/, 409],
+  ["prompt required", { needPrompt: true }, /prompt/i, 400],
   [
     "legacy unknown",
     { ok: true, complete: false, failed: 0, cmd_flash: { ok: true } },
@@ -136,7 +147,7 @@ for (const [name, result, expected] of [
   ],
 ])
   test(`actual Apply interaction renders ${name} as an error without restart or extra writes`, async () => {
-    const h = harness(result);
+    const h = harness(result, status);
     let tree;
     const flush = () => new Promise((r) => setImmediate(r));
     await act(async () => {
@@ -157,7 +168,7 @@ for (const [name, result, expected] of [
         (n) =>
           n.type === "span" &&
           n.props.className === "dshpp-notice is-bad" &&
-          n.children.join("").startsWith("Apply did not complete"),
+          expected.test(n.children.join("")),
       );
       assert(notice.length > 0);
       assert(

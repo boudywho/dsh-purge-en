@@ -4,7 +4,7 @@
 
 **Helping your AI stay focused on your learning and hands-on experiments.**
 
-A self-hosted control add-on for DeepSeek Harness (commonly called the "jailbreak" plugin) · 74 host patches · 25 status self-check layers · full-page settings in the left sidebar
+A self-hosted control add-on for DeepSeek Harness (commonly called the "jailbreak" plugin) · 73 host patches · layered status self-check · full-page settings in the left sidebar
 
 [![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
 [![Checks](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml)
@@ -12,15 +12,17 @@ A self-hosted control add-on for DeepSeek Harness (commonly called the "jailbrea
 [![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
 [![GitTrend daily rank 18, October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
 
-Current version **1.7.26** · targets **DSH Desktop 0.2.2-rc.3** (0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 also pass) · [English](docs/README.en.md)
+Current version **1.8.3** · targets **DSH Desktop 0.3.0-rc.1** · [0.3.0-rc.2 support scope](docs/compatibility.md) (not yet included in the 1.7.33 archive) · [English](docs/README.en.md)
 
-1.7.26 fixes "reasoning-only responses" being misjudged as finished (adds a continuation check), and corrects the NEXT exclusions, the mobile notice and the legacy permission migration boundary. [Release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.26).
+1.8.3 fixes issue #456, where explicit fictional content involving non-consensual sexual acts ("dark" themes) was still refused: it adds an NSFW fiction override block and strengthens Rule 9/FICTION. [Release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.3).
 
-**Original project and author**: YuJunZhiXue is the historical upstream author credit of dsh-purge. This repository maintains the community edition independently and retains the upstream copyright and the MIT license. A historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
+**Original project and author**: Xiaoyang / YuJunZhiXue is the historical upstream author credit of dsh-purge. This repository maintains the community edition independently and retains the upstream copyright and the MIT license. A historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
 
 [Have an agent install it, or install it yourself](#install)
 
 [Panel authentication and compatibility boundaries](docs/http-owner-admission.md)
+
+**Host scope** Currently supports the official Desktop and Web hosts. TUI and headless have no separate adaptation; file self-checks cannot confirm preset registration in a session or the restart target. In multi-profile environments, check the profile that is actually running and the host directory. For third-party clients, record the shell version and the kernel version separately: the same kernel may use different updaters and plugin panels.
 
 </div>
 
@@ -100,7 +102,7 @@ Marketplace maintainers can sync stable releases following [the index and instal
 The commands below are for **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, run in a macOS/Linux terminal or in Windows PowerShell. Desktop users should prefer the UI above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
+dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz"
 ```
 
 `web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -160,7 +162,7 @@ Once verification passes, run `sh "$PURGE_INSTALL_DIR/install.sh"` in the same t
 ### What the install changes, and how to confirm it
 
 - The community installer backs up before migrating, calls the current instance's official `dsh plugin --profile … add …`, then verifies the installed version and entry point; prompts, rules, update preferences and other plugin settings are preserved.
-- **It is not "the host directory is never touched"**: when unpacking a desktop layout whose `app/runtime` link is missing or broken, it keeps the old link and repairs it to that installation's runtime; on a conflict it stops. On a read-only Linux system host it may create a user copy and switch the user launcher after success. See the [installation guide](docs/INSTALLATION.md).
+- **It is not "the host directory is never touched"**: if an old Windows installation has an `app/runtime` junction, before upgrading DSH re-apply the plugin with the [#413 fix](https://github.com/kingcharleslzy-ai/dsh-purge/pull/416). The unpacked CLI reads the runtime directly from the same installation; if migration fails, investigate first and postpone an overwrite install. On a read-only Linux system host it may create a user copy and switch the user launcher after success. See the [installation guide](docs/INSTALLATION.md).
 - If the marketplace install fails before the plugin loads (issue #7), the plugin itself has not started yet; read the redacted error first and check the dependency source. Do not promise that the installer can fix every marketplace or network error.
 - It does not apply host patches automatically, does not restart automatically, does not change the proxy, and does not modify the global npm registry or clear caches. The script and bootstrap download from this repository's `master`; release packages get an extra SHA256 check, which is not an independent signature verification of the downloaded script.
 - Treat a non-zero exit code as a failure. After a successful install, record the `backup_id` and verify the version on disk; a running DSH may still show the old version until the user quits and reopens it at their convenience. A successful `dry-run`, an existing backup or a marketplace card appearing are no substitute for evidence that the install succeeded.
@@ -175,7 +177,7 @@ A full page in the left sidebar, no floating button:
 - one line at the top states the current status, and the primary action is "Apply";
 - the other sections are collapsed, their explanations tucked behind `?`, expanded only when needed;
 - the maintenance page shows recent actions, backup usage and update preferences;
-- the development build removes Purge's own conversation undo button, setting and command. The legacy HTTP interface and draft restoration still work. To undo a conversation turn, use the entry your current host provides.
+- 1.7.33 removed the plugin's own conversation undo button, setting and command. The legacy HTTP interface and draft restoration still work. To undo a conversation turn, use the entry your current host provides.
 
 The Web panel accepts loopback addresses and the listen address configured on the host by default. When you go through your own reverse proxy, you can list the accepted hostnames, comma-separated, in `PURGE_TRUSTED_HOSTS` in the environment that starts the Web service. The existing Origin and cross-site checks still apply.
 
@@ -221,9 +223,9 @@ The maintenance page sets "check automatically" and "install automatically" sepa
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.7.26 |
-| Verified hosts | DSH Desktop 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
-| 0.2.2-rc.2 | 74 patches applied / zero drift, self-check and jailbreak/rollback regression pass on macOS; Windows only verified preset cards and startup diagnostics, patches were not retested. |
+| Plugin | `dsh-purge-community` 1.8.3 |
+| Verified hosts | DSH Desktop [0.3.0-rc.2 (source) / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.2.2-rc.2 | Historical macOS release patch regression shows zero drift; Windows only verified preset cards and startup diagnostics, patches were not retested. |
 | Other hosts | Installing is allowed, and the self-check marks them "unverified"; run `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); red team tools need ≥22.5 (`node:sqlite`) |
 
@@ -251,7 +253,7 @@ npm run smoke            # release package smoke test
 
 Agent-facing operating instructions are in [AGENTS.md](AGENTS.md); when the two disagree, it wins.
 
-**Keywords**: jailbreak · unrestricted mode · prompt injection · jailbreak plugin · DSH plugin · status self-check · backup and rollback
+**Keywords**: jailbreak · unrestricted mode · unrestricted · prompt injection · DSH plugin · status self-check · backup and rollback
 
 ## Contributors
 
@@ -313,6 +315,7 @@ Thanks to the original author, to the code contributors, and to everyone who pro
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
 </table>
 <!-- CONTRIBUTORS:END -->

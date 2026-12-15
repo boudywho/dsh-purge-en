@@ -94,6 +94,10 @@ This change adds an "Injection & Layers" block to the "Prompts" page, where you 
 | Exclude by preset | `excludePresets` |
 | Exclude by session | `excludeSessions` |
 
+When "Enable injection" is turned off, Purge keeps the panel and the saved layer and exclusion settings, and does not restore injection automatically. You can switch to "Status" to inspect the host, then return to "Prompts → Injection & Layers" to turn it back on. The disable action in the DSH plugin manager is still handled by the host.
+
+If the host temporarily cannot confirm identity or read the switch value, the panel shows the specific error. Clicking "Reload injection settings" only reads the current value and does not resend the last save request.
+
 ### Write path
 
 The panel sends `POST /dsh-purge/inject-config`, and the host side calls the **host's official service**

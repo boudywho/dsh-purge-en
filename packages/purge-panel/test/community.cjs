@@ -249,10 +249,7 @@ win.confirm = () => true;
     "original hooks deny section renders in the community build",
   );
   const selfcheckTree = JSON.stringify(tree.toJSON());
-  assert(
-    selfcheckTree.includes("Purge self-check"),
-    "self-check block renders",
-  );
+  assert(selfcheckTree.includes("Purge self-check"), "self-check block renders");
   assert(
     selfcheckTree.includes("Boost tail"),
     "boost toggle renders next to the self-check",
@@ -297,6 +294,61 @@ win.confirm = () => true;
     !writes.some((x) => /apply|restart|revert/.test(x.path)),
     "maintenance never applies host patches or restarts DSH",
   );
+  // Simulate rejection of the first read after a host reload. Unknown
+  // settings must not become a checked, disabled switch or a silent write.
+  const cfg = "/dsh-purge/inject-config";
+  const originalFetch = sandbox.fetch;
+  let reads = 0;
+  sandbox.fetch = async (url, init = {}) => {
+    if (
+      new URL(url, "http://test").pathname === cfg &&
+      init.method !== "POST"
+    ) {
+      reads++;
+      if (reads === 1)
+        return {
+          ok: false,
+          status: 503,
+          text: async () =>
+            JSON.stringify({ error: "owner service unavailable" }),
+        };
+    }
+    return originalFetch(url, init);
+  };
+  const click = async (label) =>
+    act(async () => {
+      button(label).props.onClick();
+      await new Promise((r) => setTimeout(r, 15));
+    });
+  const injection = () =>
+    root
+      .findAllByType("label")
+      .find((x) => x.children.includes("Enable injection"))
+      ?.findByType("input");
+  const before = writes.length;
+  await click("Prompt");
+  assert.equal(injection(), undefined);
+  assert.match(JSON.stringify(tree.toJSON()), /owner service unavailable/);
+  responses[cfg] = { ok: true, config: {} };
+  await click("Reload injection settings");
+  assert.equal(injection(), undefined, "missing boolean is not a default");
+  responses[cfg] = { ok: true, config: { enabled: false } };
+  await click("Reload injection settings");
+  assert.equal(writes.length, before);
+  assert.equal(injection().props.checked, false);
+  assert.equal(injection().props.disabled, false);
+  for (const enabled of [true, false]) {
+    responses[cfg] = { ok: true, config: { enabled } };
+    await act(async () => {
+      await injection().props.onChange({ target: { checked: enabled } });
+    });
+    assert.equal(injection().props.checked, enabled);
+    assert.equal(injection().props.disabled, false);
+    assert.deepEqual(writes.at(-1), { path: cfg, body: { enabled } });
+  }
+  assert.equal(writes.length, before + 2);
+  await click("Status");
+  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Status read failed/);
   await act(async () => tree.unmount());
   for (const life of lifecycle.reverse())
     if (typeof life.dispose === "function") life.dispose();

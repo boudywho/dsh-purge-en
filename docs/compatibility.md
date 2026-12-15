@@ -9,22 +9,33 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.7.26 |
+| Plugin version | `dsh-purge-community` 1.8.3 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.3.0"` |
 | profile | `desktop`, `web` |
 | Per-release state field | `dsh.compatibility.dshReleases` |
 
 | Host release | State | Basis / notes |
 | --- | --- | --- |
-| 0.2.2-rc.3 | `compatible` | Official rc.3 isolated copy, 74 patches (this branch has removed the 14 permission patches) / second apply is idempotent; preset registration through the real Host Loader passes. **Windows rc.3 patches were not retested.** |
+| 0.3.0-rc.2 | `compatible` | Source-only adaptation this time; Purge 1.7.33 does not include it yet. Official signed macOS arm64 and Windows x64 packages verified unpacking, patch application, repeat application and restoration; Windows also verified fallback pnpm. Official npm Web verified patches, panel switches, reload and the first authorized read. |
+| 0.3.0-rc.1 | `compatible` | Supported from the source that includes #407 and the session adaptation. Official macOS arm64 and Windows x64 installers were verified against full digests and tested in isolated directories for unpacking, apply, repeat apply and rollback. The 1.7.28 release package does not include these two fixes. |
+| 0.2.2-rc.3 | `compatible` | Official rc.3 isolated copy applies patches, second apply is idempotent; preset registration through the real Host Loader passes. **Windows rc.3 patches were not retested.** |
 | 0.2.2-rc.2 | `compatible` | Verified in the same batch |
-| 0.2.2-rc.1 | `compatible` | Still not fully adapted: the six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are unfixed (see [§2](#c-boundary)) |
+| 0.2.2-rc.1 | `compatible` | Still not fully adapted: #17/#67/#74 from the old report have not been re-verified item by item on this version yet (see [§2](#c-boundary)) |
 | 0.2.2-alpha.2 | `unknown` | Not declared in the manifest; must not be written as compatible |
 | 0.2.1-rc.5 | `compatible` | Declared by the author; basis and limits in the [DSH Store notes](DSH-STORE.md) |
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
 | Other 0.2.x | Applying is allowed, but `selfcheck` marks it "unverified" | Run `diagnose` first, and do not mistake "can write to disk" for "adapted" |
 | 0.3.0 and above / <0.2.1-rc.1 | Outside the declared range | Do not infer an extra entry from the README range or from neighbouring versions |
+
+### 0.3.0-rc.1 and rc.2 upgrade boundaries
+
+- rc.2's #37 keeps the host-native delegation scope and message attribution. #55, #58, #87 and #88 check the package name and version of split modules and show the error path when modules are missing or mixed.
+
+- On desktop, "no package swap scheduled yet" only means there is currently no scheduled package swap task. If unpacking verification fails, keep the relative path and original archive from the error. New signed files must match the verified archive header, path and full SHA256.
+- Startup keeps waiting for the host to provide login credentials asynchronously. The host has already cleaned up excess cookies itself; when the two corresponding native modules are verified, #91 shows not applicable and keeps port isolation.
+- #40 preserves user paragraphs in the full preset. #55 updates submitted prompts through the new session projection. #87 restores lost user prompt sections after assembly, and #88 checks truncation against the full text while ignoring line-ending differences. #72 only handles old-style whole-text blocks and shows not applicable on the new version. The new version may still put updates into history; Purge's own updates are handled by #55. #58 moves with the history cache to the session storage module.
+- Acceptance did not cover real account requests, a formal profile or graphical desktop quit/restart. Other architectures and later prereleases must be verified separately.
 
 **Reading rules**: DSH Store and the market index read only `dsh.compatibility` from the root manifest; the README range, neighbouring versions or "someone says it works" must not be written as an exact `compatible`. The market index reads `manifest.dsh.compatibility.dsh` per release, and historically undeclared versions keep their original qualification; refreshing the index is enough to see the new range — no uninstalling the plugin, changing user compatibility exemptions or restarting the app.
 
@@ -34,10 +45,10 @@
 
 - **0.1.5, 0.2.0**: below the declared floor `0.2.1-rc.1`, this repository has no adaptation record for these hosts, so they are treated as **unverified (unknown)**. Do not infer usability from "an older host should be simpler".
 - **0.2.1 series**: `tool-subagent` no longer accepts `toolFilter` — the old deny list must first be converted into a native sub-preset plus an `agentPreset` reference on the parent tool (mechanism and stop conditions in [troubleshooting §13](troubleshooting.md#t-preset)). rc.4 is undeclared; rc.1 / rc.2 / rc.3 / rc.5 are declared `compatible`.
-- **0.2.2-rc.1**: still not fully adapted. The six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are not fixed yet; the native message-turn contract test passes, but an exception where a callback lacks messages must still surface — errors must not be swallowed and input must not be dropped. Test scope and open items are in the [diagnostics record](maintenance-022-diagnostics.md).
-- **0.2.2-rc.2 / rc.3**: rc.3 is the primary verification target declared in the header (see [§1](#c-matrix)). rc.3 on Windows was only partially verified — do not write "Windows fully passes".
+- **0.2.2-rc.1**: still not fully adapted. #14/#60/#62 from the old report were removed with the permission patches, and #17/#67/#74 have not been re-verified item by item on this version yet. The native message-turn contract test passes, but an exception where a callback lacks messages must still surface — errors must not be swallowed and input must not be dropped. Test scope and open items are in the [diagnostics record](maintenance-022-diagnostics.md).
+- **0.2.2-rc.2 / rc.3**: historical regression scope is in [§1](#c-matrix). rc.3 on Windows was only partially verified — do not write "Windows fully passes".
 - **0.2.2-alpha.2, rc.4**: `unknown`. `unknown` does not mean "probably fine", it means "no evidence".
-- **NEXT host family**: separate and unverified. Recognising the package name or writing to disk successfully is not proof of full runtime compatibility; #102's full compatibility with the NEXT desktop release is still unconfirmed.
+- **NEXT host family**: unpacking and replacement interception were verified on the signed 2.0.24-next, 2.0.27-next and 2.0.28-next releases for macOS x64 and arm64. When re-verifying, check the DMG digest, development team and app signature in `lib/signed-sidecars.mjs`, and run `node scripts/check-next-sidecars.mjs <Contents/Resources copy>`. #102's full compatibility with the NEXT desktop release is still unconfirmed.
 - Isolated install tests (including the kind in `scripts/check-architecture-runtime.mjs` that rearranges the test fixture layout) only cover the install path, not model behaviour, GUI features or full host patch acceptance.
 
 <a id="c-kernel-prompt"></a>

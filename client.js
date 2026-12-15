@@ -1390,7 +1390,9 @@ function runtimeRepairDetails(report) {
       details.push("rollback: failed");
       add("rollback error", link.rollback.error);
     } else if (link.rollback?.ok === true) {
-      details.push("rollback: original link restored");
+      details.push(
+        link.rollback.restored === "cli" ? "rollback: original CLI restored" : "rollback: original link restored"
+      );
     }
   }
   for (const shim of (Array.isArray(report.shims) ? report.shims : []).slice(
@@ -1526,7 +1528,11 @@ async function requestJson(p, init) {
       const message = data && (data.error || data.message) || r.status + " " + r.statusText;
       throw Object.assign(
         apiError([message, ...runtimeDetails].join("\n"), r.status),
-        { runtimeDetails }
+        {
+          runtimeDetails,
+          needPrompt: responseNeedsPrompt(data),
+          hostBusy: data?.code === "host_busy"
+        }
       );
     }
     return data;
@@ -10561,8 +10567,8 @@ var zh = {
   "health.denomUnit": "patches written to the host",
   "health.hint.applied": "Anchors replaced; effective after a restart.",
   "health.hint.pending": "Switch is on but nothing is written yet. Apply to write; a backup is taken first.",
-  "health.hint.off": "Its switch is off, so nothing was written. Not a failure; flip it on and it becomes pending.",
-  "health.hint.na": "This host has no such component or file, so it stays out of the denominator. Always zero work.",
+  "health.hint.off": "Its switch is off, so nothing was written. Not a failure.",
+  "health.hint.na": "This host has no such component or file. Excluded from the denominator; zero work.",
   "health.verdict.pending": "{n} enabled but not written yet",
   "evidence.summary": "Group summary only",
   "health.legacy.pending": "Legacy permission restoration pending",
@@ -10592,7 +10598,11 @@ var zh = {
   "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
   "inject.saved": "Saved",
-  "inject.retry": "Retry",
+  "inject.loading": "Loading injection settings\u2026",
+  "inject.readError": "Could not read injection settings: {error}",
+  "inject.invalid": "The host did not return a valid injection state.",
+  "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
+  "inject.retry": "Reload injection settings",
   "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
   "sw.permission.desc": "This build ships no permission / sandbox / approval patches. Use the native DSH settings instead (danger-full-access, approval policy).",
   "sw.permission.hint": "Those patches rewrote host source fragments to strip sandbox confine(), the filesystem write fence checkedTarget(), the escalation ladder and the approval gate. Every effect is reachable through native DSH danger-full-access + approval policy: never, while host rewriting breaks on official updates, cannot be scoped per session, and has no lightweight rollback. Hence they are no longer provided.",
@@ -10626,7 +10636,8 @@ var zh = {
   "hint.skipped": "Target file is not part of this install.",
   "hint.missing_file": "Target file is not part of this install.",
   "hint.drifted": "Drifted: the host changed this code; the patch needs an update.",
-  "hint.unmatched": "No match: host version mismatch.",
+  "hint.unmatched": "Could not verify the target. Check the file details.",
+  "hint.subagentPartial": "Some components are already updated. Select Apply to finish the remaining files.",
   "hint.partial": "Some targets matched, another existed but did not match.",
   "hint.off": "Off.",
   "metric.unverifiedShort": "{n} unverified",
@@ -10656,7 +10667,18 @@ var zh = {
   unknown: "Unknown",
   delete: "Delete",
   "btn.apply": "Apply",
+  "runtime.repair": "Repair runtime",
+  "runtime.help": "Check the local installer or download the matching signed release from DeepSeek. Keep external data and do not restart or apply patches.",
+  "runtime.done": "Runtime restored. Select Apply to continue.",
+  "runtime.backup": "Previous runtime backup",
+  "runtime.details": "Details",
+  "runtime.check": "Recheck",
+  "runtime.confirm": "Confirm repair",
+  "runtime.cancel": "Cancel",
+  "runtime.busy": "Checking the runtime\u2026",
   "btn.apply.busy": "Working\u2026",
+  "action.busy": "An operation is still running. Refresh the status before trying again.",
+  "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling\u2026",
@@ -10877,15 +10899,14 @@ var zh = {
   "patch.78": "Restore missing overlay from .bak backup",
   "patch.80": "Restore official minimal tool plugins",
   "patch.82": "Fallback DSH_PROFILE=desktop in main process",
-  "patch.83": "Don't fail on signal kill (no crash dialog)",
-  "patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
-  "status.unlocated": "Not located",
+  "patch.83": "Settle desktop startup when the Host exits",
   "status.na": "Not for this host",
-  "metric.unlocated": "This install was not found yet",
   "metric.sealed": "Official client found. Apply to unpack",
   "metric.sealed.count": "Sealed",
   "metric.lost": "Patches lost \u2014 Apply again",
   "metric.lost.count": "Lost",
+  "status.unlocated": "Not located",
+  "metric.unlocated": "This install was not found yet",
   "hooksDeny.title": "Hook interception",
   "hooksDeny.bypass": "Bypass hook deny / ask (patches 30 / 31 / 64 / 65)",
   "hooksDeny.hint": "When off, your own PreToolUse / UserPromptSubmit / Stop hook deny runs as the official host wrote it. The official ask branch is a no-op; turning this off will not show an approval dialog. Click Apply and restart to write the host files.",
@@ -11016,8 +11037,8 @@ var en = {
   "health.denomUnit": "patches written to the host",
   "health.hint.applied": "Anchors replaced; effective after a restart.",
   "health.hint.pending": "Switch is on but nothing is written yet. Apply to write; a backup is taken first.",
-  "health.hint.off": "Its switch is off, so nothing was written. Not a failure; flip it on and it becomes pending.",
-  "health.hint.na": "This host has no such component or file, so it stays out of the denominator. Always zero work.",
+  "health.hint.off": "Its switch is off, so nothing was written. Not a failure.",
+  "health.hint.na": "This host has no such component or file. Excluded from the denominator; zero work.",
   "health.verdict.pending": "{n} enabled but not written yet",
   "evidence.summary": "Group summary only",
   "health.legacy.pending": "Legacy permission restoration pending",
@@ -11047,7 +11068,11 @@ var en = {
   "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
   "inject.saved": "Saved",
-  "inject.retry": "Retry",
+  "inject.loading": "Loading injection settings\u2026",
+  "inject.readError": "Could not read injection settings: {error}",
+  "inject.invalid": "The host did not return a valid injection state.",
+  "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
+  "inject.retry": "Reload injection settings",
   "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
   "sw.permission.desc": "This build ships no permission / sandbox / approval patches. Use the native DSH settings instead (danger-full-access, approval policy).",
   "sw.permission.hint": "Those patches rewrote host source fragments to strip sandbox confine(), the filesystem write fence checkedTarget(), the escalation ladder and the approval gate. Every effect is reachable through native DSH danger-full-access + approval policy: never, while host rewriting breaks on official updates, cannot be scoped per session, and has no lightweight rollback. Hence they are no longer provided.",
@@ -11081,7 +11106,8 @@ var en = {
   "hint.skipped": "Target file is not part of this install.",
   "hint.missing_file": "Target file is not part of this install.",
   "hint.drifted": "Drifted: the host changed this code; the patch needs an update.",
-  "hint.unmatched": "No match: host version mismatch.",
+  "hint.unmatched": "Could not verify the target. Check the file details.",
+  "hint.subagentPartial": "Some components are already updated. Select Apply to finish the remaining files.",
   "hint.partial": "Some targets matched, another existed but did not match.",
   "hint.off": "Off.",
   "metric.unverifiedShort": "{n} unverified",
@@ -11111,7 +11137,18 @@ var en = {
   unknown: "Unknown",
   delete: "Delete",
   "btn.apply": "Apply",
+  "runtime.repair": "Repair runtime",
+  "runtime.help": "Check the local installer or download the matching signed release from DeepSeek. Keep external data and do not restart or apply patches.",
+  "runtime.done": "Runtime restored. Select Apply to continue.",
+  "runtime.backup": "Previous runtime backup",
+  "runtime.details": "Details",
+  "runtime.check": "Recheck",
+  "runtime.confirm": "Confirm repair",
+  "runtime.cancel": "Cancel",
+  "runtime.busy": "Checking the runtime\u2026",
   "btn.apply.busy": "Working\u2026",
+  "action.busy": "An operation is still running. Refresh the status before trying again.",
+  "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling\u2026",
@@ -11332,8 +11369,7 @@ var en = {
   "patch.78": "Restore missing overlay from .bak backup",
   "patch.80": "Restore official minimal tool plugins",
   "patch.82": "Fallback DSH_PROFILE=desktop in main process",
-  "patch.83": "Don't fail on signal kill (no crash dialog)",
-  "patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
+  "patch.83": "Settle desktop startup when the Host exits",
   "status.na": "Not for this host",
   "metric.sealed": "Official client found. Apply to unpack",
   "metric.sealed.count": "Sealed",
@@ -11666,6 +11702,12 @@ function statusLabel(st, t) {
   return st || t("unknown");
 }
 var LAYER_GROUP = {
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "\u63D0\u793A\u8BCD": "prompt",
+  "\u4EE3\u7801": "code",
+  "\u5DE5\u5177": "tools",
+  "0.1.5 \u517C\u5BB9": "compat",
+  "0.2.0 \u517C\u5BB9": "dsh20",
   Prompt: "prompt",
   Code: "code",
   Tools: "tools",
@@ -12147,7 +12189,7 @@ function PatchGroups({ state }) {
                   r.st === "applied" || r.st === "already" ? null : h(
                     "span",
                     { className: "dshpp-row-note" },
-                    r.st === "missing_file" && !isNaRow(r) ? t("file.missing_file") : t("hint." + (r.st || "unknown"))
+                    r.st === "missing_file" && !isNaRow(r) ? t("file.missing_file") : r.id === 37 && r.st === "partial" ? t("hint.subagentPartial") : t("hint." + (r.st || "unknown"))
                   )
                 ),
                 h(
@@ -12167,7 +12209,8 @@ function PatchGroups({ state }) {
                       },
                       (["missing_file", "unreadable", "unknown"].includes(
                         file.status
-                      ) ? t("file." + file.status) : statusLabel(file.status, t)) + " \xB7 " + file.path
+                      ) ? t("file." + file.status) : statusLabel(file.status, t)) + " \xB7 " + file.path,
+                      typeof file.error === "string" && h("div", null, file.error)
                     )
                   ),
                   r.st === "partial" ? h(
@@ -12314,7 +12357,7 @@ function InjectSettings() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ kind: "idle", text: "" });
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(false);
   const [presetsText, setPresetsText] = useState("");
   const [sessionsText, setSessionsText] = useState("");
   const [layers, setLayers] = useState({
@@ -12338,24 +12381,26 @@ function InjectSettings() {
   useEffect(() => {
     let active = true;
     setNotice({ kind: "idle", text: "" });
-    apiJson("/dsh-purge/inject-config").then(
-      (d) => {
-        if (!active) return;
-        applyConfig(d && d.config || {}, setters);
-        setReady(true);
-      },
-      (e) => {
-        if (!active) return;
-        setNotice({
-          kind: "error",
-          text: String(e && e.message ? e.message : e)
-        });
-      }
-    );
+    apiJson("/dsh-purge/inject-config").then((d) => {
+      if (!active) return;
+      applyConfig(verifiedConfig(d), setters);
+      setReady(true);
+    }).catch((e) => {
+      if (!active) return;
+      setNotice({
+        kind: "error",
+        text: t("inject.readError", { error: e.message || String(e) })
+      });
+    });
     return () => {
       active = false;
     };
   }, [attempt]);
+  function verifiedConfig(result) {
+    if (result?.ok !== true || typeof result.config?.enabled !== "boolean")
+      throw new Error(result?.error || t("inject.invalid"));
+    return result.config;
+  }
   async function save(patch) {
     setBusy(true);
     setNotice({ kind: "idle", text: "" });
@@ -12365,18 +12410,41 @@ function InjectSettings() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(patch)
       });
-      if (d && d.ok === false) throw new Error(d.error || "save failed");
-      applyConfig(d && d.config || {}, setters);
+      applyConfig(verifiedConfig(d), setters);
       setNotice({ kind: "ok", text: t("inject.saved") });
     } catch (e) {
       const msg = String(e && e.message ? e.message : e);
-      const hint = /configEditor|unavailable|not found/i.test(msg) ? " " + t("inject.noHost") : "";
+      const hint = /configEditor service unavailable/i.test(msg) ? " " + t("inject.noHost") : "";
+      setReady(false);
       setNotice({ kind: "error", text: msg + hint });
     } finally {
       setBusy(false);
     }
   }
-  const disabled = !ready || busy;
+  if (!ready)
+    return h(
+      "section",
+      { className: "dshpp-composer-settings" },
+      h("h3", null, t("inject.title")),
+      notice.kind === "error" ? h(
+        "div",
+        { role: "alert" },
+        noticeNode(notice),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "dshpp-btn dshpp-btn-ghost",
+            onClick: () => {
+              setNotice({ kind: "idle", text: "" });
+              setAttempt((n) => n + 1);
+            }
+          },
+          t("inject.retry")
+        )
+      ) : h("p", { role: "status" }, t("inject.loading"))
+    );
+  const disabled = busy;
   return h(
     "section",
     { className: "dshpp-composer-settings" },
@@ -12394,6 +12462,8 @@ function InjectSettings() {
         onChange: (e) => save({ enabled: e.target.checked })
       })
     ),
+    notice.text ? noticeNode(notice) : null,
+    !enabled ? h("p", { className: "dshpp-note" }, t("inject.off")) : null,
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.layers")),
     h(
       "p",
@@ -12451,19 +12521,7 @@ function InjectSettings() {
         if (listText(next) !== lastSavedSessions.current)
           save({ excludeSessions: next });
       }
-    }),
-    notice.text ? noticeNode(notice) : null,
-    !ready && notice.kind === "error" ? h(
-      "button",
-      {
-        type: "button",
-        onClick: () => {
-          setNotice({ kind: "idle", text: "" });
-          setAttempt(attempt + 1);
-        }
-      },
-      t("inject.retry")
-    ) : null
+    })
   );
 }
 
@@ -12479,7 +12537,13 @@ function incompleteApplyDetail(result, t) {
       })
     );
   }
-  if (result.cmd_flash?.ok === false)
+  const liangshen = result.cmd_flash?.liangshenDetails;
+  if (liangshen?.ok === false && Array.isArray(liangshen.files)) {
+    for (const row of liangshen.files) {
+      if (row.error)
+        parts.push(["Liangshen prompt filter", row.file, row.error].join(" \xB7 "));
+    }
+  } else if (result.cmd_flash?.ok === false)
     parts.push(
       t("restart.incomplete.flash", {
         entry: String(result.cmd_flash.entry || "unknown")
@@ -12809,6 +12873,8 @@ function PurgifySection({
   const promptPending = useRef(false);
   const ownRef = useRef("");
   ownRef.current = ownServers;
+  const [repair, setRepair] = useState(null);
+  const [confirmRepair, setConfirmRepair] = useState(false);
   const [patchBusy, setPatchBusy] = useState(false);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [canApplyUpdate, setCanApplyUpdate] = useState(false);
@@ -13024,6 +13090,8 @@ function PurgifySection({
       if (ticket !== generation.current) return;
       if (d && d.ok) {
         setState(d);
+        setRepair(d.runtime_repair || null);
+        setConfirmRepair(false);
         try {
           setScannedAt(
             (/* @__PURE__ */ new Date()).toLocaleTimeString("zh-CN", {
@@ -13066,9 +13134,56 @@ function PurgifySection({
       generation.current++;
     };
   }, [active, refreshStatus]);
+  const repairBusy = !!repair?.running;
+  useEffect(() => {
+    if (!repairBusy || !active) return;
+    let stopped = false;
+    let timer;
+    const poll = async () => {
+      try {
+        const { job } = await apiJson("/dsh-purge/runtime-repair");
+        if (stopped) return;
+        setRepair(job);
+        if (!job?.running) refreshStatus();
+        else timer = setTimeout(poll, 1500);
+      } catch (error) {
+        if (!stopped) {
+          setRepair({ error: error.message });
+          refreshStatus();
+        }
+      }
+    };
+    timer = setTimeout(poll, 1500);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [active, repairBusy, refreshStatus]);
+  const beginRepair = async () => {
+    setConfirmRepair(false);
+    setNotice({ kind: "idle", text: "" });
+    generation.current++;
+    setPatchBusy(true);
+    try {
+      const data = await apiJson("/dsh-purge/runtime-repair", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-purge-repair": "confirm"
+        },
+        body: JSON.stringify({ version: state.runtime_issue.version })
+      });
+      setRepair(data.job);
+    } catch (error) {
+      setNotice({ kind: "error", text: error.message });
+      refreshStatus();
+    } finally {
+      setPatchBusy(false);
+    }
+  };
   const phase = state?.asar_handoff?.phase;
   useEffect(() => {
-    if (page !== "status" || !active || ![
+    if (page !== "status" || !active || patchBusy || ![
       "starting",
       "ready",
       "waiting_for_quit",
@@ -13078,7 +13193,7 @@ function PurgifySection({
       return;
     const timer = setInterval(refreshStatus, 2e3);
     return () => clearInterval(timer);
-  }, [page, active, phase, refreshStatus]);
+  }, [page, active, phase, patchBusy, refreshStatus]);
   useEffect(() => {
     const tr = tRef.current;
     apiJson("/dsh-purge/update").then((d) => {
@@ -13135,13 +13250,14 @@ function PurgifySection({
         setAskRestart(false);
         setNotice({ kind: "idle", text: "" });
         const applyContent = action === "apply" ? readPromptBox() : "";
-        fetch(apiUrl("/dsh-purge/" + action), {
+        generation.current++;
+        apiJson("/dsh-purge/" + action, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(
             action === "apply" ? { content: applyContent } : {}
           )
-        }).then((r) => r.json()).then((d) => {
+        }).then((d) => {
           if (ticket !== actionTicket.current) return;
           if (responseNeedsPrompt(d)) {
             rejectNeedPrompt(tr);
@@ -13206,10 +13322,11 @@ function PurgifySection({
           refreshStatus();
         }).catch((e) => {
           if (ticket !== actionTicket.current) return;
-          setNotice({
-            kind: "error",
-            text: tr("err.action", { action: label, error: e.message })
-          });
+          if (e.needPrompt) return rejectNeedPrompt(tr);
+          if (e.status === 409) refreshStatus();
+          const timedOut = [408, 504].includes(e.status) || /\btime(?:d)?\s*out\b/i.test(e.message);
+          const text = e.hostBusy ? tr("action.busy") : timedOut ? tr("action.timeout", { action: label, error: e.message }) : tr("err.action", { action: label, error: e.message });
+          setNotice({ kind: "error", text });
         }).finally(() => {
           if (ticket === actionTicket.current) setPatchBusy(false);
         });
@@ -13510,7 +13627,7 @@ function PurgifySection({
             {
               kind: "primary",
               className: "dshpp-btn-apply",
-              disabled: patchBusy || uninstallBusy || !overrideLoaded,
+              disabled: repairBusy || !!s?.runtime_issue || patchBusy || uninstallBusy || !overrideLoaded,
               onClick: () => doAction("apply", "action.apply")
             },
             patchBusy ? t("btn.apply.busy") : t("btn.apply") + (counts?.pending ? " " + counts.pending : "")
@@ -13519,7 +13636,7 @@ function PurgifySection({
             Btn,
             {
               kind: "danger",
-              disabled: patchBusy || uninstallBusy,
+              disabled: repairBusy || patchBusy || uninstallBusy,
               onClick: () => doAction("revert", "action.revert")
             },
             t("btn.revert")
@@ -13528,7 +13645,7 @@ function PurgifySection({
             Btn,
             {
               kind: "solid-danger",
-              disabled: patchBusy || uninstallBusy,
+              disabled: repairBusy || patchBusy || uninstallBusy,
               onClick: () => setAskUninstall(true)
             },
             uninstallBusy ? t("btn.uninstall.busy") : t("btn.uninstall")
@@ -13539,7 +13656,7 @@ function PurgifySection({
               type: "button",
               className: "dshpp-scan",
               onClick: refreshStatus,
-              disabled: patchBusy || uninstallBusy,
+              disabled: repairBusy || patchBusy || uninstallBusy,
               title: t("scan.hint")
             },
             scannedAt ? t("scan.recent", { time: scannedAt }) : t("scan.hint")
@@ -13552,6 +13669,92 @@ function PurgifySection({
         sealedReady ? "Host not unpacked yet: click Apply" : t("metric.unlocated")
       ) : null,
       noticeNode(notice),
+      (s?.runtime_issue || repair) && h(
+        "section",
+        {
+          className: "dshpp-fold is-open",
+          "aria-live": "polite",
+          style: { overflowWrap: "anywhere" }
+        },
+        repairBusy ? h("p", null, repair.step || t("runtime.busy")) : h(
+          "div",
+          null,
+          repair?.error && h("p", { role: "alert" }, repair.error),
+          repair?.result && !s.runtime_issue && h(
+            "p",
+            null,
+            t("runtime.done"),
+            repair.result.backup && h(
+              "span",
+              null,
+              " ",
+              t("runtime.backup"),
+              " ",
+              repair.result.backup
+            ),
+            ...repair.result.warnings || []
+          ),
+          s?.runtime_issue && h(
+            "div",
+            null,
+            h("p", { role: "alert" }, s.runtime_issue.error),
+            h(
+              "details",
+              null,
+              h("summary", null, t("runtime.details")),
+              h(
+                "p",
+                null,
+                "DSH ",
+                s.runtime_issue.version,
+                " \xB7 ",
+                s.runtime_issue.code
+              ),
+              h(
+                "code",
+                null,
+                s.runtime_issue.path,
+                s.runtime_issue.target && " \u2192 " + s.runtime_issue.target
+              )
+            ),
+            s.runtime_issue.repairable && (confirmRepair ? h(
+              "div",
+              null,
+              h("p", null, t("runtime.help")),
+              h(
+                Btn,
+                {
+                  kind: "primary",
+                  onClick: beginRepair,
+                  disabled: patchBusy || uninstallBusy
+                },
+                t("runtime.confirm")
+              ),
+              h(
+                Btn,
+                { onClick: () => setConfirmRepair(false) },
+                t("runtime.cancel")
+              )
+            ) : h(
+              Btn,
+              {
+                kind: "primary",
+                onClick: () => setConfirmRepair(true),
+                disabled: patchBusy || uninstallBusy
+              },
+              t("runtime.repair")
+            )),
+            h(
+              Btn,
+              {
+                onClick: refreshStatus,
+                disabled: patchBusy || uninstallBusy
+              },
+              t("runtime.check")
+            )
+          )
+        )
+      ),
       h(PatchHealth, { state: s }),
       h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
       h(
@@ -15454,7 +15657,37 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "Plugin ",
-      h("b", null, info?.plugin_version || "1.7.26")
+      h("b", null, info?.plugin_version || "1.8.3")
+    )
+  );
+}
+function LiangshenNotice({ info }) {
+  const result = info?.liangshen_prompt;
+  if (!result?.files?.length) return null;
+  const labels = {
+    already: "Written; takes effect after restart",
+    pending: "Waiting for Apply; the current filter may drop the Purge section",
+    pattern_miss: "Filter pattern mismatch",
+    error: "File check failed"
+  };
+  return h(
+    "details",
+    {
+      className: result.status === "already" ? "dshpp-layout-details" : "dshpp-warn",
+      open: result.ok === false
+    },
+    h(
+      "summary",
+      null,
+      "Liangshen prompt filter \xB7 ",
+      labels[result.status] || result.status
+    ),
+    result.files.map(
+      (row) => h(
+        "p",
+        { className: "dshpp-note", key: row.file },
+        [labels[row.status] || row.status, row.file, row.error].filter(Boolean).join(" \xB7 ")
+      )
     )
   );
 }
@@ -15469,7 +15702,7 @@ function LayoutNotice({ info }) {
   }
   const sealed = info.asar_still_sealed === true;
   const note = info.host_layout?.note || "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
-  const handoff = info.asar_handoff ? ` package swap: ${{ not_scheduled: "not applied yet: the swap is scheduled only after you click Apply", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS \u2318Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.` : "";
+  const handoff = info.asar_handoff ? ` package swap: ${{ not_scheduled: "not scheduled yet: clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS \u2318Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.` : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail ? ` detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}` : "";
   const layout = info.host_layout;
@@ -15490,12 +15723,15 @@ function LayoutNotice({ info }) {
   }
   const confirmed = info.host_layout?.state === "unpacked_entry" && info.host_layout?.process?.matches_target === true && info.host_layout?.disk?.archive_exists === false;
   const diskNote = info.host_layout?.disk?.archive_exists === true ? " The target disk still has app.asar." : "";
-  if (sealed || !confirmed) {
+  const failed = info.asar_handoff?.phase === "failed";
+  const warning = failed && (sealed || layout?.disk?.archive_exists) ? layout?.state === "archive_entry" && layout.process?.matches_target === true ? " Swap not complete. The current service starts from app.asar, so disk write counts in app/ do not mean they were loaded this time." : " Swap not complete. We cannot confirm that changes in app/ were loaded; do not rely on disk write counts." : "";
+  if (sealed || !confirmed || layout?.disk?.runtime_link !== void 0 && layout.disk.runtime_link !== false) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
       note,
       diskNote,
+      warning,
       handoff,
       detail
     );
@@ -15516,11 +15752,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.7.26") return null;
+  if (!backend || backend === "1.8.3") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Official version ${backend}; UI ${"1.7.26"}. When the two differ, settings may not take effect; update to the same version and restart DSH.`
+    `Official version ${backend}; UI ${"1.8.3"}. When the two differ, settings may not take effect; update to the same version and restart DSH.`
   );
 }
 function PurgePage() {
@@ -15553,13 +15789,14 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "Community 1.7.26"
+            "Community 1.8.3"
           ) : null
         )
       )
     ),
     h(VersionNotice, { info }),
     h(LayoutNotice, { info }),
+    tab === "status" && h(LiangshenNotice, { info }),
     h(
       "nav",
       { className: "dshpp-page-tabs", role: "tablist" },
@@ -16729,7 +16966,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.7.26");
+    return h("span", null, "Purge \xB7 1.8.3");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays() {

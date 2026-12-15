@@ -60,7 +60,7 @@ async function bootRoutes(t, hostEntries = []) {
   process.env.DSH_HOME = home;
   delete process.env.PURGE_TRUSTED_HOSTS;
 
-  const { apply, installWebServer } = await import("../lib/index.js");
+  const { apply } = await import("../lib/index.js");
 
   class Web extends Service {
     constructor(ctx) {
@@ -89,7 +89,6 @@ async function bootRoutes(t, hostEntries = []) {
   await ctx.plugin(Connection);
   await ctx.plugin(Web);
   try { apply(ctx, { enabled: false }); } catch { /* only whether the web route got mounted matters here */ }
-  if (hostEntries.length) installWebServer(ctx, {});
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   t.after(async () => {

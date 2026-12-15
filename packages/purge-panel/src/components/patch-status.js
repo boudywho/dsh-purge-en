@@ -51,6 +51,12 @@ export function shimKind(v) {
 }
 
 export const LAYER_GROUP = {
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "\u63d0\u793a\u8bcd": "prompt",
+  "\u4ee3\u7801": "code",
+  "\u5de5\u5177": "tools",
+  "0.1.5 \u517c\u5bb9": "compat",
+  "0.2.0 \u517c\u5bb9": "dsh20",
   Prompt: "prompt",
   Code: "code",
   Tools: "tools",
@@ -639,7 +645,9 @@ export function PatchGroups({ state }) {
                             { className: "dshpp-row-note" },
                             r.st === "missing_file" && !isNaRow(r)
                               ? t("file.missing_file")
-                              : t("hint." + (r.st || "unknown")),
+                              : r.id === 37 && r.st === "partial"
+                                ? t("hint.subagentPartial")
+                                : t("hint." + (r.st || "unknown")),
                           ),
                     ),
                     h(
@@ -667,6 +675,8 @@ export function PatchGroups({ state }) {
                               : statusLabel(file.status, t)) +
                               " · " +
                               file.path,
+                            typeof file.error === "string" &&
+                              h("div", null, file.error),
                           ),
                         ),
 

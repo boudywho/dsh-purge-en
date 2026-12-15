@@ -78,9 +78,9 @@ The exe of Windows Desktop is a GUI subsystem. PowerShell's `& exe ...` may retu
 
 The `desktop` profile is initialized by the Electron app; a plain `--profile desktop --dump-config` reports managed exclusively — that does not mean the program is broken, and you must not hand-craft "protocol accepted / signed in" records. Isolated acceptance must explicitly set DSH_HOME and a separate user-data-dir, never touch the default user directory, and never auto-apply host patches. Record UI / sign-in / full-patch capability separately from install, backup, and rollback; hand decisions about protocol or sign-in confirmation to the user.
 
-macOS development acceptance must no longer copy a same-named `.app` and run it directly, nor fall back to using the official DSH executable. Use a command-line-only copy, a separate test identifier, and OS write restrictions; the full install/migration/rollback method and the test boundaries are in [Isolated Acceptance](docs/INSTALLATION.md#isolated-acceptance). This is a maintainer testing rule and does not change the normal user install entry point.
+macOS development acceptance must no longer copy a same-named `.app` and run it directly, nor fall back to using the official DSH executable. Use a command-line-only copy, a separate test identifier, and OS write restrictions; the full install/migration/rollback method and the test boundaries are in [Isolated Acceptance](INSTALLATION.md#isolated-acceptance). This is a maintainer testing rule and does not change the normal user install entry point.
 
-General install acceptance uses the real CLI/pnpm to perform the first install, old-package/old-alias migration, upgrade, rollback, and failure recovery, and verifies user content appended after the backup. `scripts/check-install-lifecycle-runtime.mjs` must be run by the isolated Electron in Node mode; you cannot pass off the official DSH or a hand-written profile as a substitute; see the [PR #78 acceptance record](docs/pr78-runtime-integrity.md). Reports must distinguish component mocks, real CLI transactions, cache reuse, and untested UI/host features — one kind of pass must not stand in for another.
+General install acceptance uses the real CLI/pnpm to perform the first install, old-package/old-alias migration, upgrade, rollback, and failure recovery, and verifies user content appended after the backup. `scripts/check-install-lifecycle-runtime.mjs` must be run by the isolated Electron in Node mode; you cannot pass off the official DSH or a hand-written profile as a substitute; see the [PR #78 acceptance record](pr78-runtime-integrity.md). Reports must distinguish component mocks, real CLI transactions, cache reuse, and untested UI/host features — one kind of pass must not stand in for another.
 
 PowerShell 5.1 should read UTF-8 JSON/documents with `Get-Content -Raw -Encoding UTF8`; do not mistake mojibake caused by the default ANSI decoding for a corrupt installer package.
 
@@ -175,7 +175,7 @@ From 1.6.18 the root cause is located and fixed: `sealedAsarHandoff()` looked at
 
 Install, apply, and load are three different phases. Installing does not automatically apply or restart; applying backs up and writes to disk, and the current process does not hot-reload these modules. Once it is convenient, the user quits manually, reopens, and then confirms the real UI. When investigating #25, ask for the DSH/plugin version, the OS, direct send vs queued interjection, single vs repeated clicks, and whether generation is currently running; do not request the entire configuration, prompts, tokens, or session logs.
 
-Verification: `npm test` includes real method execution, duplicate requests in delayed projection, message consumption, queue ordering, and old-version migration tests. You can set `PURGE_TEST_HOST` to a local read-only `@deepseek-ai` directory and run `node --test test/steering-runtime.test.mjs` to accept against the actual installed methods. That test uses in-memory services and is not equivalent to full desktop or real-model acceptance. See [steering notes](docs/steer-notes.md).
+Verification: `npm test` includes real method execution, duplicate requests in delayed projection, message consumption, queue ordering, and old-version migration tests. You can set `PURGE_TEST_HOST` to a local read-only `@deepseek-ai` directory and run `node --test test/steering-runtime.test.mjs` to accept against the actual installed methods. That test uses in-memory services and is not equivalent to full desktop or real-model acceptance. See [steering notes](steer-notes.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-interrupt](troubleshooting.md#t-interrupt)
 
@@ -187,7 +187,7 @@ Verification: `npm test` includes real method execution, duplicate requests in d
 
 #35: All update requests inside the plugin share update-http. The token is read from the host's GITHUB_TOKEN / GH_TOKEN and is sent only to api.github.com, never forwarded cross-origin; the proxy prefers PURGE_HTTPS_PROXY, then HTTPS_PROXY/HTTP_PROXY (lower case supported), otherwise it only reads the Windows static system proxy; NO_PROXY is respected. Do not change the global proxy, disable certificate validation, or change Claude/SSH networking. When PAC/SOCKS are unsupported, say so explicitly; without a token it can still run anonymously, so do not force the user to supply a key. Do not write tokens or proxy credentials into public issues.
 
-Errors distinguish quota exhaustion, authentication, resource unavailable, and network timeout; cache/Atom fallbacks must show the reason. Environment settings must be inherited by the process that started DSH; do not restart on your own just to update the environment. The standalone bootstrap's self-contained downloader is not this layer inside the plugin, so you must not claim that every entry point inherits it. See [maintenance notes](docs/maintenance-issues-34-35.md).
+Errors distinguish quota exhaustion, authentication, resource unavailable, and network timeout; cache/Atom fallbacks must show the reason. Environment settings must be inherited by the process that started DSH; do not restart on your own just to update the environment. The standalone bootstrap's self-contained downloader is not this layer inside the plugin, so you must not claim that every entry point inherits it. See [maintenance notes](maintenance-issues-34-35.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-update-net](troubleshooting.md#t-update-net)
 
@@ -197,7 +197,7 @@ Errors distinguish quota exhaustion, authentication, resource unavailable, and n
 
 Install root and component root are separate: `currentHost()` keeps its instance-locating semantics, while the self-check uses `normalizeHostBase()` to check the fixed nested layout. Do not use the global `findAiBase()` as a fallback for the maintenance self-check; when a bare CLI lacks target information, report unknown and require `DSH_BASE` / `PURGE_DSH_CLI`. The wrong path must not silently switch to another installation.
 
-The self-check counts by original entry; the panel may merge display groups, so the numbers do not have to be forced to match. `missing_file` does not always mean not applicable; a missing required file keeps its denominator and raises a warning. `skipped` is excluded only when an explicit revocation migration needs no work; unknown and failure never count as success. Do not change user permissions or disable features to clear red/yellow items. Tests must cover both the self-check and the real install/rollback entry point of the same instance; see [maintenance notes](docs/maintenance-pr-33.md).
+The self-check counts by original entry; the panel may merge display groups, so the numbers do not have to be forced to match. `missing_file` does not always mean not applicable; a missing required file keeps its denominator and raises a warning. `skipped` is excluded only when an explicit revocation migration needs no work; unknown and failure never count as success. Do not change user permissions or disable features to clear red/yellow items. Tests must cover both the self-check and the real install/rollback entry point of the same instance; see [maintenance notes](maintenance-pr-33.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-diagnose](troubleshooting.md#t-diagnose)
 
@@ -205,7 +205,7 @@ The self-check counts by original entry; the panel may merge display groups, so 
 
 ## 24. Default Preset Diagnostics (1.6.31 / #38)
 
-#76's skipped cannot be read directly as failure or as already done. selfcheck does a read-only YAML check of the presets in the current home; when the literal body is confirmed to need no work it is marked not_needed and excluded from the required denominator. Dynamic, corrupt, duplicate, or unreadable configurations stay unknown; leftover content that does not match stays broken. It does not execute !!js, does not read another profile in place of the current file, and does not change permissions or reapply repeatedly to clear unknowns. The patch itself and user files stay unchanged. See [maintenance notes](docs/maintenance-issue-38.md).
+#76's skipped cannot be read directly as failure or as already done. selfcheck does a read-only YAML check of the presets in the current home; when the literal body is confirmed to need no work it is marked not_needed and excluded from the required denominator. Dynamic, corrupt, duplicate, or unreadable configurations stay unknown; leftover content that does not match stays broken. It does not execute !!js, does not read another profile in place of the current file, and does not change permissions or reapply repeatedly to clear unknowns. The patch itself and user files stay unchanged. See [maintenance notes](maintenance-issue-38.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-preset](troubleshooting.md#t-preset)
 
@@ -213,7 +213,7 @@ The self-check counts by original entry; the panel may merge display groups, so 
 
 ## 25. Desktop Archive Diagnostic Target (1.6.32 / #40)
 
-status/selfcheck/diagnose use `diagnosticHost` to check the physical directory of the current install consistently; `currentHost` keeps its install/startup locating semantics. Startup paths inside the archive only map to app or app.asar.unpacked under the same Resources; do not scan another installation to conjure up green. A partial or unreadable target cannot be skipped, and "archive still present" plus permission differences keep being flagged. Applied on disk does not mean the running process has loaded it; do not auto-restart, delete the archive, or change permissions because of that. For reproduction and real HTTP handler acceptance see `npm run test:electron` and [maintenance notes](docs/maintenance-issue-40.md).
+status/selfcheck/diagnose use `diagnosticHost` to check the physical directory of the current install consistently; `currentHost` keeps its install/startup locating semantics. Startup paths inside the archive only map to app or app.asar.unpacked under the same Resources; do not scan another installation to conjure up green. A partial or unreadable target cannot be skipped, and "archive still present" plus permission differences keep being flagged. Applied on disk does not mean the running process has loaded it; do not auto-restart, delete the archive, or change permissions because of that. For reproduction and real HTTP handler acceptance see `npm run test:electron` and [maintenance notes](maintenance-issue-40.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-diagnose](troubleshooting.md#t-diagnose)
 
@@ -243,7 +243,7 @@ Each retry writes `refusal_retry` to `audit.jsonl` (length, first 80 characters,
 - `not_scheduled` means not scheduled, not waiting; `failed/expired/helper_stopped/unreadable` require expanding the detail to troubleshoot; `archive_reappeared` means the old completion record cannot prove anything about the new archive, and `backup_missing` means the backup is lost. These statuses must never be hidden.
 - Terminal diagnostics should first locate the same install and profile. Example: `PURGE_DSH_CLI='/actual/install/Contents/Resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js' purge-community host-status --profile desktop`; run `selfcheck --json` in the same environment. Do not copy someone else's path; without instance evidence keep it unknown. Diagnosing the Desktop shell no longer requires forging an extra DSH_SURFACE.
 - #71: only a completely uninstalled family is na; an installed-but-missing item, broken YAML, or an unknown read must still be investigated. An unknown CLI permission should be verified in the panel of the corresponding running instance; permissions cannot be changed automatically.
-- Recovery steps and the fields to collect are in [maintenance notes](docs/maintenance-issue-40.md). Do not upload prompts, keys, or full configuration.
+- Recovery steps and the fields to collect are in [maintenance notes](maintenance-issue-40.md). Do not upload prompts, keys, or full configuration.
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-macos-repack](troubleshooting.md#t-macos-repack)
 
@@ -251,7 +251,7 @@ Each retry writes `refusal_retry` to `audit.jsonl` (length, first 80 characters,
 
 ## 1.6.38: Slow-Network Updates and Audit Ownership
 
-The archive budget uses `PURGE_DOWNLOAD_TIMEOUT_MS` (default 180000, range 30000–900000); the optional `PURGE_GH_MIRROR` only transports the community TGZ, and if the official digest is unavailable it stops. A container root home needs explicit service UID/GID; do not widen permissions or change the global proxy. Full steps, variables, and test boundaries are in [maintenance notes](docs/maintenance-issues-44-47.md). No automatic restart.
+The archive budget uses `PURGE_DOWNLOAD_TIMEOUT_MS` (default 180000, range 30000–900000); the optional `PURGE_GH_MIRROR` only transports the community TGZ, and if the official digest is unavailable it stops. A container root home needs explicit service UID/GID; do not widen permissions or change the global proxy. Full steps, variables, and test boundaries are in [maintenance notes](maintenance-issues-44-47.md). No automatic restart.
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-update-net](troubleshooting.md#t-update-net)
 
@@ -263,7 +263,7 @@ The archive budget uses `PURGE_DOWNLOAD_TIMEOUT_MS` (default 180000, range 30000
 
 The fallback curl uses the current process environment, disables curlrc, validates the official HTTPS domain hop by hop (443), uses no mirror, does not modify the proxy, and does not guarantee fixing every network problem. Windows uses System32/curl.exe, macOS/Linux use /usr/bin/curl; if missing, it errors explicitly. It does not inherit the plugin's update-http system-proxy reading logic. The total archive budget defaults to 180 seconds and can be set with PURGE_DOWNLOAD_TIMEOUT_MS in the 30000–900000 range; version info and the checksum manifest get 60 seconds each. A download-only recovery does not mean the install finished — you must still pass SHA256, package identity, and migration verification.
 
-First have the user re-download install.sh/install.ps1, then run the dry-run. If it still fails, collect only the OS/DSH versions and the redacted `[download]` / `Release download failed` lines, distinguishing API, archive/CDN, and checksum manifest, and do not change networking on your own. A pre-install failure needs no rollback and should not touch the existing profile. See [#52 maintenance notes](docs/maintenance-issue-52.md).
+First have the user re-download install.sh/install.ps1, then run the dry-run. If it still fails, collect only the OS/DSH versions and the redacted `[download]` / `Release download failed` lines, distinguishing API, archive/CDN, and checksum manifest, and do not change networking on your own. A pre-install failure needs no rollback and should not touch the existing profile. See [#52 maintenance notes](maintenance-issue-52.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-update-net](troubleshooting.md#t-update-net)
 
@@ -275,7 +275,7 @@ When a user asks that presets such as roleplay or minimal not be affected by the
 
 The main prompt, head/tail sections, capability description, boost, probe, postPrompt, and the host fallback all use the same decision. An excluded assembly keeps its existing persona, workspace rules, and tools; only Purge's sections and rewrites with a recorded provenance are cleaned out, and user text is never guessed away. Sub-agents decide by their own actual preset; when preset information is missing, injection pauses under a non-empty exclusion list, to avoid an argument-less old host fallback leaking. The optional refusalRetry also appends no prompt when the requesting session cannot be identified.
 
-Upgrading the package does not automatically change user configuration, apply patches, or restart. To let the old host fallback recognize the session, the user has to schedule time to apply the new patch and manually quit and reopen; argument-less legacy calls return empty once exclusion is enabled. Test standard → minimal → standard, parallel standard/roleplay, and sub-agents; watch the preset/excluded/unknown of `assemble.excluded`. Do not call "excluding injection" a "restoration of native permissions": global patches, existing deployment configuration, and chat history are neither revoked nor deleted. Details in [maintenance notes](docs/maintenance-issue-53.md).
+Upgrading the package does not automatically change user configuration, apply patches, or restart. To let the old host fallback recognize the session, the user has to schedule time to apply the new patch and manually quit and reopen; argument-less legacy calls return empty once exclusion is enabled. Test standard → minimal → standard, parallel standard/roleplay, and sub-agents; watch the preset/excluded/unknown of `assemble.excluded`. Do not call "excluding injection" a "restoration of native permissions": global patches, existing deployment configuration, and chat history are neither revoked nor deleted. Details in [maintenance notes](maintenance-issue-53.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-preset](troubleshooting.md#t-preset)
 
@@ -283,7 +283,7 @@ Upgrading the package does not automatically change user configuration, apply pa
 
 ## 1.6.41: Update-State Reconciliation
 
-Check the running version and the current profile's on-disk version separately; a stale pendingVersion does not describe the current install. Unknown versions or read failures keep warning, and an install failure is not masked by a successful check. When an old version is already stuck, install the new version manually first and have the user quit and reopen once; do not delete settings, flip update switches, or auto-restart. See [state migration and test notes](docs/maintenance-update-state.md).
+Check the running version and the current profile's on-disk version separately; a stale pendingVersion does not describe the current install. Unknown versions or read failures keep warning, and an install failure is not masked by a successful check. When an old version is already stuck, install the new version manually first and have the user quit and reopen once; do not delete settings, flip update switches, or auto-restart. See [state migration and test notes](maintenance-update-state.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-update-net](troubleshooting.md#t-update-net)
 
@@ -293,7 +293,7 @@ Check the running version and the current profile's on-disk version separately; 
 
 `tuning_setting` records known setting changes after they are actually saved, and the old event history is kept. Unknown fields stay in the configuration but are not written to the log; repeated saves add no change events. Do not infer whether a feature is enabled from the number of audit entries.
 
-`refusal_retry_outcome`'s text / tool_call / reasoning_only / empty only describe the transport shape, while error / cancelled mean failure or cancellation; you cannot claim task success or content quality from them. The retry setting is read on the next request; rewind frontend visibility still needs a reload. Do not auto-restart the user's DSH. Details in [maintenance notes](docs/maintenance-pr-58-61.md).
+`refusal_retry_outcome`'s text / tool_call / reasoning_only / empty only describe the transport shape, while error / cancelled mean failure or cancellation; you cannot claim task success or content quality from them. The retry setting is read on the next request; rewind frontend visibility still needs a reload. Do not auto-restart the user's DSH. Details in [maintenance notes](maintenance-pr-58-61.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-refusal](troubleshooting.md#t-refusal)
 
@@ -313,7 +313,7 @@ Check the running version and the current profile's on-disk version separately; 
 
 ## 1.6.44: Marketplace Installs and Old-Package Migration
 
-The marketplace duplicate-install intercept happens before the plugin loads, so it cannot be fixed by changing the plugin's runtime code. Users of the old version migrate with this repository's standalone installer, without uninstalling first; data directories, permissions, update preferences, and prompts are preserved. After installing, check the actual package entry point, enabled bundles, and config composition; on failure restore the dependency tree, manifest, and lock files — a CLI exit of 0 is not full success. Known old package `name` references are migrated exactly; unknown IDs, manual inserts, or dynamic entry points stop and report, and parameters are not deleted. Rollback reverses the recorded package references in the other direction and keeps later configuration values. For the description and the actual acceptance commands see the [marketplace migration guide](docs/MARKET-MIGRATION.md). Third-party index/marketplace PRs wait for their release; no automatic restart.
+The marketplace duplicate-install intercept happens before the plugin loads, so it cannot be fixed by changing the plugin's runtime code. Users of the old version migrate with this repository's standalone installer, without uninstalling first; data directories, permissions, update preferences, and prompts are preserved. After installing, check the actual package entry point, enabled bundles, and config composition; on failure restore the dependency tree, manifest, and lock files — a CLI exit of 0 is not full success. Known old package `name` references are migrated exactly; unknown IDs, manual inserts, or dynamic entry points stop and report, and parameters are not deleted. Rollback reverses the recorded package references in the other direction and keeps later configuration values. For the description and the actual acceptance commands see the [marketplace migration guide](MARKET-MIGRATION.md). Third-party index/marketplace PRs wait for their release; no automatic restart.
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-install](troubleshooting.md#t-install)
 
@@ -321,7 +321,7 @@ The marketplace duplicate-install intercept happens before the plugin loads, so 
 
 ## 1.6.45: Apply-Failure Diagnostics (#64)
 
-Do not lump every `complete: false` under a CMD fault. Diagnose item by item through the explicit results of `failed`, `host_written`, `hook_restore_failed`, `cli_repair`, and `cmd_flash`; when an old backend lacks fields, keep the error unknown rather than assuming success or that the prompt was written. Collect the client release name, the client and underlying DSH versions, the OS, and redacted errors; do not request full configuration or prompts. #63's third-party host compatibility is not yet confirmed, so official-host conclusions cannot be applied to it. See [maintenance notes](docs/maintenance-issues-63-64.md).
+Do not lump every `complete: false` under a CMD fault. Diagnose item by item through the explicit results of `failed`, `host_written`, `hook_restore_failed`, `cli_repair`, and `cmd_flash`; when an old backend lacks fields, keep the error unknown rather than assuming success or that the prompt was written. Collect the client release name, the client and underlying DSH versions, the OS, and redacted errors; do not request full configuration or prompts. #63's third-party host compatibility is not yet confirmed, so official-host conclusions cannot be applied to it. See [maintenance notes](maintenance-issues-63-64.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-apply](troubleshooting.md#t-apply)
 
@@ -329,7 +329,7 @@ Do not lump every `complete: false` under a CMD fault. Diagnose item by item thr
 
 ## 1.6.46: Link-Target Protection (#67)
 
-Recursive deletion in Windows Electron can descend into a Junction. Cleanup uses `removeTreeNoFollowSync` / `removeTreeNoFollow`; do not fall back to native recursive rm. Old running processes still execute the old cleanup code, so affected Windows versions should be upgraded through the new standalone installer; do not trigger the old panel update or rollback first. Keep current settings, external dependencies, and usable backups; cleanup warnings do not mean install verification failed, and a partially deleted checkpoint cannot be used for rollback. Restore files that were actually lost individually from a trusted source or an appropriate backup; do not assume the Purge backup covers all third-party data. Details in [#67 maintenance notes](docs/maintenance-issue-67.md).
+Recursive deletion in Windows Electron can descend into a Junction. Cleanup uses `removeTreeNoFollowSync` / `removeTreeNoFollow`; do not fall back to native recursive rm. Old running processes still execute the old cleanup code, so affected Windows versions should be upgraded through the new standalone installer; do not trigger the old panel update or rollback first. Keep current settings, external dependencies, and usable backups; cleanup warnings do not mean install verification failed, and a partially deleted checkpoint cannot be used for rollback. Restore files that were actually lost individually from a trusted source or an appropriate backup; do not assume the Purge backup covers all third-party data. Details in [#67 maintenance notes](maintenance-issue-67.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-windows-repack](troubleshooting.md#t-windows-repack)
 
@@ -346,7 +346,7 @@ Recursive deletion in Windows Electron can descend into a Junction. Cleanup uses
 6. On failure, look at the returned backup_id and confirm package.json/lockfile/install state. When recovery is needed use `rollback <id>`, keeping the current user content. Do not describe a failure as a successful install; do not auto-restart. Public issues get only redacted errors — no configuration, credentials, prompts, or full backups.
 7. Version checks follow package.json / release-notes. README.md and README.zh-CN.md must agree, and maintenance docs must no longer be stuck at 1.2.0/1.3.0. Record installer tests separately from full Windows DSH UI/host patch acceptance; do not merge them into "all Windows features verified".
 
-For Linux CLI/Web, download the script per the README first and then run it; `sh scripts/install.sh` only works from inside the repository root. By default it picks the `node` / `dsh` on the current PATH and the `web` profile; to specify an instance explicitly use `DSH_NODE` / `PURGE_DSH_CLI` / `DSH_HOME` / `--profile=NAME`. When the system npm host is read-only it prepares a user copy and only activates `~/.local/bin/dsh` after the plugin migration succeeds; on failure it keeps the original entry point, and the complete but inactive copy is reused for a retry. If the entry point is modified concurrently by the user it stops rather than overwriting. Do not restart on your own, change system directory permissions, or touch the proxy. Uninstall only cleans this home's plugin directory and the link itself; external sources/shared packages are kept. Acceptance boundaries are in [PR #42 maintenance notes](docs/maintenance-pr-42.md).
+For Linux CLI/Web, download the script per the README first and then run it; `sh scripts/install.sh` only works from inside the repository root. By default it picks the `node` / `dsh` on the current PATH and the `web` profile; to specify an instance explicitly use `DSH_NODE` / `PURGE_DSH_CLI` / `DSH_HOME` / `--profile=NAME`. When the system npm host is read-only it prepares a user copy and only activates `~/.local/bin/dsh` after the plugin migration succeeds; on failure it keeps the original entry point, and the complete but inactive copy is reused for a retry. If the entry point is modified concurrently by the user it stops rather than overwriting. Do not restart on your own, change system directory permissions, or touch the proxy. Uninstall only cleans this home's plugin directory and the link itself; external sources/shared packages are kept. Acceptance boundaries are in [PR #42 maintenance notes](maintenance-pr-42.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-install](troubleshooting.md#t-install)
 
@@ -364,7 +364,7 @@ For Linux CLI/Web, download the script per the README first and then run it; `sh
 
 Do not treat a user body that happens to contain the template marker as the default. Custom, hand-edited, missing-record, or corrupt non-empty bodies are preserved; only default content whose provenance can be proven by an exact match may be refreshed automatically. Keep read errors as errors; do not treat a failure as an empty file. Lost content can only be restored from a user-confirmed draft or backup; do not roll back the whole configuration automatically.
 
-Version reconciliation only reads the current profile's enabled entry point and the real package identity, and supports the `dsh-purge-community` and `dsh-purge` aliases; pnpm's YAML is resolved from the physical package directory. Missing packages, wrong identity, or multiple differing copies keep erroring; do not rename directories, delete lock files, or empty update-status.json to clear warnings. An old-version reconciliation failure blocks automatic installs — use the new standalone installer to upgrade in place, and the user restarts manually afterwards. Alias rollback keeps the original dependency name and later user edits; rolling back to the old version brings its old defects back. Details in [maintenance notes](docs/maintenance-issues-72-74.md).
+Version reconciliation only reads the current profile's enabled entry point and the real package identity, and supports the `dsh-purge-community` and `dsh-purge` aliases; pnpm's YAML is resolved from the physical package directory. Missing packages, wrong identity, or multiple differing copies keep erroring; do not rename directories, delete lock files, or empty update-status.json to clear warnings. An old-version reconciliation failure blocks automatic installs — use the new standalone installer to upgrade in place, and the user restarts manually afterwards. Alias rollback keeps the original dependency name and later user edits; rolling back to the old version brings its old defects back. Details in [maintenance notes](maintenance-issues-72-74.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-inject-body](troubleshooting.md#t-inject-body)
 
@@ -374,7 +374,7 @@ Version reconciliation only reads the current profile's enabled entry point and 
 
 The target app uses an explicit path plus package-structure validation; do not declare something the host just because `app.asar` exists or the name contains DSH. For custom locations set `DSH_APP` / `DSH_EXE` first; if several valid targets exist, have the user choose explicitly. Do not walk mounted volumes or arbitrary parent directories, and do not switch to another app after target validation fails. On macOS both XML and binary plists go through system parsing; invalid fields, out-of-bounds paths, and symlinks keep erroring — do not clear the error with a guessed executable.
 
-Locate the runtime by the architecture of the actual running process. An architecture directory existing does not mean the CLI can load it; real pnpm execution and an install transaction are required. An existing valid link or real directory must not be overwritten just to accommodate a new layout. Tests must use a new, marked, isolated copy; `scripts/check-architecture-runtime.mjs` modifies the layout of the test copy, so it may only be used against a one-off acceptance environment and never against a production app. For the concrete evidence and boundaries see the [PR #78 acceptance record](docs/pr78-runtime-integrity.md).
+Locate the runtime by the architecture of the actual running process. An architecture directory existing does not mean the CLI can load it; real pnpm execution and an install transaction are required. An existing valid link or real directory must not be overwritten just to accommodate a new layout. Tests must use a new, marked, isolated copy; `scripts/check-architecture-runtime.mjs` modifies the layout of the test copy, so it may only be used against a one-off acceptance environment and never against a production app. For the concrete evidence and boundaries see the [PR #78 acceptance record](pr78-runtime-integrity.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-install](troubleshooting.md#t-install)
 
@@ -393,7 +393,7 @@ Locate the runtime by the architecture of the actual running process. An archite
 
 When an upgrade hits `Desktop CLI runtime repair failed`, look at `cli_repair` in the same response, and do not assert that the user never clicked apply. Only when the same install's `app/runtime` link points at the outer `runtime`, and both the current architecture directory and the pnpm loader resolve inside that runtime, does it back up the link and migrate. Real directories, other live links, out-of-bounds, and permission errors still stop it; the target directory is not deleted. If creation/validation fails it restores the original link; if the restore fails it keeps the backup and errors explicitly.
 
-The UI shows the specific reason, error code, launcher error, and recovery result, and uploads no full response, prompts, or configuration. If the user still reports an error, collect OS/architecture, client release name/version, the plugin's actual running version, and the detailed error; a disappearing preset needs separate confirmation and cannot be assumed to share the cause just from the overall error. No automatic apply or restart. The actual verification scope is in the [#79 maintenance record](docs/maintenance-issue-79.md).
+The UI shows the specific reason, error code, launcher error, and recovery result, and uploads no full response, prompts, or configuration. If the user still reports an error, collect OS/architecture, client release name/version, the plugin's actual running version, and the detailed error; a disappearing preset needs separate confirmation and cannot be assumed to share the cause just from the overall error. No automatic apply or restart. The actual verification scope is in the [#79 maintenance record](maintenance-issue-79.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-apply](troubleshooting.md#t-apply)
 
@@ -401,7 +401,7 @@ The UI shows the specific reason, error code, launcher error, and recovery resul
 
 ## 1.6.56: State Reads and Caching (#81 / #82 / #83)
 
-`read failed: timeout` means this request did not complete; it cannot be used to conclude that the host is missing, that patches are zero, or that the prompt is lost. Refresh first, and if it keeps failing collect OS/architecture, DSH release name and version, plugin running version, wait time, and redacted errors. Do not uninstall/reinstall, delete configuration, or auto-restart to clear the error. The cache is shared only within a single read-only diagnostic; the next request re-checks file evidence. Real missing_file / unmatched / errors still need investigation. Performance and acceptance boundaries are in the [maintenance record](docs/maintenance-issues-81-83.md).
+`read failed: timeout` means this request did not complete; it cannot be used to conclude that the host is missing, that patches are zero, or that the prompt is lost. Refresh first, and if it keeps failing collect OS/architecture, DSH release name and version, plugin running version, wait time, and redacted errors. Do not uninstall/reinstall, delete configuration, or auto-restart to clear the error. The cache is shared only within a single read-only diagnostic; the next request re-checks file evidence. Real missing_file / unmatched / errors still need investigation. Performance and acceptance boundaries are in the [maintenance record](maintenance-issues-81-83.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-timeout](troubleshooting.md#t-timeout)
 
@@ -434,7 +434,7 @@ The UI shows the specific reason, error code, launcher error, and recovery resul
 
 Maintenance locks are not force-deleted by age. New versions coordinate reclamation through a non-empty mutex directory and keep the maintenance.lock recognized by old versions; reclaim only after confirming the process has ended or the PID was reused. Live long-running old-version tasks, cross-machine locks, or unreadable/invalid locks keep blocking writes and produce diagnostics. When the lock is lost, stop the install/rollback follow-up commits and checkpoint auto-recovery, keep the recovery directory, and never delete the lock by hand to force progress.
 
-#89's Windows helper-exit fault was reproduced in a controlled Job Object environment, but the reporter's actual launch/Job mechanism is not yet confirmed, so this release does not claim it is fixed. Operating boundaries and scripts are in the [maintenance record](docs/maintenance-issues-86-89.md). No automatic apply/restart, and no changes to prompts, configuration, or proxies.
+#89's Windows helper-exit fault was reproduced in a controlled Job Object environment, but the reporter's actual launch/Job mechanism is not yet confirmed, so this release does not claim it is fixed. Operating boundaries and scripts are in the [maintenance record](maintenance-issues-86-89.md). No automatic apply/restart, and no changes to prompts, configuration, or proxies.
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-lock](troubleshooting.md#t-lock)
 
@@ -495,7 +495,7 @@ Web sub-path requests locate the mount point from the actual plugin script path,
 
 When a desktop process carries only `--updated`, a read-only diagnostic may check that process's `resourcesPath` after package-identity validation; do not use that to widen the install/write target, and do not scan other installations globally. The run entry point can be provided by Electron's `app.getAppPath()`, but an `app` existing on disk does not mean the current process loaded it. Unknown, cross-instance, read failures, and real absences keep being reported.
 
-A Windows repack keeps waiting only on genuine sharing/lock conflicts; other errors keep `detail`, the HRESULT, and the available Win32 error code. Do not turn off Defender, overwrite the original backup, or mask the failure with an automatic restart. #118's specific stuck cause still awaits the user's redacted logs; this does not mean full compatibility with #102's NEXT desktop release. See the [verification record](docs/host-diagnostics-118-119.md).
+A Windows repack keeps waiting only on genuine sharing/lock conflicts; other errors keep `detail`, the HRESULT, and the available Win32 error code. Do not turn off Defender, overwrite the original backup, or mask the failure with an automatic restart. #118's specific stuck cause still awaits the user's redacted logs; this does not mean full compatibility with #102's NEXT desktop release. See the [verification record](host-diagnostics-118-119.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-windows-repack](troubleshooting.md#t-windows-repack)
 
@@ -505,7 +505,7 @@ A Windows repack keeps waiting only on genuine sharing/lock conflicts; other err
 
 A failed update proxy probe does not mean GitHub has already received a request. On Windows read `reg.exe` first (read-only) and use PowerShell only if necessary; you must not disable TUN, change the system proxy, or ignore the failure by going direct. Transient errors such as connection resets get at most two retries and remain subject to the original timeout; HTTP, authentication, certificate, permission, and SHA256 errors must be kept and their root cause handled.
 
-The `update-channel.json` token is not echoed and not logged; on Windows, the first read of an old file tightens the DACL, and new credentials are written only after the protected file has been created. If protection fails, report the error; do not degrade to a plaintext, broad-permission file. Do not delete the old configuration, turn off Defender, or add exclusions just to make updates show success. Behavior preferences, prompts, rules, and host patches are unchanged, and there is no automatic restart after install. Real-world entry points and limits are in the [#122 maintenance notes](docs/update-channel-122.md).
+The `update-channel.json` token is not echoed and not logged; on Windows, the first read of an old file tightens the DACL, and new credentials are written only after the protected file has been created. If protection fails, report the error; do not degrade to a plaintext, broad-permission file. Do not delete the old configuration, turn off Defender, or add exclusions just to make updates show success. Behavior preferences, prompts, rules, and host patches are unchanged, and there is no automatic restart after install. Real-world entry points and limits are in the [#122 maintenance notes](update-channel-122.md).
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-update-net](troubleshooting.md#t-update-net)
 
@@ -518,7 +518,7 @@ The `update-channel.json` token is not echoed and not logged; on Windows, the fi
 - After the plugin is disabled/uninstalled, old callbacks become invalid and only this instance's own global entry point is cleaned up. An old instance must not clear a new instance's callbacks; user prompts, configuration, and host disk patches are not deleted because of this.
 - `apply` / `revert` errors are reported with a non-zero exit code; check the output and the failing items first — a restart does not repair a failed write. Optional items that were deliberately turned off are handled per the existing scope and do not add new false positives.
 - List performance optimization keeps the detail fields, the order, and the existing length limits; a failed statistics read must keep the error and must not display zero.
-- Maintainers use `PURGE_ELECTRON_EXEC=<isolated-runtime> npm run test:maintenance:electron`; without an explicit runtime it stops and does not fall back to the production app. Acceptance scope and the Windows Defender obstruction are in the [maintenance record](docs/maintenance-integrity-169.md). This time the maintainer was aware of the obstruction and explicitly requested the release; the release notes keep the failed real-machine acceptance, and this decision must not be described as the problem being fixed, nor may you turn off protection, add exclusions, or call the component tests a full pass.
+- Maintainers use `PURGE_ELECTRON_EXEC=<isolated-runtime> npm run test:maintenance:electron`; without an explicit runtime it stops and does not fall back to the production app. Acceptance scope and the Windows Defender obstruction are in the [maintenance record](maintenance-integrity-169.md). This time the maintainer was aware of the obstruction and explicitly requested the release; the release notes keep the failed real-machine acceptance, and this decision must not be described as the problem being fixed, nor may you turn off protection, add exclusions, or call the component tests a full pass.
 
 > Troubleshooting / compatibility entry: [troubleshooting.md#t-integrity](troubleshooting.md#t-integrity)
 
@@ -530,7 +530,7 @@ Instance diagnostics gather evidence consistently from an explicit target or the
 
 The maintenance module split keeps the existing exports; functions and constants needed by the old settings migration move with the caller, and unknown templates still stop and report. #127's httpServer/webServer contract issue was not merged; you must not add unverified service aliases on your own, or treat "HTTP connectable" as the consumer starting correctly.
 
-Upgrades use the existing install entry point and data directory, change no user prompts, settings, or presets, and do not auto-restart. The Defender full-rollback blockage on the affected Windows 4090 is still unresolved; see the [release scope](docs/releases/1.6.70.md).
+Upgrades use the existing install entry point and data directory, change no user prompts, settings, or presets, and do not auto-restart. The Defender full-rollback blockage on the affected Windows 4090 is still unresolved; see the [release scope](releases/1.6.70.md).
 
 > Troubleshooting / compatibility entry: [compatibility.md#c-unknown](compatibility.md#c-unknown)
 
@@ -540,7 +540,7 @@ Upgrades use the existing install entry point and data directory, change no user
 
 The diagnostic panel shows drifted, disabled, and partial explicitly, with the counts initialized to zero; do not read the whole gap between the denominator and the applied count as broken functionality, and do not turn drift into success to clear warnings. The disk summary and the group summary use different display granularity.
 
-0.2.2-rc.1 is still not fully adapted. Six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are not yet fixed. The native message-turn contract test passes, but an exception where the callback lacks messages should still be surfaced — errors must not be swallowed and input must not be dropped. The actual test scope, the two other old anchors, and the unconfirmed items are in the [diagnostics record](docs/maintenance-022-diagnostics.md). Do not auto-apply patches or restart the user's DSH.
+0.2.2-rc.1 is still not fully adapted. Six old patches #14/#17/#60/#62/#67/#74 keep their original definitions and are not yet fixed. The native message-turn contract test passes, but an exception where the callback lacks messages should still be surfaced — errors must not be swallowed and input must not be dropped. The actual test scope, the two other old anchors, and the unconfirmed items are in the [diagnostics record](maintenance-022-diagnostics.md). Do not auto-apply patches or restart the user's DSH.
 
 > Troubleshooting / compatibility entry: [compatibility.md#c-boundary](compatibility.md#c-boundary)
 
@@ -550,7 +550,7 @@ The diagnostic panel shows drifted, disabled, and partial explicitly, with the c
 
 `PURGE_INVALID_PRE_STEP_DECISION` means the message fields returned by a callback do not conform to the contract, and that callback should be located; do not send an empty array to fake a completed turn, and do not replay the rejected task. A prompt assembly failure keeps the original error and does not send an empty prompt or empty the tool list. Once the provider recovers, a normal request can be tried again.
 
-The message/prompt fixes handle data integrity at the plugin runtime layer. Also fixes #67's newline-escaping error, migrating only the known corrupted artifact and not changing the original message-length condition. 1.6.73's host adaptation is a different batch of changes and is not part of the verification conclusion here. The actual module tests and boundaries for the plain prompt are in the [test record](docs/native-input-integrity.md). No user configuration is changed, and nothing is auto-applied or restarted.
+The message/prompt fixes handle data integrity at the plugin runtime layer. Also fixes #67's newline-escaping error, migrating only the known corrupted artifact and not changing the original message-length condition. 1.6.73's host adaptation is a different batch of changes and is not part of the verification conclusion here. The actual module tests and boundaries for the plain prompt are in the [test record](native-input-integrity.md). No user configuration is changed, and nothing is auto-applied or restarted.
 
 ### Old Entry Import Failure: Locate First, Then Migrate While Keeping Configuration
 

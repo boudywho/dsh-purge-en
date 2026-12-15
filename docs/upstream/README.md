@@ -1,6 +1,6 @@
 > Archived snapshot: the original upstream repository `YuJunZhiXue/dsh-purge` is no longer reachable. Upstream links in this document are kept as a historical record only and may return 404.
 
-> **Native panel fork:** This branch adds a separately installable presentation plugin in [`packages/purge-panel`](packages/purge-panel). Upstream backend behavior is unchanged. See [maintenance and update instructions](NATIVE-PANEL.md).
+> **Native panel fork:** This branch adds a separately installable presentation plugin in [`packages/purge-panel`](../../packages/purge-panel). Upstream backend behavior is unchanged. See [maintenance and update instructions](../../NATIVE-PANEL.md).
 
 <p align="center">
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
@@ -360,25 +360,25 @@ The first time you open Drill you read the notice, wait out the countdown, scrol
 
 **Clean**
 
-![Clean](docs/preview/dock-clean.png)
+![Clean](../preview/dock-clean.png)
 
 **Drill authorization**
 
-![Drill authorization](docs/preview/dock-auth.png)
+![Drill authorization](../preview/dock-auth.png)
 
 **Drill**
 
-![Drill](docs/preview/dock-drill.png)
+![Drill](../preview/dock-drill.png)
 
 **Patches**
 
-![Patches](docs/preview/settings.png)
+![Patches](../preview/settings.png)
 
 **Own servers**
 
 On the Clean page, under Prompt. One host per line, then Save list. Steps are in [Own servers](#own-servers).
 
-![Own servers](docs/preview/own-servers-en.png)
+![Own servers](../preview/own-servers-en.png)
 
 | Area | What it shows |
 |---|---|

@@ -113,6 +113,40 @@ export function StatusStrip({ info }) {
 }
 
 /** The on-disk archive and the process entry are shown separately; a disk write does not imply the runtime has loaded it. */
+export function LiangshenNotice({ info }) {
+  const result = info?.liangshen_prompt;
+  if (!result?.files?.length) return null;
+  const labels = {
+    already: "Written; takes effect after restart",
+    pending: "Waiting for Apply; the current filter may drop the Purge section",
+    pattern_miss: "Filter pattern mismatch",
+    error: "File check failed",
+  };
+  return h(
+    "details",
+    {
+      className:
+        result.status === "already" ? "dshpp-layout-details" : "dshpp-warn",
+      open: result.ok === false,
+    },
+    h(
+      "summary",
+      null,
+      "Liangshen prompt filter · ",
+      labels[result.status] || result.status,
+    ),
+    result.files.map((row) =>
+      h(
+        "p",
+        { className: "dshpp-note", key: row.file },
+        [labels[row.status] || row.status, row.file, row.error]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    ),
+  );
+}
+
 export function LayoutNotice({ info }) {
   if (!info || (!info.asar_still_sealed && !info.host_layout)) return null;
   if (info.host_layout?.family === "tauri") {
@@ -127,7 +161,7 @@ export function LayoutNotice({ info }) {
     info.host_layout?.note ||
     "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
   const handoff = info.asar_handoff
-    ? ` package swap: ${{ not_scheduled: "not applied yet: the swap is scheduled only after you click Apply", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
+    ? ` package swap: ${{ not_scheduled: "not scheduled yet: clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
     : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
@@ -173,12 +207,26 @@ export function LayoutNotice({ info }) {
     info.host_layout?.disk?.archive_exists === true
       ? " The target disk still has app.asar."
       : "";
-  if (sealed || !confirmed) {
+  const failed = info.asar_handoff?.phase === "failed";
+  const warning =
+    failed && (sealed || layout?.disk?.archive_exists)
+      ? layout?.state === "archive_entry" &&
+        layout.process?.matches_target === true
+        ? " Swap not complete. The current service starts from app.asar, so disk write counts in app/ do not mean they were loaded this time."
+        : " Swap not complete. We cannot confirm that changes in app/ were loaded; do not rely on disk write counts."
+      : "";
+  if (
+    sealed ||
+    !confirmed ||
+    (layout?.disk?.runtime_link !== undefined &&
+      layout.disk.runtime_link !== false)
+  ) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
       note,
       diskNote,
+      warning,
       handoff,
       detail,
     );
@@ -250,6 +298,7 @@ export function PurgePage() {
     ),
     h(VersionNotice, { info }),
     h(LayoutNotice, { info }),
+    tab === "status" && h(LiangshenNotice, { info }),
     h(
       "nav",
       { className: "dshpp-page-tabs", role: "tablist" },

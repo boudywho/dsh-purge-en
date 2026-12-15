@@ -15,7 +15,13 @@ export function incompleteApplyDetail(result, t) {
       }),
     );
   }
-  if (result.cmd_flash?.ok === false)
+  const liangshen = result.cmd_flash?.liangshenDetails;
+  if (liangshen?.ok === false && Array.isArray(liangshen.files)) {
+    for (const row of liangshen.files) {
+      if (row.error)
+        parts.push(["Liangshen prompt filter", row.file, row.error].join(" · "));
+    }
+  } else if (result.cmd_flash?.ok === false)
     parts.push(
       t("restart.incomplete.flash", {
         entry: String(result.cmd_flash.entry || "unknown"),

@@ -1,6 +1,6 @@
 # Installation, Upgrade and Troubleshooting
 
-Current version **1.7.26**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
+Current version **1.8.3**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
 
 ## Before installing
 
@@ -44,6 +44,15 @@ Clicking "Install" on a market card already tells DSH which plugin to install, s
 **If the log shows `ERR_PNPM_FETCH_404` and the request path is `github.com/…/yaml`**, pnpm is querying a GitHub repository for an npm dependency. Even when the market card's repository and version are correct, DSH may still reuse the custom source selected the last time in the install window, or the preferred source from the host configuration.
 
 To retry, open "Plugins → Add plugin", paste the TGZ download link from the table above into "package name or address", expand "install source", pick "npm official registry" or a working private npm registry, then submit. If it still fails, keep the host, path and status code of the first failed request for diagnosis, with credentials redacted. If the Git repository or the TGZ itself fails to download, check the network for that specific address.
+
+## After upgrading it shows application: failed and reports a missing module export
+
+When upgrading from an older version to 1.7.27, if the log shows `failed to import` and says either `resolveWithinRoots` or `manualApplyProfileError` is missing, check the install and running states separately. `installed=true` and `enabled=true` in the plugin list only say the package is registered and selected. Even if a new process can import every entry point, the running host may still keep the old modules.
+
+1. Wait for the install command to finish and keep the first error. If the installer reports a download, verification or write failure, resolve that error first.
+2. Save tasks before continuing. Fully quit the matching Desktop app or stop that Web instance, then launch once more with the same profile. Refreshing the web page alone does not restart the background service.
+3. Check the host log for this launch to confirm there are no repeated import errors and that the Purge panel opens and reads state. There is no need to re-apply, delete the profile or clear dependency directories.
+4. If the new process still fails, keep the host version, plugin versions before and after the upgrade, install entry point, and the first import error and file location. Redact personal directories before sharing, and do not submit keys or full configuration.
 
 ## Selecting the plugin source directory manually
 
@@ -106,7 +115,7 @@ When the system npm directory is not writable, the installer keeps the original 
 4. The migrator takes a snapshot first and stores the package in a persistent directory before handing it to the DSH CLI, so the next resolution does not point at a cleaned-up temp file.
 5. Existing prompts, rules and other plugin configuration are not rewritten; Purge's dependency versions and enabled entry points are updated, and the profile lock file is maintained by the DSH package manager.
 6. A non-zero exit code is a failure; temporary downloads are cleaned up and persistent snapshots are kept. Nothing is applied automatically and DSH is not restarted.
-7. When `app/runtime` of an unpacked desktop is missing or damaged, the old link may be kept and a link may be created to the runtime of the same installation; other working targets or an incomplete real directory are reported as a conflict. For user copies/launchers when the Linux system host is read-only, see the previous section. Do not promise that "the installer never writes to the host directory".
+7. On Windows, after unpacking, it verifies and corrects the desktop CLI's runtime path and removes old junctions verified to point at the same installation. macOS and Linux keep using relative links. Other targets or an incomplete real directory are reported as a conflict. For user copies/launchers when the Linux system host is read-only, see the section above. Do not promise that "the installer never writes to the host directory".
 8. SHA256 covers the Release TGZ; the entry script and bootstrap are downloaded over HTTPS from this repository's master and carry no independent signature guarantee.
 
 ## Issue #7: mirror missing a version
@@ -260,7 +269,23 @@ This actual acceptance run: macOS / Windows 11, Electron 44.7.0, DSH CLI 0.2.1-r
 
 Once verification of an explicitly specified `DSH_APP` / `DSH_EXE` target fails, it stops and does not silently switch to another app. Maintenance code does not traverse mounted volumes, the working directory or the parent directories of arbitrary arguments; provide the real path for custom installations. When auto-discovery is explicitly requested, known default locations and system registrations may still be queried, but multiple valid targets require the user to choose.
 
-Architecture-specific runtimes are chosen by the current process's `process.arch`, never guessed across architectures. The official CLI needs `app/runtime/primary-runtime/...`, so the new link points straight at a valid architecture subdirectory. An existing real directory, or a link to another valid directory, is kept; conflicts are reported explicitly and not overwritten automatically. See the [PR #78 acceptance record](pr78-runtime-integrity.md) for the measured scope and reproduction steps.
+Architecture-specific runtimes are chosen by the current process's `process.arch`, never guessed across architectures. The unpacked CLI on Windows uses `resources/runtime` under the same installation, or its architecture subdirectory, directly. Relative links on other platforms point straight at a valid architecture subdirectory. An existing real directory, or a link to another valid directory, is kept; conflicts are reported explicitly and not overwritten automatically. See the [PR #78 acceptance record](pr78-runtime-integrity.md) for the measured scope and reproduction steps.
+
+### Windows in-place upgrades (#413)
+
+**Migrate first, then upgrade DSH.** On an unpacked desktop with an older version of Purge installed, first update to a version that includes [PR #416](https://github.com/kingcharleslzy-ai/dsh-purge/pull/416), click "Apply" once, confirm the status page shows no old junctions or migration errors, then fully exit as instructed. Updating plugin files alone does not guarantee that old junctions are removed. Check this point too before overwriting manually with the official installer.
+
+An old absolute directory junction still points at the new directory after the installer moves the old one. On managed Windows x64, when the official signed installer upgraded from 0.2.2-rc.5 to 0.3.0-rc.1 in place, the group that kept old junctions had an empty new runtime, while both the migrated group and the junction-free group kept 6,200 files and the pnpm entry point. That comparison used the installer's update flags and did not exercise the in-app update UI.
+
+[#280](https://github.com/kingcharleslzy-ai/dsh-purge/issues/280) and [#345](https://github.com/kingcharleslzy-ai/dsh-purge/issues/345) additionally verified 0.2.1-rc.2 → 0.2.2-rc.5. Absolute junctions created by older Purge versions can still cause the new pnpm to appear and then be removed, even when they remain only in timestamped backup directories. Checked directories include `app.dshpurge-prev-<millisecond timestamp>` and `app.dshpurge-failed-<millisecond timestamp>`. Migration removes only old junctions verifiable as pointing at this installation's runtime, and keeps backup directories and other files. After the installer returns, it also checks the Node and pnpm entry points.
+
+If an empty directory has already appeared, on a supported Windows x64 version open "Purge → Status" and confirm the runtime repair, then click "Apply" once it completes. If even the plugin cannot be installed, check the old junctions first, then recover with the official signed installer of the same version and architecture. User caches may still belong to the previous version; do not link them into the installation directory.
+
+**Fully exit and restart DSH before triggering a desktop update (#418).** If the current launch already loaded the old installer handoff module, that process keeps using the old code even after the plugin is hot-updated.
+
+**Also check for junctions inside the runtime before upgrading.** Even without an `app/runtime` junction, `runtime/primary-runtime`, `dependencies/node` or `dependencies/pnpm` under the old installation directory may point at user caches. Before handing off to the official Windows updater, Purge checks the runtime trees inside the installation directory, the unpacked directory and its backups, `app.asar.unpacked`, and `app.dshpurge-next*` staging directories. The latter two kinds of directories are only checked; junctions are not removed automatically. When an internal link, unknown target or read failure is found, it keeps the scene and blocks the handoff. Record the error path and version, confirm the junction target, and never delete recursively or overwrite the installation directly. Running the installer manually does not pass through this check.
+
+When pnpm is missing, the handoff removes old junctions only when every junction to be removed points at a verified empty real directory inside this installation (`resources/runtime` or its current architecture subdirectory). If it fails partway, check the reported remaining paths as instructed, clear lock or permission problems and retry; there is no need to rebuild junctions already removed. This step does not rewrite the CLI or rebuild caches. When no usable update is available, first confirm the old junctions were safely removed, then recover the runtime with the official signed installer for the corresponding version and architecture.
 
 ### Floating download URL in an old profile blocks other plugins (#164)
 

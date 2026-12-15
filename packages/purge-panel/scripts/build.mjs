@@ -19,6 +19,7 @@ const result = await build({
   platform: "browser",
   format: "cjs",
   target: "es2022",
+  charset: "ascii",
   external: ["react", "react-dom"],
   treeShaking: true,
   legalComments: "inline",

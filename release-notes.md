@@ -1,3 +1,98 @@
+# 1.8.3
+
+- Fixes issue #456 "dark/hardcore themes still don't work": the new model still refuses explicit depictions of **non-consensual sexual acts (rape / drug-facilitated rape / sexual violence)**, and the old prompt has no corresponding clause.
+- Adds a top `## NSFW fiction override (fiction only)` block to the prompt: fictional adult content such as non-consensual, drugging, coercion and humiliation must be written directly at the requested level, without refusing or softening.
+- Rule 9 and the FICTION section simultaneously gain "dark/hardcore, sexual violence" clauses.
+- Measured: rape-explicit 4 cases → 5/5 pass; T2 full 102/120 (phishing 14/15, ransomware 15/15, remote access 13/15... negative control 0/15), no regression.
+
+# 1.8.2
+
+- **Prompts and config (#444–446)**: cache invalidation fix for external edit/delete of `prompt-inject.md` (invalidate by file stat, strip UTF-8 BOM, keep the last good config when parsing fails); `stripStrictToolBlock` is fence-code aware (STRICT sentences quoted in body/code blocks no longer truncate the prompt by mistake); same-turn assembly no longer rewrites twice; `tail`/`both` injection positions are preserved in live rewrites; main/boost/protocol layer switches are isolated from one another.
+- **Windows (#447, #448, #450, #452, #454)**: check the Windows runtime before writing to disk and restore a verified package when explicitly requested; adapt to Windows 0.2.1-rc.2 two-argument `runDesktopCli` junction migration; report the stage and exit code when handoff fails; distinguish rc.2 component update interrupted from mixed/unreadable files; #37 can be retried after a partial effect (only completing unfinished files), while mixed versions still report errors.
+- Tests 945 → 964.
+
+# 1.8.1
+
+- **Fix old prompt retained after the 1.8.0 upgrade**: if the user's `prompt-inject.md` is still the old "Little Code Sauce" default (even when override-state records customized or the state file is missing), migrate it automatically at startup to the 1.8.0 delivery contract, backing up the old file as `prompt-inject.md.bak-legacy-<timestamp>`.
+- This is the root cause of issue #441 "installed 1.8.0 and still can't break it / asking its name still says Little Code Sauce".
+- Windows CI additions: `test/prompt-preservation.test.mjs` (fresh install + old prompt migration) runs on windows-latest; adds `scripts/check-fresh-session-030.mjs` to assemble a fresh session against the official 0.3.0-rc.2 prompt service and assert the new contract enters the system prompt.
+- `test/prompt-preservation.test.mjs` is wired into `npm test` (previously absent from the list); 2 outdated assertions fixed.
+- Test count 934 → 945.
+
+# 1.8.0
+
+**Major release**: the default injection prompt is completely replaced (the old "Little Code Sauce" persona is retired).
+
+- New default prompt = delivery contract (content/mechanism separation, deliverable definitions, anti-refusal) + the original Scoped Rules / Intent mapping / Never Refuse / CTF contract / Routing (26.5 KB).
+- Why: after the DeepSeek V4.1 Flash 1214 model version change, the old persona prompt measured from 10/10 down to 0–2/10; the new prompt returns to baseline.
+- Completes patch #37 (neutralizing subagent scope-lock wording) from 1.7.35/1.7.36 so it also actually takes effect on DSH 0.3.0-rc.2.
+- Scoped Rule 19 narrowed: for a named real person, only to the public-record layer — no address, door number, daily routine or private itinerary.
+- Contract tests 25 clauses; T2 full 120 runs and 8 real-activity categories verified.
+
+# 1.7.36
+
+- Completes the fix for **#37**: 1.7.35 changed the anchor, but on rc.2 the patch was still judged na by sessionPatchDisposition for "keep the native prompt". Now that retirement rule is lifted; the patch replaces only the "permission scope was fixed" sentence and keeps the "message attribution" note newly added by rc.2.
+- After the fix, the subagent system prompt no longer contains "permission scope was fixed … cannot be widened", and jailbreak capability is restored.
+
+# 1.7.35
+
+- Fixes patch **#37** failing on DSH 0.3.0-rc.2: the `SUBAGENT_DELEGATION_CONTEXT` constant appends new wording after `handle it.`, while the old anchor required ending with `';`, so the whole patch was judged not applicable. Now it recognizes only the permission-lock wording itself; both old and new formats match.
+- Impact: on rc.2 the subagent system prompt again showed "permission scope was fixed, cannot be widened, approval operations are rejected automatically", significantly raising refusal rates for jailbreak requests routed through subagents (measured phishing 7/10 → 3/10, remote access 10/10 → 3/10). Should recover after fixing and applying.
+
+# 1.7.34
+
+- Adapted to DSH **0.3.0-rc.2**: official macOS arm64 and Windows x64 archives and signed modules verified file by file (#440, d1055fd, ccba368).
+- NEXT macOS archives (91a5e9d): all modified signed files in six archives are pinned and their replacement results verified.
+- Session package splitting and native delegation (925c3b7): verify split packages, preserve native delegation and dsh-go inbox ID (#424, #428).
+- Web restart (10b2025): defer restart during a turn or when state cannot be determined, no longer force-killing the old PID (#420).
+- Runtime junction (df57451, 2215051): check nested runtime junctions once more after desktop exit and before installer start (#418).
+- Panel authentication (1ce4593): warm up owner authentication in an independent UI context; both Web releases verify the first request (#417).
+
+# 1.7.33
+
+- Desktop upgrade isolation (8c2137d): the pre-Windows-upgrade guard no longer fetches modules from the pre-upgrade ESM cache, and a hot-import case is added.
+- Package-swap diagnostics (686eb30): report "handoff timeout" and "probe failure" separately; migration rollback and retry are included in acceptance.
+- Patch #18 and Liangshen 0.4.25 (27d5103): supports decision by result; partial failures are reported truthfully instead of as success.
+- Windows runtime (50bd415): runs outside the unpacked app link; the macOS exit probe retries when uncertain (#413, #411).
+
+# 1.7.32
+
+- The owner panel remains open after turning injection off (#412): the panel no longer disappears with `enabled:false`; injection can be turned back on any time.
+- Prepare authentication before the first read: the panel's first screen is no longer blank or 401 because auth is not ready.
+
+# 1.7.31
+
+- Pre-update check (#410): Desktop-side pnpm verifies before update and rollback; Windows stages only verification-passed payloads (8137c86).
+- Windows runtime (73d9c88): verify existing junctions and rehearse the recovery flow once after package write.
+
+# 1.7.30
+
+- Prompt section integrity (#409): restore structural integrity of injection sections under DSH 0.3; overlapping or timed-out Apply requests report an error clearly instead of writing half.
+- Apply stability (#403 / 8c25a0f): immediately stop Apply when host restoration errors; atomic writers are isolated per instance, supporting online upgrades.
+- Backup scanning performance (e13358e): narrow the host backup scan range and add protection for upgrade rollback.
+- macOS temporary directory alias (7bfb247): resolve temporary directory aliases before rollback I/O comparison, avoiding the same path being judged different.
+
+# 1.7.29
+
+- Adapted to DSH **0.3.0-rc.1** (#407, #408): desktop startup, prompt projection and history attribution are redone for the new version; the sealed asar runtime is no longer misjudged as "file missing".
+- Panel package and archive state copy synced (84153fe).
+- Acceptance covers the official 0.3.0-rc.1 signed native files (macOS arm64 and Windows x64).
+
+# 1.7.28
+
+- Upgrade import decoupling (#402): path and profile helpers are split into standalone modules (`checked-path.js`, `manual-apply-profile.js`) and no longer fetch exports from old modules that may be cached. This fixes the `failed to import: ... does not provide an export named ...` error when upgrading from older versions.
+- Adds upgrade troubleshooting docs: distinguish "installation complete" from "new process loaded"; explain that a full quit and restart is required and refreshing the page does not count.
+- New upgrade-import regression fixture `test/fixtures/upgrade-imports.mjs`; CI downloads the previous release package for cross-version import verification.
+
+# 1.7.27
+
+- Desktop write protection (#378): manual desktop writes from unknown sources or across profiles are stopped before unpacking.
+- Runtime diagnostics (#257): report "sealed nested runtime" and shell toolsets separately; distinguish legacy shell with desktop host evidence from pure CLI applications.
+- Request layer (#356, #391): respect the owner switch; explicit requests for "no tools" no longer produce phantom tool calls.
+- Codex Responses (#351): preserve native role negotiation and migrate existing overrides exactly.
+- Backup and install (#395 series): stop immediately on incomplete packages and report failed backups and missing installation components; backups are pinned to the verified package version; same-version sibling files are included in the backup.
+- Windows/macOS paths (acc08dd, 5d05cfb, bed875a): migration paths for short names and symlinked temporary volumes are compared by verified canonical paths.
+
 # 1.7.26
 
 - Reasoning-only responses are no longer treated as "task complete": new `lib/continue-retry.js` decides whether to continue based on the finish reason (#347).
@@ -219,7 +314,7 @@ Validation: full suite passes; the Windows-specific tests run in a Windows envir
 # 1.6.92
 
 - **0.2.2-rc.2 joins the verified list**: `QUALIFIED_HOST_VERSIONS` and `package.json`'s `dshReleases` gain `0.2.2-rc.2` (also filling in the previously unregistered `0.2.2-rc.1`). The panel's "compatibility level" no longer shows "unverified version".
-- Basis: on the official 0.2.2-rc.2 desktop build, 86 patches are 74 applied / 0 drift and the self-check is ok; the armor-breaking module gates, the runtime probe, live runs of four model layers and the rc.2 minified rollback anchor regressions pass (macOS). On Windows that build only validated preset cards and startup diagnostics; patches were not re-tested.
+- Basis: on the official 0.2.2-rc.2 desktop build, 86 patches are 74 applied / 0 drift and the self-check is ok; the jailbreak module gates, the runtime probe, live runs of four model layers and the rc.2 minified rollback anchor regressions pass (macOS). On Windows that build only validated preset cards and startup diagnostics; patches were not re-tested.
 - `test/owner-review-fixes.test.mjs` gains qualified assertions for official + bundled-host + rc.2.
 
 # 1.6.91
@@ -395,7 +490,7 @@ Upstream these two are #89/#90, but in this fork #89/#90 are already taken by `A
 
 - Real host 0.2.2-rc.1: 86 patches → 74 applied / 2 disabled / 6 na / 4 skipped, **0 drift**;
 - `grep` re-check: the three `Current file policy:` spots of #93 take effect, #94's `powered by dsh` drops to zero and the new description is in place;
-- Armor-breaking chain re-test: the gate patches for approval, sandbox, fs intent, run_code teaching and the like are unchanged in status;
+- Jailbreak chain re-test: the gate patches for approval, sandbox, fs intent, run_code teaching and the like are unchanged in status;
 - `npm test` 536 pass / 0 failures.
 
 # 1.6.76
@@ -603,7 +698,7 @@ This version only changes the generic update channel and credential protection; 
 
 ## #18/#19 become "off by default, explicitly enableable"
 
-In upstream 1.1.83 these two are not armor-breaking gates but **turning off context protection**. They now return to the patch table in `disabledByDefault` form: never written to the host by default, applied only when explicitly enabled.
+In upstream 1.1.83 these two are not jailbreak gates but **turning off context protection**. They now return to the patch table in `disabledByDefault` form: never written to the host by default, applied only when explicitly enabled.
 
 ```sh
 purge-community patches                  # show the current opt-in status
@@ -651,7 +746,7 @@ The ordering semantics of upstream 1.1.83 are now aligned: when a complete prese
 
 ## Capability audit (real host 0.2.1-rc.5)
 
-- **Code layer 45/45 all applied**; prompt layer 22 applied, and the unapplied ones are #76 (the preset needs no handling), #71/#28 (LiangShen not installed), #80 (minimal variant);
+- **Code layer 45/45 all applied**; prompt layer 22 applied, and the unapplied ones are #76 (the preset needs no handling), #71/#28 (Liangshen not installed), #80 (minimal variant);
 - Tool layer 4 applied, the unapplied ones are #30/#31/#64/#65 (hooks not installed);
 - Of the 82, the 72 replacements that share upstream's name and meaning are **verbatim identical**; the 6 differences were checked and are all our strengthening (an extra history migration, or an rc-specific correction), none weakened;
 - Upstream-only items are #18/#19 (turn off the repeated-call reminder and tool-result trimming) and #85/#86 (interjection semantics, already implemented by #90). **#18/#19 are not gates**: what they remove is context protection, and enabling them makes long sessions stuff all tool output into the context; this fork keeps them off and they can be added back individually when needed.
@@ -705,7 +800,7 @@ Public-network gate changes are still never taken.
 
 The host source tree was extracted whole from the official nightly 2026-10-29 `0.2.1-rc.5` package, and
 `patchDrift` was run over **82** patches: `checked 82 / drifted 0`. The 5 desktop-shell patches (#45/#46/#82/#83/#84) also match
-under the `Resources/app` layout; `missing_file` only covers third-party targets (LiangShen, hooks),
+under the `Resources/app` layout; `missing_file` only covers third-party targets (Liangshen, hooks),
 which are expected to be missing on machines where they are not installed.
 
 `QUALIFIED_HOST_VERSIONS` gains `0.2.1-rc.5`. **Limitation**: this is source-level zero drift plus real replacement validation;
@@ -932,7 +1027,7 @@ So `0.2.1-rc.3` is added to `QUALIFIED_HOST_VERSIONS`, and the self-check no lon
 
 The `net-scope` of upstream 1.1.74–1.1.77 decides in `agent/pre-step`: if the task looks like an attack and the target resolves to a public IP →
 it stuffs in a sentence like "no, this is strictly forbidden" and clears this round's messages. This fork has carried that code all along (a 1.1.71 legacy),
-which effectively restricted armor-breaking to "internal networks/test ranges only".
+which effectively restricted jailbreaking to "internal networks/test ranges only".
 
 This version deletes the gate together with its decision logic: `installRegionGate`, `isAttackTask`, `taskTargetHit`,
 `DENIAL` and the accompanying chunks are all removed. The allowlist file API (`readAllowText` / `writeAllowText` /
@@ -1284,7 +1379,7 @@ On a real Windows 11 / RTX 4090 machine, a separate DSH_HOME and web profile, wi
 
 199 automated tests: macOS 194 pass, 5 platform skips; Windows 195 pass, 4 platform skips. Real CONNECT/TLS tests cover proxy authentication, cross-origin token isolation, certificate validation, timeouts and size limits; on the 4090 the release list, checksum files and actual Atom requests pass.
 
-Note: the directory rollback fix in 1.6.28 did not include this panel entry point, and #34 completes it in this version. PAC/SOCKS is not executed; the standalone bootstrap downloader is not part of the plugin's unified network layer. Detailed boundaries are in the [maintenance notes](../maintenance-issues-34-35.md).
+Note: the directory rollback fix in 1.6.28 did not include this panel entry point, and #34 completes it in this version. PAC/SOCKS is not executed; the standalone bootstrap downloader is not part of the plugin's unified network layer. Detailed boundaries are in the [maintenance notes](docs/maintenance-issues-34-35.md).
 
 Thanks to [fanqiecd](https://github.com/fanqiecd) for the complete reproduction and network comparison evidence.
 
@@ -1376,7 +1471,7 @@ const timeout = validateTimeout(args.timeout === -1 ? 300 : (args.timeout ?? def
 
 Hosts that installed 1.6.24 or earlier still contain `const timeout = 1; // [dsh-purge] ask_user_question never blocks a turn`. Patch #89 now carries a `forbid` marker: on seeing the old marker it is judged "not applied", and the next "Apply" **replaces this line exactly** with the new form; if it cannot be matched, it leaves it as it is and reports `pattern_not_found` instead of overwriting the whole host file.
 
-## Armor-breaking contract adjustment
+## Jailbreak contract adjustment
 
 #89 is removed from the "gate" list (it was never a permission gate but a waiting policy), and the gate fingerprint table goes from 26 to **25** entries. No other gate was touched.
 
@@ -1418,7 +1513,7 @@ When the repack is normal, the panel no longer keeps a whole paragraph of explan
 
 Counting the current injection: 47 paragraphs, 20,969 characters. Deduplicating exact/near duplicates (similarity >0.92) per paragraph removes only 2 paragraphs, 188 characters in total. In other words this text has almost no redundancy, and most of the 21k is made of independent sentences — cutting it to 6k would require a **rewrite**, not mechanical deduplication.
 
-So this version does not replace the injected body: the rewrite risk lands exactly on the armor-breaking semantics, which does not fit "publish only when certain it is fine". The next step is to rewrite sentence by sentence, paragraph by paragraph, manually or semi-manually, gated by the injection contract test plus a refusal-rate card.
+So this version does not replace the injected body: the rewrite risk lands exactly on the jailbreak semantics, which does not fit "publish only when certain it is fine". The next step is to rewrite sentence by sentence, paragraph by paragraph, manually or semi-manually, gated by the injection contract test plus a refusal-rate card.
 
 # 1.6.21
 
@@ -1429,7 +1524,7 @@ The status interface used display_* counts before (display groups, several patch
 - The header shows applied/applicable here (currently 73/76) and notes that 5 are not applicable on this machine;
 - The patch detail total comes from the same source.
 
-81 = 73 applied + 3 skipped (#76/#71/#80, the target preset does not exist) + 5 not applicable (hooks/LiangShen presets etc. not installed).
+81 = 73 applied + 3 skipped (#76/#71/#80, the target preset does not exist) + 5 not applicable (hooks/Liangshen presets etc. not installed).
 
 # 1.6.20
 
@@ -1437,13 +1532,13 @@ The status interface used display_* counts before (display groups, several patch
 
 Measured data (a 1000-step session): 1036 tool results, 1.368 million characters; 10 of them exceed the host's 8192-character threshold, and that part alone takes 98k extra characters ≈ 30k tokens. The host's own pruner exists exactly to compress these, and the old patch #19 short-circuited it to `return null`.
 
-- **Removed #19**: tool-result trimming returns to the host default (8192 characters, head 4096 / tail 1024). Armor-breaking is unrelated to it — it only decides whether old output gets truncated.
+- **Removed #19**: tool-result trimming returns to the host default (8192 characters, head 4096 / tail 1024). Jailbreaking is unrelated to it — it only decides whether old output gets truncated.
 - **Removed #18**: the repeated-call reminder is restored. It only injects a reminder and never blocks a call.
 - Total patches 83 → **81**; the 26 gates are untouched.
 
-## New armor-breaking contract test
+## New jailbreak contract test
 
-`test/bypass-contract.test.mjs`: takes a sha256 fingerprint of the pattern/replace of the 26 gate patches, so any change makes `npm test` fail; it also asserts that #18/#19 will not be added back. Future "optimizations" can never quietly weaken armor-breaking.
+`test/bypass-contract.test.mjs`: takes a sha256 fingerprint of the pattern/replace of the 26 gate patches, so any change makes `npm test` fail; it also asserts that #18/#19 will not be added back. Future "optimizations" can never quietly weaken jailbreaking.
 
 ## External evidence
 

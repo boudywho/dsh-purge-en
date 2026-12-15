@@ -132,9 +132,9 @@ export const zh = {
   "health.hint.pending":
     "Switch is on but nothing is written yet. Apply to write; a backup is taken first.",
   "health.hint.off":
-    "Its switch is off, so nothing was written. Not a failure; flip it on and it becomes pending.",
+    "Its switch is off, so nothing was written. Not a failure.",
   "health.hint.na":
-    "This host has no such component or file, so it stays out of the denominator. Always zero work.",
+    "This host has no such component or file. Excluded from the denominator; zero work.",
   "health.verdict.pending": "{n} enabled but not written yet",
   "evidence.summary": "Group summary only",
   "health.legacy.pending": "Legacy permission restoration pending",
@@ -170,7 +170,12 @@ export const zh = {
     "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
   "inject.saved": "Saved",
-  "inject.retry": "Retry",
+  "inject.loading": "Loading injection settings…",
+  "inject.readError": "Could not read injection settings: {error}",
+  "inject.invalid": "The host did not return a valid injection state.",
+  "inject.off":
+    "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
+  "inject.retry": "Reload injection settings",
   "inject.noHost":
     "The host does not provide configEditor, so this cannot be written from the UI.",
   "sw.permission.desc":
@@ -214,7 +219,9 @@ export const zh = {
   "hint.missing_file": "Target file is not part of this install.",
   "hint.drifted":
     "Drifted: the host changed this code; the patch needs an update.",
-  "hint.unmatched": "No match: host version mismatch.",
+  "hint.unmatched": "Could not verify the target. Check the file details.",
+  "hint.subagentPartial":
+    "Some components are already updated. Select Apply to finish the remaining files.",
   "hint.partial": "Some targets matched, another existed but did not match.",
   "hint.off": "Off.",
   "metric.unverifiedShort": "{n} unverified",
@@ -250,7 +257,21 @@ export const zh = {
   unknown: "Unknown",
   delete: "Delete",
   "btn.apply": "Apply",
+  "runtime.repair": "Repair runtime",
+  "runtime.help":
+    "Check the local installer or download the matching signed release from DeepSeek. Keep external data and do not restart or apply patches.",
+  "runtime.done": "Runtime restored. Select Apply to continue.",
+  "runtime.backup": "Previous runtime backup",
+  "runtime.details": "Details",
+  "runtime.check": "Recheck",
+  "runtime.confirm": "Confirm repair",
+  "runtime.cancel": "Cancel",
+  "runtime.busy": "Checking the runtime…",
   "btn.apply.busy": "Working…",
+  "action.busy":
+    "An operation is still running. Refresh the status before trying again.",
+  "action.timeout":
+    "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling…",
@@ -499,15 +520,14 @@ export const zh = {
   "patch.78": "Restore missing overlay from .bak backup",
   "patch.80": "Restore official minimal tool plugins",
   "patch.82": "Fallback DSH_PROFILE=desktop in main process",
-  "patch.83": "Don't fail on signal kill (no crash dialog)",
-  "patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
-  "status.unlocated": "Not located",
+  "patch.83": "Settle desktop startup when the Host exits",
   "status.na": "Not for this host",
-  "metric.unlocated": "This install was not found yet",
   "metric.sealed": "Official client found. Apply to unpack",
   "metric.sealed.count": "Sealed",
   "metric.lost": "Patches lost — Apply again",
   "metric.lost.count": "Lost",
+  "status.unlocated": "Not located",
+  "metric.unlocated": "This install was not found yet",
   "hooksDeny.title": "Hook interception",
   "hooksDeny.bypass": "Bypass hook deny / ask (patches 30 / 31 / 64 / 65)",
   "hooksDeny.hint":
@@ -669,9 +689,9 @@ export const en = {
   "health.hint.pending":
     "Switch is on but nothing is written yet. Apply to write; a backup is taken first.",
   "health.hint.off":
-    "Its switch is off, so nothing was written. Not a failure; flip it on and it becomes pending.",
+    "Its switch is off, so nothing was written. Not a failure.",
   "health.hint.na":
-    "This host has no such component or file, so it stays out of the denominator. Always zero work.",
+    "This host has no such component or file. Excluded from the denominator; zero work.",
   "health.verdict.pending": "{n} enabled but not written yet",
   "evidence.summary": "Group summary only",
   "health.legacy.pending": "Legacy permission restoration pending",
@@ -707,7 +727,12 @@ export const en = {
     "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
   "inject.saved": "Saved",
-  "inject.retry": "Retry",
+  "inject.loading": "Loading injection settings…",
+  "inject.readError": "Could not read injection settings: {error}",
+  "inject.invalid": "The host did not return a valid injection state.",
+  "inject.off":
+    "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
+  "inject.retry": "Reload injection settings",
   "inject.noHost":
     "The host does not provide configEditor, so this cannot be written from the UI.",
   "sw.permission.desc":
@@ -751,7 +776,9 @@ export const en = {
   "hint.missing_file": "Target file is not part of this install.",
   "hint.drifted":
     "Drifted: the host changed this code; the patch needs an update.",
-  "hint.unmatched": "No match: host version mismatch.",
+  "hint.unmatched": "Could not verify the target. Check the file details.",
+  "hint.subagentPartial":
+    "Some components are already updated. Select Apply to finish the remaining files.",
   "hint.partial": "Some targets matched, another existed but did not match.",
   "hint.off": "Off.",
   "metric.unverifiedShort": "{n} unverified",
@@ -787,7 +814,21 @@ export const en = {
   unknown: "Unknown",
   delete: "Delete",
   "btn.apply": "Apply",
+  "runtime.repair": "Repair runtime",
+  "runtime.help":
+    "Check the local installer or download the matching signed release from DeepSeek. Keep external data and do not restart or apply patches.",
+  "runtime.done": "Runtime restored. Select Apply to continue.",
+  "runtime.backup": "Previous runtime backup",
+  "runtime.details": "Details",
+  "runtime.check": "Recheck",
+  "runtime.confirm": "Confirm repair",
+  "runtime.cancel": "Cancel",
+  "runtime.busy": "Checking the runtime…",
   "btn.apply.busy": "Working…",
+  "action.busy":
+    "An operation is still running. Refresh the status before trying again.",
+  "action.timeout":
+    "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling…",
@@ -1036,8 +1077,7 @@ export const en = {
   "patch.78": "Restore missing overlay from .bak backup",
   "patch.80": "Restore official minimal tool plugins",
   "patch.82": "Fallback DSH_PROFILE=desktop in main process",
-  "patch.83": "Don't fail on signal kill (no crash dialog)",
-  "patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
+  "patch.83": "Settle desktop startup when the Host exits",
   "status.na": "Not for this host",
   "metric.sealed": "Official client found. Apply to unpack",
   "metric.sealed.count": "Sealed",

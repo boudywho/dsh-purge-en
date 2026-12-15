@@ -1,5 +1,5 @@
-import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 #!/usr/bin/env node
+import { removeTreeNoFollowSync } from "../lib/remove-tree.js";
 /**
  * Export one target's score report as a portable deliverables bundle: `<outDir>/<target>-red-team-findings-report.md` + `<outDir>/shots/`.
  *

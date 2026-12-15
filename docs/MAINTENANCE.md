@@ -1,6 +1,6 @@
 # Maintenance, Migration, and Recovery
 
-Current version **1.7.26**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
+Current version **1.8.3**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
 
 ## Release Version Numbers
 
@@ -88,7 +88,7 @@ The atomic replace in [#20](https://github.com/kingcharleslzy-ai/dsh-purge/issue
 
 [#19](https://github.com/kingcharleslzy-ai/dsh-purge/issues/19) remains under investigation. Use `purge-community host-status` or the status interface's `host_layout` to check the disk layout and the current service entry point separately. An app.asar existing on disk is not enough to prove the current service loaded from the archive; the archive having been moved away is not enough to prove the old process has reloaded. The Web/CLI path differs from the Desktop path, so keep and compare evidence for the specific instance; do not simply move the archive away, overwrite old backups, or restart repeatedly to "clear the red".
 
-This change only adjusts generic file operations, CLI error reporting, and read-only diagnostics; host patches, the package-swap helper, prompts, and permission policies are unchanged. Full verification is in [1.6.26](releases/1.6.26.md).
+This change only adjusts generic file operations, CLI error reporting, and read-only diagnostics; host patches, the package-swap helper, prompts, and permission policies are unchanged. Full verification is in [1.6.26](../release-notes.md#1626).
 
 ## 1.6.29: Rollback and Networking
 

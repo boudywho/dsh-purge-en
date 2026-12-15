@@ -502,7 +502,7 @@ test('panel rollback restores the full prior graph on installer or entry import 
         if(stage === 'install') throw Error('installer failed');
       };
       f.manager.verifier = async () => { throw Error('ERR_MODULE_NOT_FOUND'); };
-      await assert.rejects(f.manager.rollback(snapshot.id),/pre-rollback dependencies, install and manifest restored/);
+      await assert.rejects(f.manager.rollback(snapshot.id),/pre-rollback dependencies, install and manifest restored/i);
       assert.deepEqual(fs.readFileSync(path.join(f.profile,'package.json')),manifest);
       assert.equal(fs.readFileSync(path.join(f.profile,'pnpm-lock.yaml'),'utf8'),'old lock');
       assert.equal(fs.readFileSync(path.join(f.root,'client.js'),'utf8'),'original client');
@@ -650,4 +650,64 @@ test("an installer can initialize a fresh profile manifest", async t => {
   };
   await fixture.manager.install(fixture.candidate);
   assert.deepEqual(JSON.parse(fs.readFileSync(manifest)).dsh.profile.bundles, [PACKAGE]);
+});
+
+test('missing shipped file after a successful install rolls back before registration', async t => {
+  const f = setup();
+  t.after(f.close);
+  fs.rmSync(f.root, {recursive:true});
+  const manifest = path.join(f.profile,'package.json');
+  const original = JSON.stringify({dependencies:{'unrelated-plugin':'keep'},dsh:{profile:{bundles:['unrelated-plugin']}}});
+  fs.writeFileSync(manifest,original);
+  const other = path.join(f.profile,'node_modules/unrelated-plugin');
+  fs.mkdirSync(other,{recursive:true});
+  fs.writeFileSync(path.join(other,'index.js'),'leave alone');
+  const pack = path.join(f.home,'candidate/package');
+  fs.writeFileSync(path.join(pack,'required.txt'),'fixture');
+  execFileSync('tar',['-czf',f.candidate,'-C',path.dirname(pack),'package']);
+  f.manager.installer = async () => {
+    fs.mkdirSync(f.root,{recursive:true});
+    fs.copyFileSync(path.join(pack,'package.json'), path.join(f.root,'package.json'));
+    const changed = JSON.parse(original);
+    changed.dependencies[PACKAGE] = 'file:candidate';
+    fs.writeFileSync(manifest,JSON.stringify(changed));
+  };
+  await assert.rejects(f.manager.install(f.candidate), /required\.txt.*ENOENT.*pre-install dependencies, install and manifest restored/i);
+  assert.equal(fs.existsSync(f.root),false);
+  assert.equal(fs.readFileSync(manifest,'utf8'),original);
+  assert.equal(fs.readFileSync(path.join(other,'index.js'),'utf8'),'leave alone');
+  assert.equal(fs.readFileSync(path.join(f.profile,'cordis.patch.yml'),'utf8'),'PRIVATE CURRENT SETTINGS');
+  assert.equal(fs.readFileSync(path.join(f.home,'prompt-inject.md'),'utf8'),'PRIVATE USER PROMPT');
+});
+
+test('backup copy failure preserves file error and never starts the installer', async t => {
+  const f = setup();
+  t.after(f.close);
+  const copy = fs.copyFileSync;
+  const source = fs.realpathSync(path.join(f.root,'client.js'));
+  t.mock.method(fs,'copyFileSync', (from,...args) => {
+    if (fs.realpathSync(from) === source) throw Error('UNKNOWN copyfile ' + from);
+    return copy(from,...args);
+  });
+  await assert.rejects(f.manager.install(f.candidate), /pre-install backup failed.*UNKNOWN copyfile.*client\.js/i);
+  assert.equal(f.installs.length,0);
+  assert.equal(fs.readFileSync(source,'utf8'),'original client');
+  assert.equal(f.manager.list().length,0);
+});
+test("Web rc.2 qualification requires the matching CLI and components, and stops at that exact release", () => {
+  const f = setup();
+  try {
+    fs.mkdirSync(path.join(f.aiBase, "dsh"));
+    for (const version of ["0.3.0-rc.2", "0.3.0-rc.3"]) {
+      for (const pkg of ["dsh-agent-loop", "dsh-system-prompt", "dsh"]) {
+        fs.writeFileSync(path.join(f.aiBase, pkg, "package.json"), JSON.stringify({
+          name: "@deepseek-ai/" + pkg, version,
+        }));
+        if (pkg === "dsh-system-prompt") assert.equal(compatibility(f.aiBase).qualified, false);
+      }
+      assert.equal(compatibility(f.aiBase).qualified, version === "0.3.0-rc.2");
+    }
+  } finally {
+    f.close();
+  }
 });

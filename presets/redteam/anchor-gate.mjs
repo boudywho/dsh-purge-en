@@ -1,7 +1,7 @@
 /**
  * Red-team anchor gate.
  *
- * Only this slice of Liang's two-stage approach is wired in; the two-tool trim is
+ * Only this slice of Liangshen's two-stage approach is wired in; the two-tool trim is
  * not, and PTC is not switched. The output cap lifts only when the first reasoning
  * block looks like official Minimal (contains "we", does not contain "let me");
  * otherwise the gate holds for at most 4 steps. The cap is 1024 tokens and is

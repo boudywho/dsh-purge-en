@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { runtimeIssue } from "../lib/windows-runtime-check.mjs";
+import { manualApplyProfileError } from "../lib/manual-apply-profile.js";
 import * as core from "../lib/core.js";
 import * as rules from "../lib/rules.js";
 
@@ -23,6 +25,9 @@ function printStatus(state) {
   out.push(`  shim dir      ${state.shim_dir || "not found"}`);
   out.push(`  backup        ${state.has_backup ? "yes" : "no"}`);
   out.push(`  inject file   ${state.override_path}`);
+  for (const row of state.liangshen_prompt?.files || []) out.push(["  Liangshen prompt",row.status,row.file,row.error].filter(Boolean).join(" "));
+  if (state.host_layout) out.push("  runtime entry evidence   " + state.host_layout.note);
+  if (state.asar_handoff?.phase === "failed") out.push("  package swap failed; the on-disk count cannot confirm the swap loaded " + (state.asar_handoff.detail || ""));
   out.push(`  inject state  ${state.override_status}`);
   out.push("");
   out.push(`  patches ${state.patches_applied}/${core.ALL_PATCHES.length} applied, ${state.patches_pending} pending`);
@@ -65,6 +70,12 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
       console.log("[ERROR] " + hostCore.missingAiBaseMessage());
       process.exit(1);
     }
+    const profileError = manualApplyProfileError(state) || runtimeIssue(state)?.error;
+    if (profileError) {
+      console.error("[ERROR] " + profileError);
+      process.exitCode = 1;
+      return;
+    }
     const inject = hostRules.resolveInjectText(state.dsh_home);
     if (!inject.text) {
       console.log("[ERROR] both the prompt and the rule set are empty; add a prompt first");
@@ -84,6 +95,7 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
     const flashHost = hosts[0]?.aiBase || state.ai_base;
     const flash = hostCore.silenceCmdFlash(flashHost);
     console.log(`  cmd-flash=${flash.entry} phase-1=${flash.phase1} ok=${flash.ok}`);
+    for (const row of flash.liangshenDetails?.files || []) console.log(["  Liangshen prompt",row.status,row.file,row.error].filter(Boolean).join(" "));
     if (flash.ok === false) failed = true;
     if (hosts.length > 1) {
       console.log(`  multi-host: ${hosts.length} @deepseek-ai copies patched`);

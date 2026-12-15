@@ -69,19 +69,19 @@ test("status counts come from per-patch rows, never from display groups", async 
   const rows = [
     ...Array.from({ length: 73 }, (_, i) => ({
       id: i + 1,
-      layer: "Code",
+      layer: "\u4ee3\u7801",
       name: "a",
       status: "applied",
     })),
     ...Array.from({ length: 2 }, (_, i) => ({
       id: 80 + i,
-      layer: "Code",
+      layer: "\u4ee3\u7801",
       name: "b",
       status: "disabled",
     })),
     ...Array.from({ length: 13 }, (_, i) => ({
       id: 90 + i,
-      layer: "Tools",
+      layer: "\u5de5\u5177",
       name: "c",
       status: "skipped",
     })),
@@ -92,9 +92,9 @@ test("status counts come from per-patch rows, never from display groups", async 
     patch_status: {},
     patch_rows: rows,
     patches: [
-      { id: 1, ids: [1, 2, 3], layer: "Code", status: "applied" },
-      { id: 80, ids: [80, 81], layer: "Code", status: "disabled" },
-      { id: 90, ids: [90, 91, 92], layer: "Tools", status: "skipped" },
+      { id: 1, ids: [1, 2, 3], layer: "\u4ee3\u7801", status: "applied" },
+      { id: 80, ids: [80, 81], layer: "\u4ee3\u7801", status: "disabled" },
+      { id: 90, ids: [90, 91, 92], layer: "\u5de5\u5177", status: "skipped" },
     ],
   };
   const markup = renderToStaticMarkup(
@@ -127,7 +127,7 @@ test("summary and group headings explain drift, partial results and opt-in choic
     "partial",
     "pending",
     "unmatched",
-  ].map((status, id) => ({ id, status, layer: "Code" }));
+  ].map((status, id) => ({ id, status, layer: "\u4ee3\u7801" }));
   const state = {
     ok: true,
     ai_base: "/fixture",
@@ -371,7 +371,7 @@ test("required missing paths and partial results stay visible in rendered panel"
         state: {
           ai_base: "/fixture",
           patch_status: { 90: status },
-          patch_rows: [{ id: 90, layer: "Code", status }],
+          patch_rows: [{ id: 90, layer: "\u4ee3\u7801", status }],
           patch_files: {
             90: [
               {
@@ -400,7 +400,7 @@ test("filter membership matches inactive and required counts", async () => {
     { id: 6, status: "skipped" },
     { id: 7, status: "skipped", settleWhenAbsent: true },
     { id: 8, status: "unknown" },
-  ].map((row) => ({ ...row, layer: "Code" }));
+  ].map((row) => ({ ...row, layer: "\u4ee3\u7801" }));
   const state = {
     ai_base: "/fixture",
     patch_rows: rows,
@@ -442,7 +442,7 @@ test("same two patches: details count once, legacy summaries keep errors without
     { id: 42, status: "drifted" },
   ];
   const groups = [
-    { id: 41, ids: [41, 42], status: "partial", layer: "Code", members: rows },
+    { id: 41, ids: [41, 42], status: "partial", layer: "\u4ee3\u7801", members: rows },
   ];
   for (const [kind, payload] of [
     ["detail", { patch_rows: rows, patches: groups }],
@@ -560,4 +560,34 @@ test("status refresh ignores late results and retries without reloading editable
     before,
   );
   await act(async () => tree.unmount());
+});
+
+test("#452 distinguishes a partial update from a mismatched component", () => {
+  const ui = harness();
+  const render = (status, files) =>
+    renderToStaticMarkup(
+      React.createElement(ui.PatchGroups, {
+        state: {
+          ai_base: "/fixture",
+          patch_status: { 37: status },
+          patch_rows: [{ id: 37, layer: "\u4ee3\u7801", status }],
+          patch_files: { 37: files },
+        },
+      }),
+    );
+  const html = render("partial", [
+    { path: "/fixture/index.js", status: "applied" },
+    { path: "/fixture/types/child-agent.js", status: "pending" },
+  ]);
+  assert.match(html, /Select Apply to finish the remaining files/);
+  assert.match(html, /types\/child-agent\.js/);
+  const bad = render("unmatched", [
+    {
+      path: "/fixture/index.js",
+      status: "unmatched",
+      error: "incomplete component",
+    },
+  ]);
+  assert.match(bad, /incomplete component/);
+  assert.doesNotMatch(bad, /host version mismatch/);
 });

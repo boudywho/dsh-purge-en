@@ -25,6 +25,9 @@ const userFile = path.join(home,'ordinary-persona.txt');
 fs.writeFileSync(userFile,'Write a concise ordinary summary.');
 const originalFile = fs.readFileSync(userFile);
 const root = new Context();
+// DSH 0.3.0 SystemPrompt injects sessionProjections. This fixture assembles
+// without a Session, so a minimal registration is enough to activate it.
+root.provide('sessionProjections', {register(){ return {stateOf: () => undefined}; }});
 const checks = [];
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 try {

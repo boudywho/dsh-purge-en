@@ -23,7 +23,10 @@ test('mergeInjectConfig: only whitelisted fields are written, everything else is
 test('mergeInjectConfig: hostile fields outside the whitelist are ignored', () => {
   const current = { enabled: true };
   const next = mergeInjectConfig(current, { enabled: false, postPrompt: 'hacked', evil: 1 });
-  assert.equal(next.enabled, true, 'enabled is not whitelisted and must not be changed by the UI');
+  assert.equal(next.enabled, false);
+  assert.equal(mergeInjectConfig(next, {enabled:'true'}).enabled, false);
+  assert.equal(mergeInjectConfig(next, {enabled:true}).enabled, true);
+  assert.deepEqual(describeInjectConfig(next).layersActive, {main:false,boost:false,protocol:false});
   assert.equal(next.postPrompt, undefined, 'postPrompt is not whitelisted');
   assert.equal(next.evil, undefined);
 });

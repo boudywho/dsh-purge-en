@@ -4,7 +4,7 @@ Thanks to everyone who contributed code, reproductions, analysis and verificatio
 
 | Contributor | Contribution |
 | --- | --- |
-| [YuJunZhiXue](https://github.com/YuJunZhiXue) | Author of the original dsh-purge project; the original Git history, MIT license and credit are retained. |
+| [Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue) | Author of the original dsh-purge project; the original Git history, MIT license and credit are retained. |
 | [kingcharleslzy-ai](https://github.com/kingcharleslzy-ai) | Maintenance, release and integration of the Purge Community branch. |
 | [luowang-ui](https://github.com/luowang-ui) | [PR #1](https://github.com/kingcharleslzy-ai/dsh-purge/pull/1): fixes the desktop CLI repair flow wrongly using an async copy, switching it to a synchronous atomic copy. |
 | [heigit](https://github.com/heigit) | [issue #3](https://github.com/kingcharleslzy-ai/dsh-purge/issues/3): reproduction, source analysis, environment-variable workaround and verification feedback for the Web/Headless backup and update problem, plus the current-instance self-check requirement; the fix is in [PR #4](https://github.com/kingcharleslzy-ai/dsh-purge/pull/4). |

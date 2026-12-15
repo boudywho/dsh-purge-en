@@ -355,29 +355,29 @@ The first time you open Drill you read the notice, wait out the countdown, scrol
 
 **Clean**
 
-![Clean](docs/preview/dock-clean.png)
+![Clean](../preview/dock-clean.png)
 
 **Drill authorization**
 
-![Drill authorization](docs/preview/dock-auth.png)
+![Drill authorization](../preview/dock-auth.png)
 
 **Drill**
 
-![Drill](docs/preview/dock-drill.png)
+![Drill](../preview/dock-drill.png)
 
 **Patches**
 
-![Patches](docs/preview/settings.png)
+![Patches](../preview/settings.png)
 
 **Rule sets**
 
-![Rule sets](docs/preview/rules.png)
+![Rule sets](../preview/rules.png)
 
 **Own servers**
 
 On the Clean page, under Prompt. One host per line, then Save list. Steps are in [Own servers](#own-servers).
 
-![Own servers](docs/preview/own-servers.png)
+![Own servers](../preview/own-servers.png)
 
 
 | Area | What it shows |
