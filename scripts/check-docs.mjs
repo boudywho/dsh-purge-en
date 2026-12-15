@@ -11,11 +11,20 @@ const notesFirst = read("release-notes.md").split("\n")[0].trim();
 const readme = read("README.md");
 const readmeEn = read("docs/README.en.md");
 const agents = read("AGENTS.md");
+const forkRepo = "boudywho/dsh-purge-en";
+const forkGit = `https://github.com/${forkRepo}.git`;
+const forkReleaseBase = `https://github.com/${forkRepo}/releases/download`;
 
 const problems = [];
 const lock = JSON.parse(read("package-lock.json"));
 if (lock.version !== version || lock.packages?.[""]?.version !== version)
   problems.push("both root package versions in package-lock.json must match package.json");
+if (pkg.repository?.url !== `git+${forkGit}`) problems.push(`package.json repository.url must point at ${forkRepo}`);
+if (pkg.homepage !== `https://github.com/${forkRepo}#readme`) problems.push(`package.json homepage must point at ${forkRepo}`);
+if (pkg.bugs?.url !== `https://github.com/${forkRepo}/issues`) problems.push(`package.json bugs.url must point at ${forkRepo}`);
+if (pkg.dsh?.install?.tarball !== `${forkReleaseBase}/v${version}/dsh-purge-community-${version}.tgz`)
+  problems.push("package.json dsh.install.tarball must use this fork's versioned release asset");
+if (pkg.dsh?.install?.git !== forkGit) problems.push(`package.json dsh.install.git must point at ${forkRepo}`);
 const releaseSummary = `docs/releases/${version}.md`;
 if (!fs.existsSync(releaseSummary)) {
   problems.push(`${releaseSummary} is missing this release's summary`);
@@ -38,8 +47,10 @@ if (notesFirst !== `# ${version}`) {
 if (!readme.includes(`**${version}**`)) {
   problems.push(`README.md header is missing version **${version}**`);
 }
-if (!readme.includes("raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh")) {
-  problems.push("README.md is missing the installer download command");
+for (const script of ["install.sh", "install.ps1"]) {
+  if (!readme.includes(`raw.githubusercontent.com/${forkRepo}/master/scripts/${script}`)) {
+    problems.push(`README.md is missing the ${script} download command from ${forkRepo}`);
+  }
 }
 if (!readmeEn.includes(`Current version ${version}`)) {
   problems.push(`docs/README.en.md is missing "Current version ${version}"`);
@@ -50,16 +61,29 @@ if (!agents.includes(`Current version: **${version}**`)) {
 if (!agents.includes(`\`dsh-purge-community\` ${version}`)) {
   problems.push(`AGENTS.md §9 version table is not synced to ${version}`);
 }
+const forkIndex = "https://boudywho.github.io/dsh-purge-en/index.json";
+for (const [file, needles] of [
+  ["README.md", [forkIndex, `https://github.com/${forkRepo}/releases/download/v${version}/dsh-purge-community-${version}.tgz`]],
+  ["docs/README.en.md", [forkIndex, `https://github.com/${forkRepo}/releases/download/v${version}/dsh-purge-community-${version}.tgz`]],
+  ["docs/INSTALLATION.md", [forkIndex, `https://github.com/${forkRepo}/releases/latest`]],
+  ["docs/MARKET-MIGRATION.md", [forkIndex, `https://github.com/${forkRepo}/releases/latest`]],
+  ["AGENTS.md", [forkIndex, `https://github.com/${forkRepo}`]],
+]) {
+  const doc = read(file);
+  for (const needle of needles) if (!doc.includes(needle)) problems.push(`${file} is missing the fork endpoint: ${needle}`);
+}
 const hostLine = readme.match(/targets \*\*DSH Desktop ([0-9a-z.\-]+)\*\*/i);
 if (!hostLine) problems.push("README.md is missing the 'targets **DSH Desktop …**' line");
 
 // Copyable release commands must move with the package version, not retain an old TGZ.
 for (const file of ["README.md", "docs/README.en.md"]) {
   const doc = read(file);
-  const links = [...doc.matchAll(/releases\/download\/v([0-9.]+)\/dsh-purge-community-([0-9.]+)\.tgz/g)];
+  const links = [...doc.matchAll(new RegExp(`https://github\\.com/${forkRepo}/releases/download/v([0-9.]+)/dsh-purge-community-([0-9.]+)\\.tgz`, "g"))];
   if (!links.length) problems.push(`${file} is missing the pinned official CLI install source`);
   for (const [, tag, archive] of links) if (tag !== version || archive !== version)
     problems.push(`${file} CLI install link version must be ${version}`);
+  if (/https:\/\/github\.com\/kingcharleslzy-ai\/dsh-purge\/releases\/(?:download|latest)/.test(doc))
+    problems.push(`${file} still links active downloads to the upstream repository`);
 }
 if (/installer leaves DSH itself untouched/i.test(readme + readmeEn))
   problems.push("installation docs must not promise the installer never writes to the host directory");

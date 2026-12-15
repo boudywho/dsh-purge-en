@@ -52,7 +52,7 @@ function setup() {
     JSON.stringify({
       name: PACKAGE,
       version: "1.2.0",
-      repository: { url: "https://github.com/kingcharleslzy-ai/dsh-purge.git" },
+      repository: { url: "https://github.com/boudywho/dsh-purge-en.git" },
     }),
   );
   const candidate = path.join(home, "candidate.tgz");
@@ -328,8 +328,8 @@ test("release checksum failure stops before installation", async () => {
       installRelease(f.manager, {
         ref: "v1.2.0",
         version: "1.2.0",
-        asset: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.2.0/dsh-purge-community-1.2.0.tgz",
-        sums: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.2.0/SHA256SUMS.txt",
+        asset: "https://github.com/boudywho/dsh-purge-en/releases/download/v1.2.0/dsh-purge-community-1.2.0.tgz",
+        sums: "https://github.com/boudywho/dsh-purge-en/releases/download/v1.2.0/SHA256SUMS.txt",
       }, globalThis.fetch),
       /SHA256/,
     );
@@ -621,13 +621,14 @@ test('missing CLI preflight stops before profile installation or checkpoint muta
  } finally {fs.rmSync(f.home,{recursive:true,force:true});}
 });
 
+for (const repo of ["boudywho/dsh-purge-en", "kingcharleslzy-ai/dsh-purge"])
 for (const source of ["latest/download/dsh-purge-community.tgz","download/v1.7.21/dsh-purge-community-1.7.21.tgz"])
-test("failed migration restores exact disabled profile and dependency: "+source, async t => {
+test("failed migration restores exact disabled profile and dependency: "+repo+"/"+source, async t => {
   const fixture = setup();
   t.after(fixture.close);
   const manifest = path.join(fixture.profile, "package.json");
   const previous = JSON.parse(fs.readFileSync(manifest));
-  previous.dependencies[PACKAGE] = "https://github.com/kingcharleslzy-ai/dsh-purge/releases/"+source;
+  previous.dependencies[PACKAGE] = `https://github.com/${repo}/releases/${source}`;
   previous.dsh.profile.bundles = ["unrelated-plugin"];
   const original = JSON.stringify(previous, null, 2);
   fs.writeFileSync(manifest, original);

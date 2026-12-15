@@ -35,8 +35,8 @@ The numeric UID proot prints may also be mapped, so trust what the app identity 
 
 | What you are doing | DSH field | What to enter |
 | --- | --- | --- |
-| Finding the plugin under "Discover" | Add index source | `https://kingcharleslzy-ai.github.io/dsh-purge/index.json` |
-| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest) and copy the download link of the versioned `dsh-purge-community-<version>.tgz` from Assets |
+| Finding the plugin under "Discover" | Add index source | `https://boudywho.github.io/dsh-purge-en/index.json` |
+| Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/boudywho/dsh-purge-en/releases/latest) and copy the download link of the versioned `dsh-purge-community-<version>.tgz` from Assets |
 | Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the current value; the public npm registry is `https://registry.npmjs.org/`, and users of a private registry keep their working configuration |
 
 Clicking "Install" on a market card already tells DSH which plugin to install, so the "package name or address" field does not need to be filled in again.

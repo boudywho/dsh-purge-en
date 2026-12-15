@@ -31,6 +31,7 @@
     "skills",
     "scripts",
     "client.js",
+    "packages/purge-panel/client.js",
     "cordis.patch.yml",
     "screenshots.json",
     "locale",
@@ -77,11 +78,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kingcharleslzy-ai/dsh-purge.git"
+    "url": "git+https://github.com/boudywho/dsh-purge-en.git"
   },
-  "homepage": "https://github.com/kingcharleslzy-ai/dsh-purge#readme",
+  "homepage": "https://github.com/boudywho/dsh-purge-en#readme",
   "bugs": {
-    "url": "https://github.com/kingcharleslzy-ai/dsh-purge/issues"
+    "url": "https://github.com/boudywho/dsh-purge-en/issues"
   },
   "dsh": {
     "bundle": {
@@ -100,8 +101,8 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz",
-      "git": "https://github.com/kingcharleslzy-ai/dsh-purge.git"
+      "tarball": "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz",
+      "git": "https://github.com/boudywho/dsh-purge-en.git"
     },
     "compatibility": {
       "dsh": ">=0.2.1-rc.1 <0.3.0",

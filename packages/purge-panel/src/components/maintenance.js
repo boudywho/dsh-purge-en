@@ -767,7 +767,7 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
       h(
         "a",
         {
-          href: "https://github.com/kingcharleslzy-ai/dsh-purge/releases",
+          href: "https://github.com/boudywho/dsh-purge-en/releases",
           target: "_blank",
           rel: "noreferrer",
         },

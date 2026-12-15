@@ -4,8 +4,6 @@ on:
     workflows: ['Community release']
     types: [completed]
   workflow_dispatch:
-  schedule:
-    - cron: '17 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -13,10 +11,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'kingcharleslzy-ai/dsh-purge' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'boudywho/dsh-purge-en' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact_id }}
+      pages_enabled: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,22 +31,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: node market/validate.mjs market-dist/index.json
-      - name: Compare scheduled build with live market
-        if: github.event_name == 'schedule'
-        id: compare
+      - name: Check GitHub Pages configuration
+        id: pages
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          for file in market-dist/*; do
-            url="https://kingcharleslzy-ai.github.io/dsh-purge/$(basename "$file")"
-            if ! curl -fsS --max-time 20 "$url" -o "$RUNNER_TEMP/live-file" || ! cmp -s "$file" "$RUNNER_TEMP/live-file"; then
-              exit 0
-            fi
-          done
-          echo 'unchanged=true' >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for $GITHUB_REPOSITORY; the market index was built but not published."
+          fi
       - uses: actions/upload-pages-artifact@v3
         id: upload
-        if: steps.compare.outputs.unchanged != 'true'
+        if: steps.pages.outputs.enabled == 'true'
         with:
           path: market-dist
 

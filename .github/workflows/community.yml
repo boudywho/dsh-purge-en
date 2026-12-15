@@ -18,6 +18,7 @@ jobs:
           cache-dependency-path: packages/purge-panel/package-lock.json
       - run: npm ci --ignore-scripts --legacy-peer-deps
       - run: npm --prefix packages/purge-panel ci --ignore-scripts --legacy-peer-deps
+      - run: node scripts/check-localization.mjs
       - run: npm run check:docs
       - run: node scripts/update-contributors.mjs --check
       - run: npm test

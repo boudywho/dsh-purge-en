@@ -32,7 +32,8 @@ Translated to English:
    `dsh-purge` / `dshpg-` markers, plugin ids, HTTP routes (`/dsh-purge/*`,
    `/redteam/api`), env vars, config keys, CLI flags, JSON/YAML keys, CSS class names,
    patch ids/names, tool names (`redteam_*`), enum values, and score/point codes.
-2. **Upstream URLs, file paths, versions, hashes, and issue/PR numbers.**
+2. **Upstream attribution URLs, file paths, versions, hashes, and historical issue/PR numbers**
+   (active fork endpoints are listed under Fork Ownership & Release Channel below).
 3. **Patch payloads and anchors** that match host source. Where a payload comment was
    repo-authored, the payload and its `markers` entry were translated together; no
    `pattern` was rewritten.
@@ -90,6 +91,87 @@ It also:
 
 `--list` prints the offending lines by file.
 
+## Fork Ownership & Release Channel
+
+This repository is the standalone English fork **`boudywho/dsh-purge-en`**.
+Upstream attribution and licensing remain intact: the community edition is
+[`kingcharleslzy-ai/dsh-purge`](https://github.com/kingcharleslzy-ai/dsh-purge) and the
+original project is [`YuJunZhiXue/dsh-purge`](https://github.com/YuJunZhiXue/dsh-purge).
+The fork keeps upstream's MIT license, `NOTICE.md`, `CONTRIBUTORS.md`, the upstream
+README snapshots, and historical release/maintenance records.
+
+### Intentional fork overrides (keep on every upstream merge)
+
+These files intentionally differ from upstream so updates, installs, and releases stay
+on the English fork:
+
+- **Updater and community identity**: `lib/update-net.js` (`SOURCE_REPO` and
+  `UPSTREAM_REPO` are `boudywho/dsh-purge-en`) and `lib/community.js`
+  (`REPOSITORY` is `boudywho/dsh-purge-en`). `lib/community.js` still accepts legacy
+  `kingcharleslzy-ai/dsh-purge` release URLs only when migrating an existing profile's
+  prior dependency spec.
+- **Package and installer endpoints**: `package.json` (`repository`, `homepage`,
+  `bugs`, `dsh.install.tarball`, `dsh.install.git`, and the packed
+  `packages/purge-panel/client.js`), `scripts/bootstrap-install.mjs`,
+  `scripts/install.sh`, `scripts/install.ps1`, `scripts/build-market.mjs` (generated
+  dsh-purge metadata; upstream companion plugins and their credits remain upstream),
+  and `scripts/update-contributors.mjs`.
+- **Panel links**: `packages/purge-panel/package.json`,
+  `packages/purge-panel/src/components/maintenance.js`, and
+  `packages/purge-panel/src/entry.js`, plus the rebuilt `client.js` and
+  `packages/purge-panel/client.js` bundles.
+- **Release automation**: `.github/workflows/release.yml` is a fork-guarded, Ubuntu-only
+  core release pipeline; `.github/workflows/market.yml` uses the fork Pages URL and
+  checks Pages availability; `.github/workflows/contributors.yml` has a fork guard; and
+  `.github/workflows/community.yml` runs the localization gate. Upstream historical
+  tarball downloads in CI and PowerShell checks remain pinned to the upstream repo
+  because the fork does not host those old archives.
+- **Active docs and checks**: `README.md`, `README.zh-CN.md` (byte-identical to
+  `README.md`), `docs/README.en.md`, `docs/INSTALLATION.md`, `docs/DSH-STORE.md`,
+  `docs/MARKET-MIGRATION.md`, `docs/detail.en.md`, `docs/detail.zh.md`, `AGENTS.md`,
+  `market/README.md`, `market/validate.mjs`, `scripts/check-docs.mjs`,
+  `scripts/check-install-instructions-runtime.mjs`,
+  `scripts/check-offline-dependency-migration.mjs`,
+  `scripts/check-update-channel-runtime.mjs`, and these active-URL test fixtures:
+  `test/bootstrap-download.test.mjs`, `test/bootstrap-install.test.mjs`,
+  `test/community.test.mjs`, `test/install-registry.test.mjs`,
+  `test/linux-install.test.mjs`, `test/market.test.mjs`,
+  `test/update-http.test.mjs`, `test/update-recovery.test.mjs`, and
+  `test/update-source.test.mjs`.
+- **Attribution**: `LICENSE`, `NOTICE.md`, `CONTRIBUTORS.md`, `docs/upstream/**`,
+  `docs/redteam-upstream-*`, and explicit upstream credit lines stay as upstream/attribution
+  records and must not be repointed.
+
+Do not replace these overrides during an upstream sync. When an upstream merge conflicts
+with them, keep the `boudywho/dsh-purge-en` endpoint in active code/tests/docs and retain
+upstream credits in attribution, historical, and pinned-baseline files.
+
+### Cutting a new English release
+
+1. Sync the upstream code and localization, then update `package.json`,
+   `release-notes.md`, `docs/releases/<version>.md`, and the version lines required by
+   `npm run check:docs`. Commit the result on `master`.
+2. Create and push the release tag (or use **Actions → Community release → Run workflow**
+   and select/enter the same tag; with an empty tag input the workflow uses or creates
+   `v<package.json version>` at the selected commit):
+
+   ```sh
+   git tag v<version>
+   git push origin master v<version>
+   ```
+
+3. The `Community release` workflow checks localization, docs, the core test suite,
+   client bundles, the panel tests, and package smoke, then builds and uploads
+   `dsh-purge-community-<version>.tgz`, the stable alias
+   `dsh-purge-community.tgz`, and `SHA256SUMS.txt` to the GitHub Release, with notes
+   from `docs/releases/<version>.md`. It uses only the standard
+   `GITHUB_TOKEN`; no upstream-only secrets are required.
+4. Release gating was intentionally simplified from upstream: the release job no longer
+   blocks on the three-platform installer/Electron/signing jobs; those platform
+   acceptance checks remain in `.github/workflows/community.yml` for branch/PR CI.
+   The market workflow runs after a successful release (and on manual dispatch) and
+   skips Pages deployment with a notice if GitHub Pages is not enabled.
+
 ## Behavior differences that follow from language alone
 
 - Displayed strings, logs, prompts, and skill content are English.
@@ -113,5 +195,6 @@ It also:
   placed it after an import, which made Node reject the script before it could run; this
   is an upstream syntax fix, not a language change.
 
-No other behavioral change was introduced. Logic, control flow, directory structure,
-scripts, patch definitions, and workflows are otherwise identical to upstream.
+Apart from the fork distribution overrides above, no other behavioral change was
+introduced. Logic, control flow, directory structure, patch definitions, and workflows
+are otherwise identical to upstream.

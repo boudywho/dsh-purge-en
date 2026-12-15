@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-const repo = "kingcharleslzy-ai/dsh-purge";
+const repo = "boudywho/dsh-purge-en";
 export function buildMarket(releases, git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim()) {
   const versions = releases.filter((r) => !r.draft && !r.prerelease && /^v1\.(?:[7-9]|[1-9]\d)\.\d+$|^v1\.6\.(?:[5-9]|[1-9]\d)$|^v[2-9]\d*\.\d+\.\d+$/.test(r.tag_name))
     .map((r) => {
@@ -20,10 +20,10 @@ export function buildMarket(releases, git = (args) => execFileSync("git", args, 
     }).filter(Boolean).sort((a,b) => b.publishTimestamp-a.publishTimestamp);
   if (!versions.length) throw Error("No published market-qualified release (>=1.6.5)");
   return { format: 1, title: { en: "dsh-purge Community", zh: "dsh-purge Community" },
-    description: { en: "Verified releases maintained by kingcharleslzy-ai.", zh: "Verified releases maintained by kingcharleslzy-ai." },
+    description: { en: "Verified English dsh-purge Community releases maintained by boudywho.", zh: "Verified English dsh-purge Community releases maintained by boudywho." },
     plugins: [{ name: "dsh-purge-community", title: { en: "dsh-purge Community", zh: "dsh-purge Community" },
       description: { en: "Host-policy patches, prompt/rule management, diagnostics, verified updates, and local backup/rollback.", zh: "Host-policy patches, prompt/rule management, diagnostics, verified updates, and local backup/rollback." },
-      author: "kingcharleslzy-ai; original dsh-purge by YuJunZhiXue",
+      author: "boudywho (English localization); upstream by kingcharleslzy-ai; original dsh-purge by YuJunZhiXue",
       homepage: `https://github.com/${repo}#readme`, repository: { url: `https://github.com/${repo}` },
       icon: "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#166534"/><text x="32" y="45" text-anchor="middle" fill="white" font-size="44" font-family="sans-serif">P</text></svg>').toString("base64"),
       versions }] };
@@ -49,13 +49,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   if (qwen.format !== 1 || !plugin || plugin.repository?.url !== "https://github.com/kingcharleslzy-ai/DSH-Spicy" ||
     !plugin.versions?.length || plugin.versions.some(v => v.source?.type !== "git" || v.source?.url !== plugin.repository.url || !/^[a-f0-9]{40}$/.test(v.source.commit)))
     throw Error("Qwen market identity or pinned sources invalid");
-  index.title = { en: "Charles DSH plugins", zh: "Charles DSH plugins" };
-  index.description = { en: "Verified dsh-purge Community, DSH-Spicy and Breeze Voice releases.", zh: "Verified dsh-purge Community, DSH-Spicy and Breeze Voice releases." };
+  index.title = { en: "DSH plugins", zh: "DSH plugins" };
+  index.description = { en: "Verified English dsh-purge Community releases, plus upstream DSH-Spicy and Breeze Voice releases.", zh: "Verified English dsh-purge Community releases, plus upstream DSH-Spicy and Breeze Voice releases." };
   index.metadata = qwen.metadata;
   const voice = JSON.parse(fs.readFileSync(new URL("../market/breeze-voice.json", import.meta.url), "utf8"));
   index.plugins.push(plugin, voice);
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, "index.json"), JSON.stringify(index, null, 2) + "\n");
-  fs.writeFileSync(path.join(out, "index.html"), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Charles DSH plugins</title><main><h1>Charles DSH plugins</h1><p>DSH → Plugins → Experimental plugins → Custom plugin market → Discover → Add index source.</p><p>Index: <a href="index.json">index.json</a> — copy the full address of this link when adding it.</p><p>Contains dsh-purge Community, <a href="https://github.com/kingcharleslzy-ai/DSH-Spicy">DSH-Spicy</a> (an nsfw content creation plugin that fits purge perfectly), and <a href="https://github.com/kingcharleslzy-ai/dsh-breeze-voice">Breeze voice chat</a>. <a href="https://github.com/kingcharleslzy-ai/DSH-Spicy">Image, video and long-form install guide</a>.</p><p>Host-policy patches, prompt management, diagnostics, updates and backup/rollback. Installing modifies local plugins; applying host patches is a separate action. Restart DSH manually after a plugin upgrade.</p><p><a href="https://github.com/kingcharleslzy-ai/dsh-purge">Source and install instructions</a> · <a href="https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest">Latest release package</a></p></main></html>\n');
+  fs.writeFileSync(path.join(out, "index.html"), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DSH plugins</title><main><h1>DSH plugins</h1><p>DSH → Plugins → Experimental plugins → Custom plugin market → Discover → Add index source.</p><p>Index: <a href="index.json">index.json</a> — copy the full address of this link when adding it.</p><p>Contains English dsh-purge Community, <a href="https://github.com/kingcharleslzy-ai/DSH-Spicy">DSH-Spicy</a> (an nsfw content creation plugin that fits purge perfectly), and <a href="https://github.com/kingcharleslzy-ai/dsh-breeze-voice">Breeze voice chat</a> (upstream companion plugins). <a href="https://github.com/kingcharleslzy-ai/DSH-Spicy">Image, video and long-form install guide</a>.</p><p>Host-policy patches, prompt management, diagnostics, updates and backup/rollback. Installing modifies local plugins; applying host patches is a separate action. Restart DSH manually after a plugin upgrade.</p><p><a href="https://github.com/boudywho/dsh-purge-en">Source and install instructions</a> · <a href="https://github.com/boudywho/dsh-purge-en/releases/latest">Latest release package</a></p></main></html>\n');
   console.log(`Generated ${index.plugins[0].versions.length} pinned market versions`);
 }

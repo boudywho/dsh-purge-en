@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
+    if: github.repository == 'boudywho/dsh-purge-en'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

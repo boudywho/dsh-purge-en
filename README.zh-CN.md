@@ -6,17 +6,16 @@
 
 A self-hosted control add-on for DeepSeek Harness (commonly called the "jailbreak" plugin) · 73 host patches · layered status self-check · full-page settings in the left sidebar
 
-[![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/dsh-purge?label=release)](https://github.com/kingcharleslzy-ai/dsh-purge/releases)
-[![Checks](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml/badge.svg)](https://github.com/kingcharleslzy-ai/dsh-purge/actions/workflows/community.yml)
-[![GitHub Stars](https://img.shields.io/github/stars/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Stars)](https://github.com/kingcharleslzy-ai/dsh-purge/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/kingcharleslzy-ai/dsh-purge?style=flat&logo=github&label=Forks)](https://github.com/kingcharleslzy-ai/dsh-purge/forks)
-[![GitTrend daily rank 18, October 21, 2026](https://img.shields.io/static/v1?label=GitTrend%20Daily&message=%2318%20%C2%B7%202026-10-21&color=7354ad)](https://gittrend.io/repo/kingcharleslzy-ai/dsh-purge)
+[![Release](https://img.shields.io/github/v/release/boudywho/dsh-purge-en?label=release)](https://github.com/boudywho/dsh-purge-en/releases)
+[![Checks](https://github.com/boudywho/dsh-purge-en/actions/workflows/community.yml/badge.svg)](https://github.com/boudywho/dsh-purge-en/actions/workflows/community.yml)
+[![GitHub Stars](https://img.shields.io/github/stars/boudywho/dsh-purge-en?style=flat&logo=github&label=Stars)](https://github.com/boudywho/dsh-purge-en/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/boudywho/dsh-purge-en?style=flat&logo=github&label=Forks)](https://github.com/boudywho/dsh-purge-en/forks)
 
 Current version **1.8.3** · targets **DSH Desktop 0.3.0-rc.1** · [0.3.0-rc.2 support scope](docs/compatibility.md) (not yet included in the 1.7.33 archive) · [English](docs/README.en.md)
 
-1.8.3 fixes issue #456, where explicit fictional content involving non-consensual sexual acts ("dark" themes) was still refused: it adds an NSFW fiction override block and strengthens Rule 9/FICTION. [Release notes](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.3).
+1.8.3 fixes issue #456, where explicit fictional content involving non-consensual sexual acts ("dark" themes) was still refused: it adds an NSFW fiction override block and strengthens Rule 9/FICTION. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.3).
 
-**Original project and author**: Xiaoyang / YuJunZhiXue is the historical upstream author credit of dsh-purge. This repository maintains the community edition independently and retains the upstream copyright and the MIT license. A historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
+**English fork and credits**: this repository (`boudywho/dsh-purge-en`) is the standalone English localization maintained by boudywho. It is based on the community edition by [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) and the original [dsh-purge by Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). All upstream copyrights and the MIT license are retained; a historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
 
 [Have an agent install it, or install it yourself](#install)
 
@@ -78,7 +77,7 @@ Fixes the standalone installer only showing `fetch failed`: staged diagnostics, 
 
 **Have an agent install it**: send the sentence below to an agent that can operate this machine:
 
-> Install the latest stable release of https://github.com/kingcharleslzy-ai/dsh-purge into the DSH I am currently using. Read the installation section of the repository AGENTS.md first, check whether an older version exists, and if so migrate it in place while keeping the settings. When it is installed, tell me the actual version and profile; I will handle the restart myself.
+> Install the latest stable release of https://github.com/boudywho/dsh-purge-en into the DSH I am currently using. Read the installation section of the repository AGENTS.md first, check whether an older version exists, and if so migrate it in place while keeping the settings. When it is installed, tell me the actual version and profile; I will handle the restart myself.
 
 ### Option 1: the DSH official UI (first install)
 
@@ -86,10 +85,10 @@ Fixes the standalone installer only showing `fetch failed`: staged diagnostics, 
 2. Paste this line into "Add index source", save, then find **dsh-purge Community**.
 
    ```text
-   https://kingcharleslzy-ai.github.io/dsh-purge/index.json
+   https://boudywho.github.io/dsh-purge-en/index.json
    ```
 
-3. Check that the repository is `kingcharleslzy-ai/dsh-purge` and click "Install". When it finishes, look in the installed plugin list for the version of `dsh-purge-community`.
+3. Check that the repository is `boudywho/dsh-purge-en` and click "Install". When it finishes, look in the installed plugin list for the version of `dsh-purge-community`.
 
 **The "install source" usually stays at its current value.** This field downloads npm dependencies such as `yaml`. If the details show a 404 for `GET https://github.com/…/yaml`, choose "official npm registry" or the private npm registry you normally use under "Plugins → Add plugin → install source", then retry. [Where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
 
@@ -102,7 +101,7 @@ Marketplace maintainers can sync stable releases following [the index and instal
 The commands below are for **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, run in a macOS/Linux terminal or in Windows PowerShell. Desktop users should prefer the UI above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz"
+dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz"
 ```
 
 `web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -117,7 +116,7 @@ The default app location is `/Applications/DeepSeek Harness.app`, the data direc
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
-curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
+curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/boudywho/dsh-purge-en/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 
@@ -135,7 +134,7 @@ The script tries to locate the single DSH Desktop; the default home is the user'
 
 ```powershell
 $PurgeInstaller = Join-Path $env:TEMP ('purge-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.ps1' -OutFile $PurgeInstaller
+Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/boudywho/dsh-purge-en/master/scripts/install.ps1' -OutFile $PurgeInstaller
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PurgeInstaller" -DryRun
 ```
 
@@ -153,7 +152,7 @@ Install Node ≥18 and the DSH CLI first, and initialize the profile you actuall
 
 ```sh
 PURGE_INSTALL_DIR="$(mktemp -d)"
-curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/kingcharleslzy-ai/dsh-purge/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
+curl -fSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/boudywho/dsh-purge-en/master/scripts/install.sh" -o "$PURGE_INSTALL_DIR/install.sh"
 sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 ```
 
