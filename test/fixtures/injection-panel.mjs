@@ -157,12 +157,12 @@ try {
   assert.equal(await panel.locator('input:checked').inputValue(),id);
   assert.equal(await mode('Allowlist').getAttribute('aria-pressed'),'true');
   await tab('Status').click();
-  await page.getByText(/Allowlist mode · 1 selected/).first().waitFor();
+  await page.locator('.dshpp-scope-info:visible').filter({hasText:/Allowlist mode · 1 selected/}).waitFor();
   assert.equal(await page.locator(".dshpp-btn-apply:visible").count(),0);
   await tab('Rules').click();
-  await page.getByText(/No .*rules/i).first().waitFor();
+  await page.locator('section.dshpp-panel[aria-label="Rule sets"] .dshpp-empty:visible').filter({hasText:/No rules/i}).waitFor();
   await tab('Skills').click();
-  await page.getByText(/No .*skills/i).first().waitFor();
+  await page.locator('section.dshpp-panel[aria-label="Skills"] .dshpp-empty:visible').filter({hasText:/No user skills/i}).waitFor();
   for(const route of ['rules','skills','skill']) {
     const url='/dsh-purge/'+route;
     assert.equal(await page.evaluate(async p=>(await fetch(p)).status,url),200,route);

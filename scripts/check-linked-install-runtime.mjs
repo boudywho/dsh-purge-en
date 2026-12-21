@@ -41,7 +41,7 @@ try{
   const manifest=fs.readFileSync(path.join(profile,'package.json')),lock=fs.readFileSync(path.join(profile,'pnpm-lock.yaml'));
   m.verifier=async()=>{throw Error('injected verification failure')};
   for(const [stage,op] of [['failed install',()=>m.install(baseline)],['failed rollback',()=>m.rollback(saved.id)]]){
-   await assert.rejects(op,/\u5df2\u6062\u590d/);check(stage); // i18n: escaped host-language matcher (behavior unchanged)
+   await assert.rejects(op,/pre-(?:install|rollback) dependencies, install and manifest restored/);check(stage);
    assert.deepEqual(fs.readFileSync(path.join(profile,'package.json')),manifest);assert.deepEqual(fs.readFileSync(path.join(profile,'pnpm-lock.yaml')),lock);await verifyInstalledPackage(profile,b);
   }
   reports.push({protocol,stages,externalFiles:Object.keys(expected),settingsPreserved:true});
