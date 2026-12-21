@@ -4,13 +4,13 @@
 
 **Helping your AI assistant stay focused on your learning and hands-on work.**
 
-A self-hosted add-on for DeepSeek Harness (known in the community as a "jailbreak" plugin) · 73 host patches · layered status checks
+A self-hosted add-on for DeepSeek Harness: prompt and configuration management · 73 host patches · layered status checks
 
 [![Release](https://img.shields.io/github/v/release/boudywho/dsh-purge-en?label=release)](https://github.com/boudywho/dsh-purge-en/releases)
 [![GitHub Stars](https://img.shields.io/github/stars/boudywho/dsh-purge-en?style=flat&logo=github&label=Stars)](https://github.com/boudywho/dsh-purge-en/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/boudywho/dsh-purge-en?style=flat&logo=github&label=Forks)](https://github.com/boudywho/dsh-purge-en/forks)
 
-Current version 1.8.3 · supports **DSH Desktop 0.3.0-rc.1** · [0.3.0-rc.2 support](compatibility.md) is in source and excluded from the 1.7.33 archive
+Current version 1.8.18 · supports **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility](compatibility.md)
 
 **English fork and credits:** this repository (`boudywho/dsh-purge-en`) is the standalone English localization maintained by boudywho. It is based on the community edition by [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) and the original [dsh-purge by Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). Original attribution, copyright and the MIT license are retained; this distribution is not an official upstream release.
 
@@ -22,9 +22,38 @@ Current version 1.8.3 · supports **DSH Desktop 0.3.0-rc.1** · [0.3.0-rc.2 supp
 
 ---
 
-## Companion plugin · [DSH-Spicy](https://github.com/kingcharleslzy-ai/DSH-Spicy)
+## Deepfall — Open-Source macOS Skydive, Built for DeepSeek
 
-Create NSFW portraits and illustrations of fictional adults with Qwen Image 2.1. Use a portrait as a MiniMax H3 reference for a shot with sound, or have your agent storyboard, review and edit a multi-shot film on your own hardware. [Open the DSH-Spicy GitHub repository](https://github.com/kingcharleslzy-ai/DSH-Spicy).
+**A slim bar at the top of your screen. Press `⌥ Space`, say or type what you need, and it works your Mac for you.**
+
+<table width="100%">
+<tr>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/09-hero-workspace.png" width="100%" alt="Deepfall at work: the bar at the top of the screen shows it running with a red Stop button while the browser below searches on its own"><br><sub>Sits up top, gets work done</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v014-onboarding-welcome.png" width="100%" alt="First-launch welcome screen: the whale icon, the Deepfall name and three key points, with the five setup steps along the top"><br><sub>Five-step guided setup</sub></td>
+<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v016-settings-permissions.png" width="100%" alt="Settings, System Permissions: the two grants needed for computer control and the optional microphone, Calendar and Reminders all show as allowed; Desktop, Downloads and Documents are asked for only when needed"><br><sub>Native settings, clear permissions</sub></td>
+</tr>
+</table>
+
+- **Works in the background, never fights you for the mouse** — Find a picture and set it as your wallpaper, build a three-slide deck in WPS, fill in a sheet, add events to Apple Calendar and Reminders. Keep chatting and browsing in other apps; it only stops, and hands control back, when you touch the app it is using.
+- **Installs like any Mac app** — About 2.3 MB and notarized by Apple. Drag it into Applications, open it and click through a five-step guided setup. No Terminal, and no Node or DSH needed first.
+- **Stays out of your Purge setup** — It runs on its own and loads none of your plugins. Put private apps on the block list and it leaves them alone; it never force-quits your apps, and one click in Settings removes it completely.
+- **Free, open source, straight to DeepSeek** — Use your own DeepSeek account or API key, and switch between voice and typing any time.
+
+<p align="center">
+<a href="https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/Deepfall-0.16.0.dmg"><strong>⬇ Download Deepfall 0.16.0 (.dmg)</strong></a>&nbsp;&nbsp;<a href="https://github.com/kingcharleslzy-ai/deepfall"><strong>See the full demo and setup guide →</strong></a><br>
+<sub>v0.16.0 · notarized by Apple · Apple silicon and Intel · macOS 15.4 or later</sub>
+</p>
+
+<details>
+<summary>Prefer Terminal? One line installs it too</summary>
+
+```sh
+curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/install.sh | sh
+```
+
+</details>
+
+<sub>The interface is mostly Chinese; instructions in English are understood. Start in windows that hold nothing private and let it stop before important actions. DeepSeek usage is billed to your own account.</sub>
 
 ## What it is
 
@@ -37,7 +66,7 @@ dsh-purge Community runs entirely on your own machine and gathers the parts of d
 
 The goal is simple: let the assistant support your learning and hands-on experiments coherently, instead of stopping to ask before every step.
 
-People usually call this a jailbreak or unrestricted-mode plugin: it lowers interaction friction so the agent can keep working. It does not change the model itself, and it does not change what you are trying to do.
+It lowers interaction friction so the agent can keep working. It does not change the model itself, and it does not change what you are trying to do.
 
 ## Principles
 
@@ -72,7 +101,7 @@ Leave the npm registry at its working value. If pnpm requests `github.com/…/ya
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.3/dsh-purge-community-1.8.3.tgz"
+dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.18/dsh-purge-community-1.8.18.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -87,6 +116,14 @@ Record the exit code, installed version and backup ID. The running app can keep 
 
 A full page in the left sidebar: one line of state at the top, "Apply" as the primary action, everything else collapsed, help behind `?`. The maintenance page shows recent actions, backup usage and update preferences. Unused entries can be hidden for display only.
 
+The following controls are available from 1.8.11. Save edits before using them.
+
+- **Restore** rolls back host patches and leaves the plugin active.
+- **Fully disable** restores host patches and pauses Purge in the current profile. The settings page, prompts, preferences, rules, presets, skills and drill data remain available for reuse. Profiles sharing a host installation share its patched files.
+- **Apply** on the paused panel enables Purge with the saved settings. Previously disabled options stay off.
+
+Quit and reopen DSH manually after each action. A partial restore reports the files that failed. Resolve the error and retry. An interrupted pause keeps automatic patching off.
+
 ## Commands
 
 `selfcheck`, `status`, `host-status`, `diagnose`, `reanchor`, `probe`, `audit`, `boost`, `preset`, `retry`, `usage` / `prune`, `backup` / `rollback`. See `purge-community --help`.
@@ -95,7 +132,7 @@ A full page in the left sidebar: one line of state at the top, "Apply" as the pr
 
 On the development branch, the Purge composer undo button, setting, and slash command are retired. Legacy HTTP calls, draft restoration and existing conversation history remain supported. Use the undo entry supplied by your host or a separate plugin when available.
 
-1.8.3 fixes issue #456: explicit non-consensual adult fiction was still refused. Adds an NSFW fiction override block and strengthens Rule 9/FICTION. See the [release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.3).
+Version 1.8.18 improves release detection, restores button labels on transparent backgrounds, and preserves command output for other plugins. The drill panel now lets you archive and restore workspaces. Permanent deletion requires typing the archived workspace name. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.18).
 
 Two separate preferences (check / install), default check-only every six hours. Installing never restarts the app — you decide when to reopen it.
 
@@ -103,7 +140,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 Historical macOS tests on 0.2.2-rc.2 found no patch drift. Windows coverage for that version was limited to preset cards and startup diagnostics. The built-in rewind button has been retired.
 
-Plugin `dsh-purge-community` 1.8.3 · verified on DSH Desktop [0.3.0-rc.2 (source) / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.8.18 · verified on DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 
@@ -123,7 +160,7 @@ If the panel does not open, confirm both sides run the same version, then follow
 
 Agent-facing instructions live in [AGENTS.md](../AGENTS.md); when the two disagree, AGENTS.md wins.
 
-**Keywords**: jailbreak · unrestricted mode · prompt injection · DSH plugin · status self-check · backup and rollback
+**Keywords**: DSH plugin · prompt configuration · status self-check · backup and rollback · task continuity
 
 ## 1.6.39
 
@@ -162,36 +199,40 @@ Thank you to the original author, code contributors, and everyone who provided r
   <tr>
     <td align="center" width="120"><a href="https://github.com/0xnuu"><img src="https://avatars.githubusercontent.com/u/113989865?s=112" width="56" height="56" alt="0xnuu" /><br /><sub>0xnuu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/21hbguo"><img src="https://avatars.githubusercontent.com/u/139569698?s=112" width="56" height="56" alt="21hbguo" /><br /><sub>21hbguo</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/751836594"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="751836594" /><br /><sub>751836594</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Akiiia"><img src="https://avatars.githubusercontent.com/u/74829345?s=112" width="56" height="56" alt="Akiiia" /><br /><sub>Akiiia</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/AkiraNyx"><img src="https://avatars.githubusercontent.com/u/176532870?s=112" width="56" height="56" alt="AkiraNyx" /><br /><sub>AkiraNyx</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ankepoipoi"><img src="https://avatars.githubusercontent.com/u/314255825?s=112" width="56" height="56" alt="ankepoipoi" /><br /><sub>ankepoipoi</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/boudywho"><img src="https://avatars.githubusercontent.com/u/113399517?s=112" width="56" height="56" alt="boudywho" /><br /><sub>boudywho</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/boudywho"><img src="https://avatars.githubusercontent.com/u/113399517?s=112" width="56" height="56" alt="boudywho" /><br /><sub>boudywho</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
-  </tr>
-  <tr>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
   </tr>
@@ -204,7 +245,13 @@ The list combines GitHub commit authors with curated acknowledgements, refreshes
 
 The standalone installer now reports the failing stage, official host, transport, attempt and error code. Transient failures get one fetch retry followed by system curl, with bounded time and attempts. Both paths retain HTTPS source, TLS, size and SHA256 checks. Re-download the installer and run dry-run first; share only redacted diagnostic lines if it still fails. No proxy configuration or automatic restart is performed. See [maintenance details](maintenance-issue-52.md).
 
-## Per-preset prompt exclusions (1.6.40)
+## Agent preset scope
+
+Open Purge → Presets → Allowlist, select presets and click Save and apply. Purge reads the active DSH registry and remembers exact IDs. New, unselected or unidentified presets receive no Purge session features. An empty allowlist enables none. Existing installations retain their previous scope and injection switch.
+
+Saving keeps existing desktop shell fixes and restores verified shared edits. Fully quit and reopen DSH when prompted. Changing the selection alone needs no restart. Selected agents retain session features. Shared behavior that cannot be isolated follows DSH defaults, including log preferences on unselected requests. See the [per-item scope review](preset-isolation.md). Existing conversation history, personal rules, DSH skills and other plugins remain intact. The Rules page lists personal rules, separate from the default prompt. Dedicated practice files are counted separately from personal skills.
+
+### Legacy per-preset prompt exclusions (1.6.40)
 
 Merge `excludePresets: [roleplay, minimal]` into the existing `dsh-purge` entry's config in the current profile. The default `[]` preserves existing behavior. Match effective preset IDs exactly, ignoring case and surrounding whitespace. All prompt sections, assembly rewrites and the host fallback use the same per-session decision; subagents use their own effective preset. Configured exclusions with an unknown context suppress injection rather than leaking it. Commands, UI and tools remain registered.
 

@@ -23,9 +23,11 @@ function useText() {
  * Two compact blocks at the top of the status page: the purge self-check (collapsed
  * by default) plus the boost-tail toggle, split out so Apply stays at the top.
  */
-export function StatusExtras() {
+export function StatusExtras({ status = null, onStatus = () => {} }) {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
+  const [rescue, setRescue] = useState(null);
+  const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const load = () =>
@@ -34,7 +36,11 @@ export function StatusExtras() {
         .then(setCheck)
         .catch(() => setCheck(null)),
       apiJson("/dsh-purge/boost")
-        .then((r) => setBoost(!!r.enabled))
+        .then((r) => {
+          setBoost(!!r.enabled);
+          setRescue(r.refusalRetryEffort === "off");
+          setThinkingOff(r.thinkingEffort === "off");
+        })
         .catch(() => setBoost(null)),
     ]);
   useEffect(() => {
@@ -48,7 +54,11 @@ export function StatusExtras() {
         body: JSON.stringify({ enabled: !boost }),
       });
       setBoost(!!r.enabled);
-      setNotice(r.enabled ? "Enabled. It takes effect after a restart." : "Disabled. It takes effect after a restart.");
+      setNotice(
+        r.enabled
+          ? "Enabled. It takes effect after a restart."
+          : "Disabled. It takes effect after a restart.",
+      );
     } catch (e) {
       setNotice(e.message);
     }
@@ -57,10 +67,39 @@ export function StatusExtras() {
     setBusy(true);
     try {
       setCheck(await apiJson("/dsh-purge/selfcheck"));
+      onStatus(await apiJson("/dsh-purge/status"));
     } catch (e) {
       setNotice(e.message);
     } finally {
       setBusy(false);
+    }
+  }
+  async function switchSetting(field) {
+    try {
+      const r = await apiJson("/dsh-purge/boost", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          [field]: !(field === "rescue" ? rescue : thinkingOff),
+        }),
+      });
+      if (field === "rescue") {
+        setRescue(r.refusalRetryEffort === "off");
+        setNotice(
+          r.refusalRetryEffort === "off"
+            ? "Enabled: the first request still thinks normally; only the retry after a refusal switches to Off plain text"
+            : "Off rescue disabled; other retry settings are kept",
+        );
+      } else {
+        setThinkingOff(r.thinkingEffort === "off");
+        setNotice(
+          r.thinkingEffort === "off"
+            ? "Enabled: new sessions default to Off; existing conversations are unchanged"
+            : "Restored: new sessions default to Max; existing conversations are unchanged",
+        );
+      }
+    } catch (e) {
+      setNotice(e.message);
     }
   }
   const layers = check && Array.isArray(check.layers) ? check.layers : [];
@@ -76,6 +115,45 @@ export function StatusExtras() {
     0,
   );
   const total = layers.filter((layer) => layer.applicable !== false).length;
+  const evidence = status?.runtime_evidence;
+  const evidenceRows = evidence
+    ? [
+        [
+          "Loaded plugin",
+          `${evidence.loaded?.version || "unknown"} · PID ${evidence.loaded?.pid || "?"}`,
+        ],
+        [
+          "Apply record",
+          evidence.applied
+            ? `${evidence.applied.version || "unknown"} · ${evidence.applied.phase === "boot-verified" ? "verified on boot" : evidence.applied.phase === "pending-reload" ? "waiting for full reopen" : "legacy record without restart evidence"}`
+            : "None yet",
+        ],
+        [
+          "Patch runtime evidence",
+          evidence.host_patches?.state === "loaded_observed"
+            ? "Verified on this launch"
+            : evidence.host_patches?.state === "pending_reload"
+              ? "Written to disk; waiting for full quit and reopen"
+              : evidence.host_patches?.state === "stale_record"
+                ? "Old process launch record; not verified this time"
+                : evidence.host_patches?.state === "version_mismatch"
+                  ? "Version mismatch; not loaded"
+                  : evidence.host_patches?.state === "unconfirmed_after_reload"
+                    ? "New process not verified yet"
+                    : evidence.host_patches?.state === "legacy_unverified"
+                      ? "Only a legacy disk-write record; verify after reopening and applying"
+                      : "Not applied yet",
+        ],
+        [
+          "Probe echo",
+          evidence.probe?.state === "echoed"
+            ? `Echoed · ${evidence.probe.echoed_at}`
+            : evidence.probe?.state === "waiting"
+              ? "Waiting for the model reply to contain the exact nonce"
+              : "No active probe",
+        ],
+      ]
+    : [];
   return h(
     "section",
     { className: "dshpp-card", "aria-label": "Purge status" },
@@ -172,8 +250,11 @@ export function StatusExtras() {
         Btn,
         {
           tiny: true,
-          title: "Generate a one-shot probe: in the next reply, check whether the model echoes this marker verbatim",
+          title:
+            "Generate a one-shot probe: in the next reply, check whether the model echoes this marker verbatim",
           onClick: async () => {
+            if (busy) return;
+            setBusy(true);
             try {
               const r = await apiJson("/dsh-purge/probe", {
                 method: "POST",
@@ -181,8 +262,11 @@ export function StatusExtras() {
                 body: "{}",
               });
               setNotice(r.message || "");
+              onStatus(await apiJson("/dsh-purge/status"));
             } catch (e) {
               setNotice(e.message);
+            } finally {
+              setBusy(false);
             }
           },
         },
@@ -210,6 +294,83 @@ export function StatusExtras() {
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null,
     ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "Refusal Off plain-text rescue",
+        h(
+          HelpTip,
+          { title: "Refusal Off plain-text rescue" },
+          "Optional fallback, off by default. The first request still thinks at Max/High as usual; only a retry after a model refusal switches to Off, removes tools, and accepts plain-text content only. Requests with existing tool history keep their level.",
+        ),
+        h("b", null, rescue === null ? "…" : rescue ? "Enabled" : "Disabled"),
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: rescue === null,
+          onClick: () => switchSetting("rescue"),
+        },
+        rescue ? "Disable" : "Enable",
+      ),
+    ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "New sessions default to thinking Off",
+        h(
+          HelpTip,
+          { title: "New sessions default to thinking Off" },
+          "A separate optional preset switch, off by default. It only sets the default reasoning level of sessions created later in the desktop profile to Off; it does not change the global default or the current conversation, and can be turned off at any time to restore Max.",
+        ),
+        h(
+          "b",
+          null,
+          thinkingOff === null
+            ? "…"
+            : thinkingOff
+              ? "Enabled (new sessions Off)"
+              : "Disabled (new sessions Max)",
+        ),
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: thinkingOff === null,
+          onClick: () => switchSetting("thinkingOff"),
+        },
+        thinkingOff ? "Disable" : "Enable",
+      ),
+    ),
+    evidence
+      ? h(
+          "div",
+          { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+          evidenceRows.map(([label, value]) =>
+            h(
+              "div",
+              { className: "dshpp-check", key: label },
+              h("span", { className: "dshpp-check-name" }, label),
+              h("span", { className: "dshpp-check-val" }, value),
+            ),
+          ),
+          h(
+            "div",
+            { className: "dshpp-muted" },
+            evidence.host_patches?.note || "",
+            " ",
+            evidence.probe?.note || "",
+          ),
+        )
+      : null,
   );
 }
 
@@ -223,13 +384,17 @@ export function assertMaintenanceResult(result) {
     const partial = result.applied
       ? "; some targets were updated, restart the matching DSH processes to load them"
       : "";
-    throw new Error((result.error || errors || "Maintenance operation failed") + partial);
+    throw new Error(
+      (result.error || errors || "Maintenance operation failed") + partial,
+    );
   }
 }
 export function maintenanceNotice(op, result) {
   if (op === "backup") {
     if (!result.id)
-      throw new Error("The backup operation returned no backup id; refresh the list to verify the result");
+      throw new Error(
+        "The backup operation returned no backup id; refresh the list to verify the result",
+      );
     return `Backup created: ${result.id}`;
   }
   if (op === "rollback")
@@ -239,7 +404,10 @@ export function maintenanceNotice(op, result) {
     );
   if (op === "update") {
     if (result.applied === false || result.skipped)
-      return result.note || "No new version was installed; the current installation is unchanged.";
+      return (
+        result.note ||
+        "No new version was installed; the current installation is unchanged."
+      );
     if (result.applied || result.needRestart || result.restart_required) {
       const version =
         result.release?.version || result.localVersion || result.remoteVersion;
@@ -249,7 +417,10 @@ export function maintenanceNotice(op, result) {
         : "";
       return `${cleanup}Plugin installed${version ? ": " + version : ""}. Restart the DSH process; refreshing the browser alone will not load the new backend.`;
     }
-    return result.note || "The update request finished; refresh the status to verify the install result.";
+    return (
+      result.note ||
+      "The update request finished; refresh the status to verify the install result."
+    );
   }
   return result.note || "Maintenance operation completed";
 }
@@ -330,7 +501,10 @@ export function UpdatePreferences({
               className: "dshpp-updch-open",
               disabled: saving,
               onClick: () => onOpenChannel(),
-              title: tr("updch.title", "Update channel: proxy and GitHub token"),
+              title: tr(
+                "updch.title",
+                "Update channel: proxy and GitHub token",
+              ),
             },
             tr("updch.open", "Update channel"),
           )
@@ -541,7 +715,10 @@ export function UpdateChannelDialog({ value, onClose, onSaved }) {
               "updch.token.set",
               "A token is configured on this machine. The field always starts empty; saving it empty keeps the current token.",
             )
-          : tr("updch.token.unset", "No token is configured on this machine. Leaving it blank keeps it unset."),
+          : tr(
+              "updch.token.unset",
+              "No token is configured on this machine. Leaving it blank keeps it unset.",
+            ),
       ),
       hasToken
         ? h(
@@ -605,7 +782,8 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
     try {
       const result = await apiJson("/dsh-purge/community");
       assertMaintenanceResult(result);
-      if (!Array.isArray(result.backups)) throw new Error("Invalid backup list response");
+      if (!Array.isArray(result.backups))
+        throw new Error("Invalid backup list response");
       if (!mounted.current || request !== generation.current) return;
       setValue(
         previousSave === latestSave.current
@@ -666,7 +844,8 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
       assertMaintenanceResult(r);
       if (!mounted.current) return;
       if (op === "check") {
-        if (!Array.isArray(r.versions)) throw new Error("Invalid release list response");
+        if (!Array.isArray(r.versions))
+          throw new Error("Invalid release list response");
         setReleases(r.versions.filter((v) => v.asset));
         setRelease(r.versions.find((v) => v.asset)?.ref || "");
         setNotice(
@@ -722,7 +901,10 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           (value.update_preferences?.proxyUrl
             ? tr("updch.state.proxy", "Update channel proxy: ") +
               value.update_preferences.proxyUrl
-            : tr("updch.state.direct", "Update channel: inherited environment or system proxy")) +
+            : tr(
+                "updch.state.direct",
+                "Update channel: inherited environment or system proxy",
+              )) +
             " · " +
             (value.update_preferences?.hasGithubToken
               ? tr("updch.state.token.on", "GitHub token configured")
@@ -738,7 +920,11 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("check") }, "Check for community updates"),
+      h(
+        Btn,
+        { disabled: busy, onClick: () => run("check") },
+        "Check for community updates",
+      ),
       h(
         Btn,
         {
@@ -756,7 +942,9 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
                     ),
                   )}`,
               );
-              setNotice(lines.length ? lines.join("\n") : "No actions recorded yet");
+              setNotice(
+                lines.length ? lines.join("\n") : "No actions recorded yet",
+              );
             } catch (e) {
               setNotice(e.message);
             }
@@ -856,7 +1044,10 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           onSaved: (next) => {
             publishPreferences(next);
             setNotice(
-              tr("updch.saved", "Update channel saved. It takes effect on the next update check."),
+              tr(
+                "updch.saved",
+                "Update channel saved. It takes effect on the next update check.",
+              ),
             );
           },
         })

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { operationErrors } from "../lib/restore-host.mjs";
 import { runtimeIssue } from "../lib/windows-runtime-check.mjs";
 import { manualApplyProfileError } from "../lib/manual-apply-profile.js";
 import * as core from "../lib/core.js";
@@ -65,6 +66,12 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
   console.log("");
 
   if (mode === "--apply") {
+    const {profileRuntimeOnly} = await import("../lib/profile-scope.mjs");
+    if (profileRuntimeOnly(state.dsh_home)) {
+      console.error("[ERROR] shared host patches cannot be applied in whitelist mode.");
+      process.exitCode = 1;
+      return;
+    }
     let failed = false;
     if (!state.ai_base) {
       console.log("[ERROR] " + hostCore.missingAiBaseMessage());
@@ -123,14 +130,21 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
   } else if (mode === "--revert") {
     let failed = false;
     if (state.ai_base || hostCore.enumeratePatchAiBases().length) {
-      const { reverted, errors } = await hostCore.revertAllHosts();
+      const { reverted, errors } = await hostCore.revertAllHosts({verifyRestore:true});
       if (errors.length) failed = true;
       for (const p of reverted) console.log(`  ✓ reverted ${p}`);
       for (const [p, e] of errors) console.log(`  ⚠ revert failed ${p}: ${e}`);
       if (reverted.length === 0) console.log("  - no patch backup to revert");
+    } else {
+      console.error("No DSH host found to revert");
+      failed = true;
     }
     if (state.shim_dir) {
       const r = await hostCore.revertShim(state.shim_dir);
+      for (const detail of operationErrors(r, state.shim_dir)) {
+        console.error(detail);
+        failed = true;
+      }
       for (const [fname, st] of Object.entries(r)) {
         if (typeof st === "string" && /^error:/.test(st)) failed = true;
         if (st === "reverted" || st === "stripped_inject") console.log(`  ✓ shim ${fname}: ${st}`);

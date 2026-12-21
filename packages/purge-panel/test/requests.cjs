@@ -220,7 +220,9 @@ const body = pageSeat.body;
     "newer draft",
     "Slow save response must preserve newer edits",
   );
-  assert(JSON.stringify(tree.toJSON()).includes("the current edit is not saved yet"));
+  assert(
+    JSON.stringify(tree.toJSON()).includes("the current edit is not saved yet"),
+  );
   fetchHook = (path, init) =>
     init.method === "POST"
       ? reply({ ok: true, content: "bad response" }, 500)

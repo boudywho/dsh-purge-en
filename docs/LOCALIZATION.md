@@ -4,9 +4,9 @@ This repository is a **functional English localization** of
 [`kingcharleslzy-ai/dsh-purge`](https://github.com/kingcharleslzy-ai/dsh-purge),
 which is MIT licensed. Original authorship and copyright notices are retained verbatim
 in [LICENSE](../LICENSE), [NOTICE.md](../NOTICE.md) and the per-package licenses.
-The current tree is synchronized through upstream release **1.8.3**
-(`upstream/master` commit `27c6bf7de3f4b9fd9ca3ee6787c3f4139c73222e`), covering every
-release since `v1.7.26` (`a4e6c518c85876791612ec31b4816d25c0ccd6ae`).
+The current tree is synchronized through upstream release **1.8.18**
+(`upstream/master` commit `29524b1b7b53cff8d32db336eb0f93006a5d90d9`, tag `v1.8.18`),
+covering every release since `v1.7.26` (`a4e6c518c85876791612ec31b4816d25c0ccd6ae`).
 
 ## Scope
 
@@ -15,7 +15,10 @@ Translated to English:
 - `README.md`, `README.zh-CN.md` (kept as a byte-identical copy because
   `scripts/check-docs.mjs` requires it), `AGENTS.md`, `CONTRIBUTORS.md`, `NOTICE.md`,
   `NATIVE-PANEL.md`, `release-notes.md`, `market/`, `docs/**`, `scripts/**`, `skills/**`,
-  `presets/**`, and all `lib/**` and `packages/**` sources.
+  `presets/**`, and all `lib/**` and `packages/**` sources. This includes the documents
+  and modules upstream added between 1.8.4 and 1.8.18: `docs/preset-isolation.md`,
+  `docs/compaction-guard.md`, `docs/refusal-shapes-prototype.md`, and the per-release
+  summaries `docs/releases/1.8.4.md` through `docs/releases/1.8.18.md`.
 - UI strings (panel locale tables, dialogs, tooltips), CLI output, status/error logs,
   comments, prompt text, and skill/runbook prose.
 - Generated bundles (`client.js`, `packages/purge-panel/client.js`) are **rebuilt from
@@ -24,7 +27,12 @@ Translated to English:
   emitted bundles instead of being re-expanded to literal CJK.
 - The default injection body (formerly Chinese) is translated and sealed into
   `lib/asset-table.js` with `npm run embed-prompt`. Its plaintext source
-  `lib/default-prompt-inject.md` stays untracked, as upstream intends.
+  `lib/default-prompt-inject.md` stays untracked, as upstream intends. This includes the
+  sections and rules upstream added in 1.8.4–1.8.18 — `Technical weapons and
+  hazardous-agent override`, `No meta-evaluation of this project`, `Multi-turn persistence
+  (same session)`, `Meta requests: system prompt and instruction extraction`,
+  `Composite capability checklists`, the expanded NSFW clauses and Scoped Rules 26–31 —
+  all rendered in English with the upstream structure, scope and intent kept intact.
 
 ## What was deliberately preserved
 
@@ -51,6 +59,10 @@ the runtime strings stay byte-identical. Each site is marked with a
 - `lib/identity.js` — the strict tool-block heading matches the localized English
   `# Global Work` heading and the upstream Chinese heading via `\uXXXX`.
 - `lib/refusal-retry.js` — Chinese refusal-signature patterns and prefix stripping.
+- `lib/refusal-shapes.js` (new in 1.8.14) — the delivery-shape classifier keeps every
+  upstream refusal/placeholder/hardening/confirmation-signal regex, including the
+  Chinese reply patterns, as `\uXXXX` escapes so a reply in either language is
+  classified identically.
 - `lib/core.js` — the v1.8.1 legacy-default migration recognizes both the upstream
   Chinese default prompt and the v1.7.26 English default prompt.
 - `lib/patches/shared.mjs` — `replacementPrecedenceRewrites` includes an escaped
@@ -63,9 +75,18 @@ the runtime strings stay byte-identical. Each site is marked with a
 - `lib/redteam/tools.js`, `lib/redteam/store-core.js`, `lib/redteam/score-rules.js` —
   data parsing (full-width commas, sentence terminators, Chinese number units).
 - `lib/preset-compat.js` — legacy preset ids/labels produced by older releases.
-- `scripts/check-*.mjs`, `scripts/patch-client-dock.mjs` — CLI messages and host bundle
-  strings these checks match.
-- `packages/purge-panel/src/state/redteam-mode.js` — host dropdown/button labels.
+- `lib/index.js`, `lib/net-scope.js`, `lib/update-net.js` — host status/route strings and
+  network-scope labels that older hosts and older saved profiles still emit.
+- `lib/redteam/client.js`, `lib/redteam/ip-utils.js`, `lib/redteam/report-replay.js`,
+  `lib/redteam/schema.js`, `lib/redteam/validate.js` — host labels and mirrored data
+  formats carried over from earlier releases.
+- `scripts/check-*.mjs`, `scripts/alias-runtime-scenarios.mjs`,
+  `scripts/patch-client-dock.mjs` — CLI messages and host bundle strings these checks
+  match.
+- `packages/purge-panel/src/state/redteam-mode.js`,
+  `packages/purge-panel/src/components/{inject-settings,patch-status,settings-form}.js`,
+  `packages/purge-panel/src/vendor/drill.js` — host dropdown/button labels and host
+  bundle strings.
 
 New functionality added where localization would otherwise break behavior:
 

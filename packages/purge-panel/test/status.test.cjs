@@ -442,7 +442,13 @@ test("same two patches: details count once, legacy summaries keep errors without
     { id: 42, status: "drifted" },
   ];
   const groups = [
-    { id: 41, ids: [41, 42], status: "partial", layer: "\u4ee3\u7801", members: rows },
+    {
+      id: 41,
+      ids: [41, 42],
+      status: "partial",
+      layer: "\u4ee3\u7801",
+      members: rows,
+    },
   ];
   for (const [kind, payload] of [
     ["detail", { patch_rows: rows, patches: groups }],

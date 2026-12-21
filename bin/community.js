@@ -10,7 +10,7 @@ import { logAudit, readAudit } from "../lib/audit.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { installPreset, presetStatus } from "../lib/presets.js";
 import { readBoost, writeBoost } from "../lib/boost.js";
-import { readTuning, writeTuning } from "../lib/tuning.js";
+import { readThinkingEffort, readTuning, writeThinkingEffort, writeTuning } from "../lib/tuning.js";
 import { createProbe, readProbe } from "../lib/probe.js";
 const rawArgs = process.argv.slice(2);
 // Every original CLI action (apply/revert/uninstall/edit/status) is kept as-is;
@@ -152,14 +152,37 @@ if (LEGACY[op]) {
       } else {
         result = { ok: true, refusalDecompose: readTuning(home).refusalDecompose !== false, hint: "purge-community retry decompose on|off" };
       }
+    } else if (sub === "rescue") {
+      const mode = (argument2 || "status").toLowerCase();
+      if (mode === "on" || mode === "off") {
+        const next = writeTuning(mode === "on"
+          ? { refusalRetry: true, refusalRetryEffort: "off" }
+          : { refusalRetryEffort: "" }, home);
+        result = { ok: true, refusalRetry: next.refusalRetry === true, refusalRetryEffort: next.refusalRetryEffort || "inherit", restart_required: false, effective: "next-turn" };
+      } else {
+        const t = readTuning(home);
+        result = { ok: true, refusalRetry: t.refusalRetry === true, refusalRetryEffort: t.refusalRetryEffort || "inherit", hint: "purge-community retry rescue on|off (plain-text retry only after a refusal; the first request keeps its tier)" };
+      }
     } else {
       const tuning = readTuning(home);
       result = {
         ok: true,
         refusalRetry: tuning.refusalRetry === true,
         refusalDecompose: tuning.refusalDecompose !== false,
-        hint: "purge-community retry on|off | retry decompose on|off",
+        refusalRetryEffort: tuning.refusalRetryEffort || "inherit",
+        hint: "purge-community retry on|off | retry decompose on|off | retry rescue on|off",
       };
+    }
+  } else if (op === "thinking") {
+    const mode = (argument || "status").toLowerCase();
+    if (["off", "low", "high", "max"].includes(mode)) {
+      const saved = writeThinkingEffort(mode, home);
+      if (saved.previous !== mode) logAudit("thinking_setting", { key: "reasoningEffort", from: saved.previous || "unknown", to: mode }, home);
+      result = { ok: true, reasoningEffort: mode, scope: "new-conversation default tier", effective: "new-conversations", existingConversations: "unchanged", note: "Does not change the plugin's current conversation; DSH may hot-reload the default, restart if it does not take effect" };
+    } else {
+      const current = readThinkingEffort(home);
+      if (!current) throw Error("no agent-default-model.reasoningEffort in the profile; pick a model once in the UI first");
+      result = { ok: true, reasoningEffort: current, hint: "purge-community thinking off|low|high|max (changes the new-conversation default tier only, not the current conversation)" };
     }
   } else if (op === "rewind") {
     const sub = (argument || "status").toLowerCase();
@@ -206,12 +229,51 @@ if (LEGACY[op]) {
   } else if (op === "boost") {
     if (argument === "on" || argument === "off") result = { enabled: writeBoost(argument === "on") };
     else result = { enabled: readBoost(), hint: "purge-community boost on|off" };
+  } else if (op === "doctor") {
+    const { selfCheck } = await import("../lib/selfcheck.js");
+    const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
+    const layers = Array.isArray(report.layers) ? report.layers : [];
+    const pending = layers.filter(x => x.state === "pending").map(x => x.title);
+    const broken = layers.filter(x => x.state === "broken" || x.ok === false).map(x => x.title);
+    const tuning = readTuning(home);
+    const effort = readThinkingEffort(home);
+    const reasons = [], actions = [];
+    if (report.state !== "ok") {
+      reasons.push(report.state === "broken" ? "The runtime patches or a self-check layer are broken" : "The plugin files are installed, but the patches/presets are not fully loaded yet");
+      if (pending.length) actions.push("Click \"Apply\" in the Purge panel, then quit DSH completely and reopen it");
+      if (broken.length) actions.push("Run purge-community diagnose to see the broken items");
+    }
+    if (tuning.refusalRetry !== true) {
+      reasons.push("Auto-retry after a refusal is off: a straight refusal from the model gets no recovery attempt");
+      actions.push("Turn on \"Refusal Off plain-text rescue\" in the Purge panel, or run purge-community retry on");
+    } else if (tuning.refusalRetryEffort !== "off") {
+      reasons.push("Auto-retry is on, but the rescue tier is not enabled; at Max several retries may still deliver nothing");
+      actions.push("Try purge-community retry rescue on (the first request still thinks at the original tier)");
+    }
+    if (effort === "off") {
+      reasons.push("Thinking is off by default for new conversations: delivery is steadier, but reasoning depth drops on complex tasks");
+      actions.push("When you need thinking, run purge-community thinking max or high");
+    } else if (!effort) reasons.push("Could not read the new-conversation default reasoning tier; the config may not be on disk, or the profile is not a desktop profile");
+    result = {
+      ok: report.state === "ok",
+      effective: report.state === "ok",
+      verdict: report.state !== "ok" ? "Not really in effect yet" : (tuning.refusalRetry === true ? "In effect, automatic recovery is on" : "In effect, but there is no automatic recovery after a refusal"),
+      selfcheck: { state: report.state, pending, broken, applied: report.patch?.applied, total: report.patch?.total },
+      runtimeSettings: { thinkingEffort: effort || "unknown", refusalRetry: tuning.refusalRetry === true, rescueEffort: tuning.refusalRetryEffort || "off(disabled)" },
+      reasons, actions,
+      note: "Diagnoses local config/loading/refusal recovery only; if the self-check is fine and rescue is on but delivery is still zero, record the provider, the model, and whether the reply was empty or the API errored — it must not be attributed to the prompt not taking effect.",
+    };
   } else if (op === "selfcheck" || op === "check-bypass") {
     // The extracted installer runs migrate before runtime dependencies are installed.
     const { selfCheck } = await import("../lib/selfcheck.js");
     // When run straight from the CLI (node bin/community.js), argv points at the plugin itself and currentHost() cannot identify the host;
     // selfCheck accepts an empty aiBase and resolves it itself, so pass DSH_HOME down too instead of guessing from defaults again.
     const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
+    if (hostSurface(report.host) === "desktop") {
+      const { manualApplyProfileError } = await import("../lib/manual-apply-profile.js");
+      const blocked = manualApplyProfileError({ ai_base: report.host, dsh_home: home, surface: "desktop" });
+      if (blocked) report.apply_blocked = blocked;
+    }
     process.exitCode = report.state === "broken" ? 1 : 0;
     if (rawArgs.includes("--json")) result = report;
     else {
@@ -223,6 +285,7 @@ if (LEGACY[op]) {
         `  DSH ${report.host_version} · ${report.level} · host patches ${report.patch.applied}/${report.patch.total}${naNote}${missingNote}`,
         "",
       ];
+      if (report.apply_blocked) lines.push("This self-check is read-only. " + report.apply_blocked);
       if (report.support_note) lines.push(report.support_note);
       for (const layer of report.layers) {
         const mark = ["pending", "inferred", "unknown"].includes(layer.state) ? "⏳" : layer.ok ? "✓" : "✗";

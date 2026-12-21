@@ -119,7 +119,7 @@ try {
   }
   await page.reload();
   await openPanel();
-  for (const route of ['status','override','community','inject-config']) {
+  for (const route of ['status','override','community','inject-config','presets']) {
     const url='/dsh-purge/'+route;
     assert.equal(await page.evaluate(async p=>(await fetch(p)).status,url),200,route);
     assert.equal((await fetch(new URL(url,launch))).status,401,route);
@@ -128,6 +128,50 @@ try {
   const rows=yaml.parse(await readFile(savedConfig,'utf8'));
   assert.deepEqual(rows.find(row=>row.id==='dsh-purge')?.config,config);
   assert.equal(await readFile(prompt,'utf8'),'Original fixture prompt.\n');
+  await tab('Status').click();
+  assert.equal(await page.getByText('Permission patches (removed)',{exact:true}).count(),0);
+  const fold=page.locator('.dshpp-patch-details:visible');
+  await fold.waitFor();
+  assert.equal(await fold.evaluate(el=>el.open),false);
+  await fold.locator('summary').click();
+  assert.equal(await fold.evaluate(el=>el.open),true);
+  await tab('Presets').click();
+  const panel=page.locator('.dshpp-presets');
+  const mode=name=>panel.getByRole('button',{name,exact:true});
+  await mode('Allowlist').click();
+  const boxes=panel.locator('input[type=checkbox]:enabled');
+  await boxes.first().waitFor();
+  assert.equal(await panel.locator('input:checked').count(),0);
+  const id=await boxes.first().inputValue();
+  await boxes.first().check();
+
+  const saved=page.waitForResponse(r=>r.url().endsWith('/dsh-purge/presets') && r.request().method()==='POST');
+  await mode('Save and apply').click();
+  const result=await saved;
+  assert.equal(result.status(),200,result.ok()?'':(await result.text()).slice(0,300));
+  assert.deepEqual((await result.json()).config.includePresets,[id]);
+  await page.reload();
+  await openPanel();
+  await tab('Presets').click();
+  await panel.locator('input:checked').waitFor();
+  assert.equal(await panel.locator('input:checked').inputValue(),id);
+  assert.equal(await mode('Allowlist').getAttribute('aria-pressed'),'true');
+  await tab('Status').click();
+  await page.getByText(/Allowlist mode · 1 selected/).first().waitFor();
+  assert.equal(await page.locator(".dshpp-btn-apply:visible").count(),0);
+  await tab('Rules').click();
+  await page.getByText(/No .*rules/i).first().waitFor();
+  await tab('Skills').click();
+  await page.getByText(/No .*skills/i).first().waitFor();
+  for(const route of ['rules','skills','skill']) {
+    const url='/dsh-purge/'+route;
+    assert.equal(await page.evaluate(async p=>(await fetch(p)).status,url),200,route);
+    assert.equal((await fetch(new URL(url,launch))).status,401,route);
+  }
+  const updated=yaml.parse(await readFile(savedConfig,'utf8'));
+  assert.deepEqual(updated.find(row=>row.id==='dsh-purge')?.config,{...config,presetMode:'allowlist',includePresets:[id]});
+  assert.equal(await readFile(prompt,'utf8'),'Original fixture prompt.\n');
+  console.log('PASS: live DSH registry, allowlist, reload and personal settings');
   console.log('PASS: off at startup, on, off, reload, owner-only panel and saved settings');
 } finally {
   await browser?.close();

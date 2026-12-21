@@ -139,3 +139,34 @@ test('writes only the owner entry; ambiguous, stale and unaddressable entries ne
     assert.equal(edits.length, 2);
   }
 });
+
+test('DSH registry metadata only, preserving IDs across display name changes and new presets',async()=>{
+  const {listPresets,scopeRevision,scopePatch}=await import('../lib/preset-scope.mjs');
+  let data=[{id:'A',name:{'zh-CN':'Local'},description:'secret',isDefault:true},{id:'B',name:'Local',broken:{message:'invalid'}}];
+  const ctx={get:name=>name==='agentPresets'?{remoteExportList:()=>({presets:data})}:undefined};
+  const rows=await listPresets(ctx);
+  assert.deepEqual(rows[0],{id:'A',name:'Local',isDefault:true,broken:''});
+  assert.equal(rows[1].broken,'invalid');
+  const entry={options:{name:'dsh-purge-community'}};
+  const current={enabled:false,excludePresets:['old'],postPrompt:'preserved',layers:{boost:false}};
+  let live=current;
+  const editor={loader:{entries:()=>[entry]},configEditor:{edit:(_,update)=>{live=update(live)}}};
+  const body={base:scopeRevision(current),presetMode:'allowlist',includePresets:['A'],enabled:true,postPrompt:'ignore'};
+  const result=await writeInjectConfig(editor,body,rows);
+  assert.equal(result.ok,true);
+  assert.deepEqual(live,{...current,presetMode:'allowlist',includePresets:['A']});
+  await assert.rejects(writeInjectConfig(editor,{...body,presetMode:'all'},rows),/Another page changed/);
+  data=[{id:'A',name:'Renamed'},{id:'C',name:'Local'}];
+  assert.equal((await listPresets(ctx))[0].name,'Renamed');
+  assert.deepEqual(describeInjectConfig(live).includePresets,['A']);
+  for(const includePresets of [['B'],['unknown'],['A','A'],[''],null])
+    assert.throws(()=>scopePatch(live,{...body,base:scopeRevision(live),includePresets},rows));
+  const empty=scopePatch(live,{...body,base:scopeRevision(live),includePresets:[]},[]);
+  assert.deepEqual(empty,{presetMode:'allowlist',includePresets:[]});
+  assert.deepEqual(await listPresets({agentPresets:{list:()=>[],defaultId:'A'}}),[]);
+  for(const bad of [null,{},[{}],[{id:'A'},{id:'A'}]]) {
+    data=bad;
+    await assert.rejects(listPresets(ctx));
+  }
+  await assert.rejects(listPresets({}),/not ready yet/);
+});

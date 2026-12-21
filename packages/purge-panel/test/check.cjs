@@ -279,7 +279,9 @@ const test = async () => {
     assert(
       tree.root
         .findAll((x) => x.props.role === "status")
-        .some((x) => x.children.join("").includes("Status read failed: unavailable")),
+        .some((x) =>
+          x.children.join("").includes("Status read failed: unavailable"),
+        ),
     );
     await act(async () => tree.unmount());
     assert.deepEqual(

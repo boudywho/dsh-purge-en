@@ -1,6 +1,6 @@
 # Installation, Upgrade and Troubleshooting
 
-Current version **1.8.3**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
+Current version **1.8.18**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
 
 ## Before installing
 
@@ -296,6 +296,12 @@ After obtaining a release package that contains this fix and verifying SHA256 as
 ### Windows official desktop update handoff (main branch)
 
 After DSH confirms the official desktop update is installed, the community version looks for a handoff helper in the desktop and web profiles, accepting both package names `dsh-purge-community` and `dsh-purge`. A normal single-file update first compares the SHA512, target version and DeepSeek's Authenticode publisher supplied by the official updater, waits for the desktop to exit cleanly, and then runs the installer. The whole process does not automatically rewrite the updated host.
+
+The release TGZ must include `lib/official-installer.exe` built by the Windows build job and the matching SHA256 manifest. The helper uses .NET Framework and Windows PowerShell 5.1 system commands to verify the signature and wait for the installation to finish; it does not load PowerShell script files and does not change the execution policy.
+
+Only an unbuilt Git work tree or source ZIP that still carries the `lib/official-installer.source` marker can fall back to the original script helper when the manifest digest is `null` and the EXE is absent; under `Restricted` mode the handoff may fail. `npm pack` excludes that marker. When releasing by hand, first run `node scripts/build-official-installer.mjs` on Windows, then run `npm pack --ignore-scripts` and `node scripts/smoke.mjs --release` to verify the final TGZ. The smoke used in normal development allows an unbuilt package and cannot replace release verification.
+
+If the manifest or the helper is missing, a digest does not match, or Windows application control blocks execution, the handoff stops. Check the integrity of the release package and the security software record; if needed, check the old junctions per the [in-place upgrade notes](#windows-in-place-upgrades-413), then update with the matching official signed installer or a method the administrator approves.
 
 If the version has not changed after the update, check the last record in `<DSH_HOME>/logs/official-installer/update-*/result.jsonl`. `waiting-for-exit` means the helper is still waiting for the original desktop process to exit, `failed` records the failure reason, `installed` means the installer returned success, and the target EXE's FileVersion also matches. Split-package and elevation-requiring installs are handled directly by the official DSH updater; check the official installer logs.
 

@@ -60,6 +60,68 @@ window.testEntries = async () => {
   }
   await change("sidebar", "bundle", "12");
   await change("bundle", "sidebar", "24");
+  function tab(entry, label) {
+    return [...document.querySelectorAll("#" + entry + " [role=tab]")].find(
+      (el) => el.textContent === label,
+    );
+  }
+  function button(entry, label) {
+    return [
+      ...document.querySelectorAll("#" + entry + " .dshpp-presets button"),
+    ].find((el) => el.textContent === label);
+  }
+  const preset = (entry, id) =>
+    document.querySelector(
+      "#" + entry + ' .dshpp-presets input[value="' + id + '"]',
+    );
+  for (const entry of ["sidebar", "bundle"]) {
+    const names = [
+      ...document.querySelectorAll("#" + entry + " [role=tab]"),
+    ].map((el) => el.textContent);
+    if (names.slice(0, 3).join("/") !== "Status/Presets/Prompt")
+      throw Error("preset tab order");
+    tab(entry, "Presets").click();
+  }
+  await until(
+    () => button("sidebar", "Allowlist") && button("bundle", "Allowlist"),
+    "preset roster",
+  );
+  button("sidebar", "Allowlist").click();
+  await until(() => preset("sidebar", "work"), "allowlist");
+  if (preset("sidebar", "work").checked)
+    throw Error("unexpected auto-selection");
+  preset("sidebar", "work").click();
+  await until(
+    () => !button("sidebar", "Save and apply").disabled,
+    "save on sidebar",
+  );
+  button("sidebar", "Save and apply").click();
+  const dialog = () => document.querySelector(".dshpp-scope-dialog[open]");
+  await until(dialog, "restart prompt");
+  if (
+    !dialog().textContent.includes("2 host files") ||
+    !dialog().textContent.includes("Cmd+Q")
+  )
+    throw Error("desktop restart instructions");
+  dialog().querySelector("button").click();
+  await until(() => !dialog(), "dismiss restart");
+  await until(
+    () =>
+      preset("bundle", "work")?.checked && !preset("bundle", "work").disabled,
+    "sidebar → bundle",
+  );
+  if (preset("bundle", "new").checked) throw Error("new preset auto-selected");
+  if (
+    !document
+      .querySelector("#bundle .dshpp-presets")
+      .textContent.includes("Exclusive prompts detected")
+  )
+    throw Error("missing complete preset explanation");
+  preset("bundle", "play").click();
+  await until(() => !button("bundle", "Save and apply").disabled, "save on bundle");
+  button("bundle", "Save and apply").click();
+  await until(() => preset("sidebar", "play")?.checked, "bundle → sidebar");
+  if (dialog()) throw Error("repeated restart prompt");
   root.render(row);
   await until(() => select("row")?.value === "24", "row detail after remount");
   // Exercise the shipped page, not just the count helpers. Tab return and
@@ -94,9 +156,9 @@ window.testEntries = async () => {
       document.querySelector("#row .dshpp-fold-n")?.textContent === n + " / 2";
     scan();
     await until(() => both(1), "initial 1/2");
-    tabs[2].click();
+    tab("row", "Rules").click();
     await until(
-      () => tabs[2].getAttribute("aria-selected") === "true",
+      () => tab("row", "Rules").getAttribute("aria-selected") === "true",
       "left status",
     );
     second = "applied";

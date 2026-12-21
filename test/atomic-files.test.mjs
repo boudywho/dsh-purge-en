@@ -9,6 +9,9 @@ import { repairOfficialCliAfterUnpack } from "../lib/desktop.js";
 import { PNPM_ENTRY } from "../lib/runtime-layout.js";
 import { hostFs } from "../lib/extract-asar.js";
 
+// Keep permission-mode assertions deterministic regardless of the caller's umask.
+process.umask(0o022);
+
 // i18n: non-ASCII temp-dir name kept as \uXXXX escapes (bytes unchanged).
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "purge permissions \u4e2d\u6587 "));
 const mode = file => fs.statSync(file).mode & 0o777;

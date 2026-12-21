@@ -17,7 +17,7 @@ function fixture(t){
  const file=path.join(tmp,filename);const tar=process.platform==='win32'?path.join(process.env.SystemRoot,'System32/tar.exe'):'tar';execFileSync(tar,['-czf',filename,'-C','pack','package'],{cwd:tmp});const bytes=fs.readFileSync(file);
  const sum=createHash('sha256').update(bytes).digest('hex');
  const request=async url=>new Response(url.includes('releases/latest')?JSON.stringify({tag_name:'v'+version}):url.endsWith('.tgz')?bytes:`${sum}  ${filename}\n${sum}  dsh-purge-community.tgz\n`);
- return {tmp,home,profileDir:profile,bytes,sum,request,cli:path.join(tmp,'fake-cli.js')};
+ return {tmp,home,profileDir:profile,profile:'desktop',bytes,sum,request,cli:path.join(tmp,'fake-cli.js')};
 }
 test('checksum validates only downloaded filename, rejects mismatch and duplicates',()=>{
  const b=Buffer.from('archive'),s=createHash('sha256').update(b).digest('hex');

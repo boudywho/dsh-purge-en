@@ -126,8 +126,18 @@ for (const [name, result, expected, status = 200] of [
     Object.assign(new Error("aborted"), { name: "AbortError" }),
     /Apply timed out.*Work may still be running/,
   ],
-  ["gateway timeout", { error: "gateway" }, /Apply timed out.*Work may still be running/, 504],
-  ["concurrent action", { code: "host_busy" }, /An operation is still running/, 409],
+  [
+    "gateway timeout",
+    { error: "gateway" },
+    /Apply timed out.*Work may still be running/,
+    504,
+  ],
+  [
+    "concurrent action",
+    { code: "host_busy" },
+    /An operation is still running/,
+    409,
+  ],
   ["prompt required", { needPrompt: true }, /prompt/i, 400],
   [
     "legacy unknown",
@@ -177,7 +187,10 @@ for (const [name, result, expected, status = 200] of [
         ),
       );
       assert.match(notice[0].children.join(""), expected);
-      assert.doesNotMatch(notice[0].children.join(""), /CMD no-op|Prompt written/);
+      assert.doesNotMatch(
+        notice[0].children.join(""),
+        /CMD no-op|Prompt written/,
+      );
       assert.deepEqual(
         h.calls
           .filter((c) => c.method === "POST")

@@ -4,6 +4,7 @@
 import { h, useState, useCallback } from "../shared/react.js";
 import { PURGE_CSS, NATIVE_CSS, PAGE_CSS } from "../styles/index.js";
 import { compatibilityLevelText, useT } from "../shared/locale.js";
+import { PresetSettings } from "./preset-settings.js";
 import { InjectSettings } from "./inject-settings.js";
 import { Btn, HelpTip } from "./primitives.js";
 import { patchEvidence, patchGroupCounts } from "./patch-status.js";
@@ -16,6 +17,7 @@ import { readDrillAuth, setDock, requestDrill } from "../state/dock.js";
 
 const TABS = [
   ["status", "Status", "Host compatibility, patches, purge self-check"],
+  ["presets", "Presets", "Choose which Agent presets enable Purge"],
   ["prompt", "Prompt", "Injection body and boost tail"],
   ["rules", "Rules", "Rule sets and workspace policy"],
   ["skills", "Skills", "DSH skill catalog"],
@@ -148,7 +150,11 @@ export function LiangshenNotice({ info }) {
 }
 
 export function LayoutNotice({ info }) {
-  if (!info || (!info.asar_still_sealed && !info.host_layout)) return null;
+  if (
+    !info ||
+    (!info.asar_still_sealed && !info.host_layout && !info.asar_handoff)
+  )
+    return null;
   if (info.host_layout?.family === "tauri") {
     return h(
       "p",
@@ -160,9 +166,35 @@ export function LayoutNotice({ info }) {
   const note =
     info.host_layout?.note ||
     "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
-  const handoff = info.asar_handoff
-    ? ` package swap: ${{ not_scheduled: "not scheduled yet: clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS ⌘Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.`
-    : "";
+  const phase = info.asar_handoff?.phase;
+  const retry =
+    info.paused || info.runtime_only || info.resume_restart_required
+      ? "Check the host diagnostics first"
+      : "Confirm the current desktop instance, then click Apply to schedule the swap again";
+  const action = {
+    not_scheduled:
+      "No swap scheduled yet. Clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes",
+    archive_reappeared:
+      "The archive reappeared; an old swap record does not mean the current swap finished",
+    backup_missing: "The original archive backup is missing; check diagnostics",
+    unknown_target: "Target instance not determined",
+    unreadable: "The swap record is unreadable; check diagnostics",
+    starting:
+      "Start requested; the helper has not confirmed readiness. Keep DSH open",
+    ready: "The helper is ready and verifying the archive. Do not quit yet",
+    waiting_for_quit:
+      "Waiting for a full quit (Cmd+Q on macOS, exit from the system tray on Windows). Do not use in-app restart; open DSH manually after the swap completes",
+    waiting_for_unlock: "Waiting for the archive to unlock; do not reopen DSH",
+    moving: "Preserving the original archive; do not reopen DSH",
+    complete: "Swap complete; open DSH manually",
+    already_unsealed: "Archive moved away; open DSH manually",
+    failed: "Swap failed; check the reason below and host diagnostics",
+    expired: "The swap expired. " + retry,
+    helper_stopped:
+      "The helper stopped or never confirmed starting; check the startup log. " +
+      retry,
+  }[phase];
+  const handoff = phase ? ` Package swap: ${action || phase}.` : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail
     ? ` detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}`
@@ -207,7 +239,13 @@ export function LayoutNotice({ info }) {
     info.host_layout?.disk?.archive_exists === true
       ? " The target disk still has app.asar."
       : "";
-  const failed = info.asar_handoff?.phase === "failed";
+  const failed = [
+    "failed",
+    "expired",
+    "helper_stopped",
+    "unreadable",
+    "backup_missing",
+  ].includes(phase);
   const warning =
     failed && (sealed || layout?.disk?.archive_exists)
       ? layout?.state === "archive_entry" &&
@@ -217,6 +255,7 @@ export function LayoutNotice({ info }) {
       : "";
   if (
     sealed ||
+    failed ||
     !confirmed ||
     (layout?.disk?.runtime_link !== undefined &&
       layout.disk.runtime_link !== false)
@@ -224,10 +263,10 @@ export function LayoutNotice({ info }) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
+      handoff,
       note,
       diskNote,
       warning,
-      handoff,
       detail,
     );
   }
@@ -264,11 +303,19 @@ export function PurgePage() {
   const [tab, setTab] = useState("status");
   const [visited, setVisited] = useState({ status: true });
   const [info, setInfo] = useState(null);
+  const limited = info?.paused || info?.resume_restart_required;
   const select = (id) => {
     setTab(id);
     setVisited((v) => Object.assign({}, v, { [id]: true }));
   };
-  const mergeInfo = useCallback((s) => s && setInfo(s), []);
+  const mergeInfo = useCallback((s) => {
+    if (!s) return;
+    setInfo(s);
+    if (s.paused || s.resume_restart_required) {
+      setTab("status");
+      setVisited({ status: true });
+    }
+  }, []);
   const active = TABS.find((row) => row[0] === tab) || TABS[0];
   return h(
     "div",
@@ -298,11 +345,11 @@ export function PurgePage() {
     ),
     h(VersionNotice, { info }),
     h(LayoutNotice, { info }),
-    tab === "status" && h(LiangshenNotice, { info }),
+    !limited && tab === "status" && h(LiangshenNotice, { info }),
     h(
       "nav",
       { className: "dshpp-page-tabs", role: "tablist" },
-      TABS.map(([id, label]) =>
+      (limited ? TABS.slice(0, 1) : TABS).map(([id, label]) =>
         h(
           "button",
           {
@@ -323,15 +370,31 @@ export function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        h(StatusStrip, { info }),
+        !limited && !info?.runtime_only && h(StatusStrip, { info }),
         h(PurgifySection, {
           page: "status",
+          community: __COMMUNITY__,
           active: tab === "status",
           onStatus: mergeInfo,
         }),
-        h(StatusExtras),
-        h(CommunityMaintenance, { localVersion: info?.plugin_version || "" }),
+        info?.ok &&
+          !limited &&
+          !info?.runtime_only &&
+          h(StatusExtras, { status: info, onStatus: mergeInfo }),
+        info?.ok &&
+          !limited &&
+          h(CommunityMaintenance, { localVersion: info?.plugin_version || "" }),
       ),
+      !limited &&
+        visited.presets &&
+        h(
+          "div",
+          { hidden: tab !== "presets", className: "dshpp-sec" },
+          h(PresetSettings, {
+            active: tab === "presets",
+            onStatus: () => select("status"),
+          }),
+        ),
       h(
         "div",
         { hidden: tab !== "prompt", className: "dshpp-sec" },

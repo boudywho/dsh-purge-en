@@ -74,8 +74,7 @@ test("mount/remount load existing backups and never preselect a rollback target"
   let tree = await mount(h);
   assert(text(tree).includes("first"));
   assert.equal(
-    tree.root
-      .findByProps({ "aria-label": "Select a backup to roll back to" })
+    tree.root.findByProps({ "aria-label": "Select a backup to roll back to" })
       .props.value,
     "",
   );
@@ -141,8 +140,7 @@ test("HTTP 200 business failure shows the update error and rereads recovery back
   assert(!text(tree).includes("Backup created: undefined"));
   assert.equal(h.calls.filter((c) => c.body?.op === "update").length, 1);
   assert.equal(
-    tree.root
-      .findByProps({ "aria-label": "Select a backup to roll back to" })
+    tree.root.findByProps({ "aria-label": "Select a backup to roll back to" })
       .props.value,
     "",
   );
@@ -310,8 +308,7 @@ test("selfcheck inferred and unknown values show warning labels and explanation 
                   applied: 0,
                   total: 1,
                   broken: [],
-                  note:
-                    "Not pinned explicitly; the host-derived value is in effect",
+                  note: "Not pinned explicitly; the host-derived value is in effect",
                 },
                 {
                   title: "How the host runs",
@@ -388,7 +385,9 @@ test("update status distinguishes loaded code, pending disk version and independ
     pendingVersion: "1.6.41",
     restartRequired: true,
   });
-  assert(text(tree).includes("On-disk version 1.6.41, currently running 1.6.40"));
+  assert(
+    text(tree).includes("On-disk version 1.6.41, currently running 1.6.40"),
+  );
   await render({
     runningVersion: "1.6.41",
     restartRequired: false,
@@ -491,7 +490,9 @@ test("mirror changes save only the transport preference and clearing it is expli
         }),
       );
     });
-    const field = tree.root.findByProps({ placeholder: "https://mirror-host/" });
+    const field = tree.root.findByProps({
+      placeholder: "https://mirror-host/",
+    });
     assert.equal(field.props.value, initial);
     await act(async () => field.props.onChange({ target: { value: next } }));
     await click(tree, "Save");

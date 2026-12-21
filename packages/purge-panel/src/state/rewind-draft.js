@@ -421,5 +421,8 @@ export async function openRewoundSession(sessions, sessionId) {
     }
     await waitMs(120);
   }
-  throw new Error((lastError && lastError.message) || "The session did not open after the rewind");
+  throw new Error(
+    (lastError && lastError.message) ||
+      "The session did not open after the rewind",
+  );
 }

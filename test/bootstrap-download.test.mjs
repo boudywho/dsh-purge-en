@@ -64,7 +64,7 @@ test('fallback checksum mismatch and checksum transport failure cannot invoke mi
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'purge-download-no-write-'));t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
   const profile=path.join(home,'profiles/desktop');fs.mkdirSync(profile,{recursive:true});fs.writeFileSync(path.join(profile,'package.json'),'{}');fs.writeFileSync(path.join(profile,'cordis.patch.yml'),'PRIVATE');
   for(const failChecksum of [false,true]){
-    await assert.rejects(bootstrapInstall({home,cli:'fixture',version:'1.6.38',request:async()=>{throw network('ENETUNREACH');},download:{sleep:async()=>{},curlRequest:async u=>{
+    await assert.rejects(bootstrapInstall({home,profile:'desktop',cli:'fixture',version:'1.6.38',request:async()=>{throw network('ENETUNREACH');},download:{sleep:async()=>{},curlRequest:async u=>{
       if(u.endsWith('SHA256SUMS.txt')&&failChecksum)throw Object.assign(Error('no curl'),{code:'CURL_UNAVAILABLE'});
       return {status:200,headers:new Headers(),body:Buffer.from(u.endsWith('.tgz')?'tampered':'0'.repeat(64)+'  dsh-purge-community-1.6.38.tgz\n')};
     }},log:()=>{},run:async()=>assert.fail('must not extract/install')}),failChecksum?/stage=checksum/:/SHA256/);

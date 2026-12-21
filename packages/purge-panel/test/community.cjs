@@ -37,6 +37,7 @@ let plugin,
 const responses = {
   "/dsh-purge/status": {
     ok: true,
+    paused: false,
     surface: "desktop",
     ai_base: "/fixture",
     patches_total: 68,
@@ -249,7 +250,10 @@ win.confirm = () => true;
     "original hooks deny section renders in the community build",
   );
   const selfcheckTree = JSON.stringify(tree.toJSON());
-  assert(selfcheckTree.includes("Purge self-check"), "self-check block renders");
+  assert(
+    selfcheckTree.includes("Purge self-check"),
+    "self-check block renders",
+  );
   assert(
     selfcheckTree.includes("Boost tail"),
     "boost toggle renders next to the self-check",
@@ -349,6 +353,77 @@ win.confirm = () => true;
   assert.equal(writes.length, before + 2);
   await click("Status");
   assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Status read failed/);
+  const visible = () => JSON.stringify(tree.toJSON());
+  const restore = "/dsh-purge/revert";
+  const status = responses["/dsh-purge/status"];
+  responses[restore] = { ok: true, errors: 2 };
+  await click("Restore");
+  assert.match(visible(), /Restore incomplete.*2/);
+  assert.doesNotMatch(visible(), /"Done"|Host files restored/);
+  responses[restore] = {
+    ok: true,
+    errors: 0,
+    shim: { runtime: { cmd: "error:EACCES" } },
+  };
+  await click("Restore");
+  assert.match(visible(), /runtime.*cmd.*EACCES/);
+  responses[restore] = { ok: true, complete: true, errors: 0 };
+  await click("Restore");
+  assert.match(visible(), /plugin remains enabled/i);
+  const beforePause = writes.length;
+  win.confirm = () => false;
+  await click("Fully disable");
+  assert.equal(writes.length, beforePause);
+  win.confirm = () => true;
+  const pause = "/dsh-purge/pause";
+  responses[pause] = {
+    ok: false,
+    complete: false,
+    error: "index.js · bad backup",
+  };
+  Object.assign(status, { paused: true, pause_phase: "restoring" });
+  await click("Fully disable");
+  assert.match(visible(), /index.js · bad backup/);
+  assert.match(visible(), /last operation did not finish/i);
+  assert.doesNotMatch(visible(), /Purge is disabled/);
+  responses[pause] = { ok: true, complete: true, paused: true };
+  Object.assign(status, {
+    pause_phase: "paused",
+    pause_restart_required: true,
+  });
+  await click("Retry disabling");
+  assert.match(visible(), /Quit and reopen DSH/);
+  assert.equal(button("Prompt"), undefined);
+  assert.equal(button("Restore"), undefined);
+  assert.equal(button("Apply").props.disabled, false);
+  assert.deepEqual(writes.at(-1), { path: pause, body: {} });
+  assert.doesNotMatch(visible(), /Purge is disabled/);
+  status.pause_restart_required = false;
+  await act(async () => {
+    root.findByProps({ className: "dshpp-scan" }).props.onClick();
+    await new Promise((r) => setTimeout(r, 15));
+  });
+  assert.match(visible(), /Purge is disabled/);
+  const apply = "/dsh-purge/apply";
+  responses[apply] = {
+    ok: true,
+    complete: false,
+    resume_errors: ["runtime/dsh.cmd · EACCES"],
+  };
+  status.pause_phase = "applying";
+  await click("Apply");
+  assert.match(visible(), /runtime\/dsh.cmd · EACCES/);
+  assert.equal(button("Apply").props.disabled, false);
+  responses[apply] = { ok: true, complete: true, resumed: true };
+  Object.assign(status, { paused: false, resume_restart_required: true });
+  await click("Apply");
+  assert.deepEqual(writes.at(-1), { path: apply, body: { resume: true } });
+  assert.match(visible(), /Saved settings applied/);
+  assert.equal(button("Apply").props.disabled, true);
+  assert.deepEqual(
+    writes.slice(beforePause).map((x) => x.path),
+    [pause, pause, apply, apply],
+  );
   await act(async () => tree.unmount());
   for (const life of lifecycle.reverse())
     if (typeof life.dispose === "function") life.dispose();

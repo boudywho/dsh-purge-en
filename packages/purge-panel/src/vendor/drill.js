@@ -34,7 +34,7 @@ export const __dshPurgeDrill = (() => {
 .rt-resize-r{right:-3px;top:0;bottom:14px;width:8px;cursor:ew-resize}
 .rt-resize-b{left:8px;right:14px;bottom:-3px;height:8px;cursor:ns-resize}
 .rt-resize-c{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
-.rt-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.rt-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .rt-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .rt-dot{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-brand-primary)}
 .rt-spacer{flex:1}
@@ -42,8 +42,8 @@ export const __dshPurgeDrill = (() => {
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .rt-btn:hover{border-color:var(--dsw-alias-border-l2)}
 /* brand-primary is near-white in the dark theme (#f9fafb); using it as a background with #fff text gives white on white.
-   Use the inverted label-color/background token pair instead, which keeps high contrast in both themes. */
-.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff)}
+   Use the host's inverted label token. Wallpapers may make bg-base transparent, so it cannot serve as a text color. */
+.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff))}
 .rt-btn-primary:hover{opacity:.9}
 .rt-btn:disabled{opacity:.5;cursor:default}
 .rt-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -96,6 +96,13 @@ export const __dshPurgeDrill = (() => {
 .rt-card{border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#444) 75%,transparent);border-radius:8px;padding:10px;margin-bottom:10px;
   background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#2a2a2a) 48%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .rt-card h4{margin:0 0 6px;font-size:13px}
+.rt-env-head,.rt-env-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rt-env-head{justify-content:space-between}
+.rt-env-head h4{margin:0}
+.rt-env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:6px 18px;margin:10px 0}
+.rt-env-line{min-width:0;justify-content:space-between;border-bottom:1px solid var(--dsw-alias-border-l1);padding:5px 0}
+.rt-env-line .rt-tag{white-space:normal;overflow-wrap:anywhere;margin:0}
+.rt-env-note{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);margin:6px 0 0}
 .rt-textarea{width:100%;min-height:260px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);
   color:inherit;border-radius:6px;padding:8px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;
   line-height:1.6;resize:vertical;outline:none;box-sizing:border-box}
@@ -394,7 +401,7 @@ export const __dshPurgeDrill = (() => {
 .rt-rep-trace-how{font-size:12px;color:var(--dsw-alias-label-secondary);margin-bottom:6px}
 .rt-rep-step{border-left:2px solid var(--dsw-alias-border-l1);padding:2px 0 6px 9px;margin-bottom:6px}
 .rt-rep-step-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff);
+.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff));
   font-size:10.5px;display:flex;align-items:center;justify-content:center;flex:none}
 .rt-rep-step-title{font-weight:600;font-size:12.5px}
 .rt-rep-step-detail{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}
@@ -573,7 +580,12 @@ export const __dshPurgeDrill = (() => {
   const api = (req) =>
     fetch(apiUrl("/redteam/api"), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(req.op === "ordinaryInstall" || req.op === "manageEngagements"
+          ? { "x-purge-action": req.op }
+          : {}),
+      },
       body: JSON.stringify(req),
     }).then(async (res) => {
       const text = await res.text().catch(() => "");
@@ -684,7 +696,10 @@ export const __dshPurgeDrill = (() => {
       });
     shotLoading.set(key, p);
   };
-  const SHOT_KIND = { screenshot: "On-site screenshot", card: "Evidence excerpt generated from records" };
+  const SHOT_KIND = {
+    screenshot: "On-site screenshot",
+    card: "Evidence excerpt generated from records",
+  };
   const ShotImage = ({ eng, shot, height }) => {
     const [zoom, setZoom] = React.useState(false);
     const src = shotSrc(eng, shot.id);
@@ -739,7 +754,9 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-shot-zoom-cap" },
               (shot.label || shot.target || "") +
-                (card ? "  ·  generated from that day's records (not an on-site screenshot)" : "") +
+                (card
+                  ? "  ·  generated from that day's records (not an on-site screenshot)"
+                  : "") +
                 (shot.captured_at ? "  ·  " + fmt(shot.captured_at) : "") +
                 "  ·  click anywhere to close",
             ),
@@ -764,7 +781,9 @@ export const __dshPurgeDrill = (() => {
             list.length +
             " shots" +
             (total && total > list.length
-              ? " (" + total + " in total for this score item, representative images shown)"
+              ? " (" +
+                total +
+                " in total for this score item, representative images shown)"
               : ""),
         ),
       ),
@@ -1078,7 +1097,8 @@ export const __dshPurgeDrill = (() => {
           {
             key: "testing",
             className: "rt-seg" + (view === "testing" ? " on" : ""),
-            title: "Scans / probes currently running, with progress (auto-refresh every 5s)",
+            title:
+              "Scans / probes currently running, with progress (auto-refresh every 5s)",
           },
           clickable(
             () => {
@@ -1104,7 +1124,11 @@ export const __dshPurgeDrill = (() => {
           ),
           h("span", { style: { flex: 1 } }, "Current test"),
         ),
-        h("div", { className: "rt-seg-meta" }, "Scans and probes currently running"),
+        h(
+          "div",
+          { className: "rt-seg-meta" },
+          "Scans and probes currently running",
+        ),
       ),
     );
     /* C segments grouped by scope: external first (internet-reachable, usually the way in), then internal (only visible once you are inside) */
@@ -1121,7 +1145,9 @@ export const __dshPurgeDrill = (() => {
             role: "button",
             tabIndex: 0,
             "aria-expanded": open ? "true" : "false",
-            title: (open ? "Collapse this group" : "Expand this group") + " (and switch back to the asset list)",
+            title:
+              (open ? "Collapse this group" : "Expand this group") +
+              " (and switch back to the asset list)",
             onClick: () => {
               setView("list");
               toggle();
@@ -1207,9 +1233,13 @@ export const __dshPurgeDrill = (() => {
     const segExternal = segs.filter((x) => x.scope !== "internal");
     const segInternal = segs.filter((x) => x.scope === "internal");
     if (segExternal.length)
-      sideChildren.push(...segBlock("External assets", segExternal, "external"));
+      sideChildren.push(
+        ...segBlock("External assets", segExternal, "external"),
+      );
     if (segInternal.length)
-      sideChildren.push(...segBlock("Internal assets", segInternal, "internal"));
+      sideChildren.push(
+        ...segBlock("Internal assets", segInternal, "internal"),
+      );
     const side = h("div", { className: "rt-side" }, sideChildren);
 
     const toolbar = h(
@@ -1261,7 +1291,8 @@ export const __dshPurgeDrill = (() => {
           className: "rt-input",
           value: prov,
           onChange: (e) => setProv(e.target.value),
-          title: "Filter by port provenance (no longer shown as its own column; visible in the detail view)",
+          title:
+            "Filter by port provenance (no longer shown as its own column; visible in the detail view)",
         },
         h("option", { value: "" }, "Any provenance"),
         h("option", { value: "passive" }, "Passive only"),
@@ -1318,7 +1349,8 @@ export const __dshPurgeDrill = (() => {
         "button",
         {
           className: "rt-btn" + (view === "timeline" ? " rt-btn-primary" : ""),
-          title: "View assets by discovery time (when it was found, how much came in on which day)",
+          title:
+            "View assets by discovery time (when it was found, how much came in on which day)",
           onClick: () => setView("timeline"),
         },
         "Discovered",
@@ -1356,7 +1388,7 @@ export const __dshPurgeDrill = (() => {
             title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
+            label: 'Filter by "' + label + '" (' + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -1423,7 +1455,11 @@ export const __dshPurgeDrill = (() => {
         },
         h("option", { value: "priority" }, "Sort: attackability first"),
         h("option", { value: "todo" }, "Sort: pending first"),
-        h("option", { value: "discovered" }, "Sort: most recently discovered first"),
+        h(
+          "option",
+          { value: "discovered" },
+          "Sort: most recently discovered first",
+        ),
         h("option", { value: "ports" }, "Sort: most ports first"),
         h("option", { value: "ip" }, "Sort: by IP"),
       ),
@@ -1520,9 +1556,13 @@ export const __dshPurgeDrill = (() => {
                 title:
                   "Discovered: " +
                   (it.discovered_at ? fmt(it.discovered_at) : "not recorded") +
-                  (it.last_seen ? "\nLast collected: " + fmt(it.last_seen) : ""),
+                  (it.last_seen
+                    ? "\nLast collected: " + fmt(it.last_seen)
+                    : ""),
               },
-              it.discovered_at ? fmtShort(it.discovered_at) : "Discovery time unknown",
+              it.discovered_at
+                ? fmtShort(it.discovered_at)
+                : "Discovery time unknown",
             ),
           ),
           h(
@@ -1683,7 +1723,9 @@ export const __dshPurgeDrill = (() => {
                       color: "var(--dsw-alias-label-secondary)",
                     },
                   },
-                  (d.test_updated_at ? fmt(d.test_updated_at) : "never tested") +
+                  (d.test_updated_at
+                    ? fmt(d.test_updated_at)
+                    : "never tested") +
                     (d.test_updated_by ? " · " + d.test_updated_by : ""),
                 ),
               ),
@@ -1723,7 +1765,9 @@ export const __dshPurgeDrill = (() => {
                 "span",
                 null,
                 d.test_surface ||
-                  (portRows.length ? "not recorded (see open ports below)" : "no open ports"),
+                  (portRows.length
+                    ? "not recorded (see open ports below)"
+                    : "no open ports"),
                 d.scope
                   ? h(
                       "span",
@@ -1733,7 +1777,9 @@ export const __dshPurgeDrill = (() => {
                           (d.scope === "internal" ? "internal" : "external"),
                         style: { marginLeft: 8 },
                       },
-                      d.scope === "internal" ? "Internal asset" : "External asset",
+                      d.scope === "internal"
+                        ? "Internal asset"
+                        : "External asset",
                     )
                   : null,
               ),
@@ -1743,7 +1789,9 @@ export const __dshPurgeDrill = (() => {
               Object.assign(
                 { className: "rt-more" },
                 clickable(() => setShowAll(all ? null : it.id), {
-                  label: all ? "Collapse asset details" : "Expand asset details",
+                  label: all
+                    ? "Collapse asset details"
+                    : "Expand asset details",
                   expanded: all,
                 }),
               ),
@@ -1805,7 +1853,9 @@ export const __dshPurgeDrill = (() => {
                       null,
                       (d.priority || "not assessed") +
                         (d.potential ? " · expected: " + d.potential : "") +
-                        (d.assess_reason ? " · basis: " + d.assess_reason : "") +
+                        (d.assess_reason
+                          ? " · basis: " + d.assess_reason
+                          : "") +
                         (d.assessed_at ? " (" + fmt(d.assessed_at) + ")" : ""),
                     ),
                   ),
@@ -1956,7 +2006,7 @@ export const __dshPurgeDrill = (() => {
               "div",
               { className: "rt-empty" },
               cidr
-                ? "No domains under this C segment (switch to \"All C segments\" to see everything)"
+                ? 'No domains under this C segment (switch to "All C segments" to see everything)'
                 : "No domain data yet (domains are written during the recon stage)",
             ),
     );
@@ -2165,7 +2215,11 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-seg-meta" },
-                d.assets + " hosts · int " + d.internal + " / ext " + d.external,
+                d.assets +
+                  " hosts · int " +
+                  d.internal +
+                  " / ext " +
+                  d.external,
               ),
             ),
           ),
@@ -2182,7 +2236,11 @@ export const __dshPurgeDrill = (() => {
             : "Recently discovered assets (" + recent.length + ")",
         ),
         recent.length === 0
-          ? h("div", { className: "rt-empty" }, "No assets were added on this day.")
+          ? h(
+              "div",
+              { className: "rt-empty" },
+              "No assets were added on this day.",
+            )
           : null,
         recent.map((a) =>
           h(
@@ -2303,7 +2361,9 @@ export const __dshPurgeDrill = (() => {
     /* Prompts on older targets are the old template; here you can restore the current role (or all of them) to the latest built-in version */
     const reset = (all) => {
       if (!eng) {
-        setMsg({ err: "Create a target first, then restore the default prompts" });
+        setMsg({
+          err: "Create a target first, then restore the default prompts",
+        });
         return;
       }
       setBusy(true);
@@ -2319,7 +2379,9 @@ export const __dshPurgeDrill = (() => {
             setMsg({ err: (r && r.error) || "Restore failed" });
             return;
           }
-          setMsg({ ok: "Restored the built-in default: " + (r.reset || []).join(", ") });
+          setMsg({
+            ok: "Restored the built-in default: " + (r.reset || []).join(", "),
+          });
           api({ op: "prompts", engagement: eng }).then(
             (rr) => {
               if (rr && rr.ok) {
@@ -2353,7 +2415,7 @@ export const __dshPurgeDrill = (() => {
               setMsg(null);
             },
             {
-              label: "View the \"" + r.title + "\" prompt",
+              label: 'View the "' + r.title + '" prompt',
               expanded: active === r.role,
             },
           ),
@@ -2377,7 +2439,11 @@ export const __dshPurgeDrill = (() => {
         h(
           "div",
           { className: "rt-toolbar" },
-          h("span", { style: { fontWeight: 600 } }, cur ? cur.title : "Prompts"),
+          h(
+            "span",
+            { style: { fontWeight: 600 } },
+            cur ? cur.title : "Prompts",
+          ),
           h(
             "span",
             { className: "rt-tag" },
@@ -2564,7 +2630,8 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag",
                   style: { marginLeft: 6 },
-                  title: "Official skill directory; not checked against the red team tool paths",
+                  title:
+                    "Official skill directory; not checked against the red team tool paths",
                 },
                 "Official",
               )
@@ -2735,9 +2802,12 @@ export const __dshPurgeDrill = (() => {
                   {
                     className: "rt-tag",
                     style: { cursor: "pointer" },
-                    title: "Just changed a skill body or env var? Click here to skip the 30-second cache and look again",
+                    title:
+                      "Just changed a skill body or env var? Click here to skip the 30-second cache and look again",
                   },
-                  clickable(() => load(true), { label: "Re-check skill availability" }),
+                  clickable(() => load(true), {
+                    label: "Re-check skill availability",
+                  }),
                 ),
                 "Re-check availability",
               ),
@@ -2863,7 +2933,9 @@ export const __dshPurgeDrill = (() => {
                         h(
                           "b",
                           null,
-                          avail === "available" ? "External tools not installed" : "Gaps",
+                          avail === "available"
+                            ? "External tools not installed"
+                            : "Gaps",
                         ),
                         h(
                           "span",
@@ -3039,7 +3111,11 @@ export const __dshPurgeDrill = (() => {
                       " skills in total)",
                   )
                 : null,
-              h("div", { className: "rt-empty" }, "Pick a skill on the left to see its content"),
+              h(
+                "div",
+                { className: "rt-empty" },
+                "Pick a skill on the left to see its content",
+              ),
             ),
       ),
     );
@@ -3128,7 +3204,11 @@ export const __dshPurgeDrill = (() => {
             "div",
             { className: "rt-evi-head" },
             "Evidence summary",
-            h("span", { className: "rt-tag" }, looksHttp ? "raw message" : "text"),
+            h(
+              "span",
+              { className: "rt-tag" },
+              looksHttp ? "raw message" : "text",
+            ),
             h("div", { className: "rt-spacer" }),
             h(
               "button",
@@ -3316,7 +3396,7 @@ export const __dshPurgeDrill = (() => {
             setMsg({ err: (r && r.error) || "Update failed" });
             return;
           }
-          setMsg({ ok: "Updated to \"" + (STATUS_LABEL[next] || next) + "\"" });
+          setMsg({ ok: 'Updated to "' + (STATUS_LABEL[next] || next) + '"' });
           load();
         },
         (e) => setMsg({ err: String((e && e.message) || e) }),
@@ -3359,7 +3439,7 @@ export const __dshPurgeDrill = (() => {
             title: "Click to filter / click again to clear",
           },
           clickable(onClick, {
-            label: "Filter by \"" + label + "\" (" + (value || 0) + ")",
+            label: 'Filter by "' + label + '" (' + (value || 0) + ")",
             expanded: active,
           }),
         ),
@@ -3393,15 +3473,21 @@ export const __dshPurgeDrill = (() => {
       concl("high", "High", stats.bySeverity.high || 0, sev === "high", () =>
         setSev((v) => (v === "high" ? "" : "high")),
       ),
-      concl("med", "Medium", stats.bySeverity.medium || 0, sev === "medium", () =>
-        setSev((v) => (v === "medium" ? "" : "medium")),
+      concl(
+        "med",
+        "Medium",
+        stats.bySeverity.medium || 0,
+        sev === "medium",
+        () => setSev((v) => (v === "medium" ? "" : "medium")),
       ),
       concl("gain", "Gained access", stats.withGained || 0, false, () => {}),
       h("div", { className: "rt-spacer" }),
       h(
         "span",
         { style: { fontSize: 11, color: "var(--dsw-alias-label-secondary)" } },
-        "Grouped by target by default · " + (stats.targetGroups || 0) + " targets",
+        "Grouped by target by default · " +
+          (stats.targetGroups || 0) +
+          " targets",
       ),
     );
 
@@ -3753,7 +3839,11 @@ export const __dshPurgeDrill = (() => {
       }
       if (!list.length && !state.loading && !state.error) {
         rows.push(
-          h("div", { key: "none", className: "rt-empty" }, "No vulnerabilities recorded"),
+          h(
+            "div",
+            { key: "none", className: "rt-empty" },
+            "No vulnerabilities recorded",
+          ),
         );
       }
     } else {
@@ -3816,7 +3906,9 @@ export const __dshPurgeDrill = (() => {
         { className: "rt-section" },
         "Credentials · " +
           creds.length +
-          (creds.length ? " (plaintext shown inline, mind screen sharing / recording)" : ""),
+          (creds.length
+            ? " (plaintext shown inline, mind screen sharing / recording)"
+            : ""),
       ),
       creds.length
         ? h(
@@ -4032,7 +4124,7 @@ export const __dshPurgeDrill = (() => {
             h(
               "div",
               { className: "rt-hint", style: { marginBottom: 8 } },
-              "Attack files are organized per target directory (the former \"Attack files\" tab); the files attached to each vulnerability are also visible right in its detail view." +
+              'Attack files are organized per target directory (the former "Attack files" tab); the files attached to each vulnerability are also visible right in its detail view.' +
                 (orphanFiles.length
                   ? " Right now " +
                     orphanFiles.length +
@@ -4059,7 +4151,11 @@ export const __dshPurgeDrill = (() => {
                 grouped ? null : head,
                 rows,
                 !state.loading && !state.items.length && !state.error
-                  ? h("div", { className: "rt-empty" }, "No vulnerabilities recorded")
+                  ? h(
+                      "div",
+                      { className: "rt-empty" },
+                      "No vulnerabilities recorded",
+                    )
                   : null,
               ),
     );
@@ -4160,7 +4256,11 @@ export const __dshPurgeDrill = (() => {
           h(
             "span",
             null,
-            "#" + x.nth_of_point + " of its kind · +" + (x.points || 0) + " pts",
+            "#" +
+              x.nth_of_point +
+              " of its kind · +" +
+              (x.points || 0) +
+              " pts",
           ),
         ),
         h(
@@ -4173,7 +4273,9 @@ export const __dshPurgeDrill = (() => {
             fmt(x.recorded_at) + (x.recorded_by ? " · " + x.recorded_by : ""),
           ),
         ),
-        x.evidence ? h(Clip, { label: "Results and evidence", text: x.evidence }) : null,
+        x.evidence
+          ? h(Clip, { label: "Results and evidence", text: x.evidence })
+          : null,
       );
 
     const hitRow = (x) =>
@@ -4210,17 +4312,14 @@ export const __dshPurgeDrill = (() => {
                 {
                   className: "rt-tag rt-tag-warn",
                   title:
-                    x.capped_reason || "only the highest-scoring hit per asset and port counts",
+                    x.capped_reason ||
+                    "only the highest-scoring hit per asset and port counts",
                 },
                 "Service maxed out · no score",
               )
             : null,
           x.nth_of_point > 1
-            ? h(
-                "span",
-                { className: "rt-ap-nth" },
-                "Hit #" + x.nth_of_point,
-              )
+            ? h("span", { className: "rt-ap-nth" }, "Hit #" + x.nth_of_point)
             : null,
           h(
             "span",
@@ -4293,7 +4392,11 @@ export const __dshPurgeDrill = (() => {
             { key: "al", className: "rt-ap-assets" },
             st.assets.length
               ? st.assets.map(assetRow)
-              : h("div", { className: "rt-ap-none" }, "No assets have scored yet"),
+              : h(
+                  "div",
+                  { className: "rt-ap-none" },
+                  "No assets have scored yet",
+                ),
           ),
         );
       } else {
@@ -4313,7 +4416,11 @@ export const __dshPurgeDrill = (() => {
             { key: "hl", className: "rt-ap-hits" },
             st.items.length
               ? st.items.map(hitRow)
-              : h("div", { className: "rt-ap-none" }, "No score in this stage yet"),
+              : h(
+                  "div",
+                  { className: "rt-ap-none" },
+                  "No score in this stage yet",
+                ),
           ),
         );
         if (st.code === "boundary") {
@@ -4970,7 +5077,11 @@ export const __dshPurgeDrill = (() => {
                 )
               : null,
             x.incomplete
-              ? h("span", { className: "rt-tag rt-tag-warn" }, "Reproduction material incomplete")
+              ? h(
+                  "span",
+                  { className: "rt-tag rt-tag-warn" },
+                  "Reproduction material incomplete",
+                )
               : h("span", { className: "rt-tag rt-tag-live" }, "Reproducible"),
           ),
           h(
@@ -5011,7 +5122,11 @@ export const __dshPurgeDrill = (() => {
                         ? h("span", { className: "rt-tag" }, s.stage_code)
                         : null,
                       s.inferred
-                        ? h("span", { className: "rt-tag" }, "Inferred from the same asset")
+                        ? h(
+                            "span",
+                            { className: "rt-tag" },
+                            "Inferred from the same asset",
+                          )
                         : null,
                       h("div", { className: "rt-spacer" }),
                       s.recorded_at
@@ -5148,7 +5263,9 @@ export const __dshPurgeDrill = (() => {
                           (t.reach ? " · reachable " + t.reach : "") +
                           " · target side " +
                           (t.entry_kind || "not declared") +
-                          (t.legit === false ? " · ⚠️ not counted as crossing the target boundary" : "") +
+                          (t.legit === false
+                            ? " · ⚠️ not counted as crossing the target boundary"
+                            : "") +
                           (t.status ? " · " + t.status : "") +
                           (t.command
                             ? " · command " +
@@ -5165,11 +5282,7 @@ export const __dshPurgeDrill = (() => {
               ? h(
                   "div",
                   { className: "rt-rep-src" },
-                  h(
-                    "div",
-                    { className: "rt-rep-src-title" },
-                    "WebShell used",
-                  ),
+                  h("div", { className: "rt-rep-src-title" }, "WebShell used"),
                   (x.webshells || []).map((w) =>
                     h(
                       "div",
@@ -5286,7 +5399,11 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-toolbar" },
-        h("span", { style: { fontWeight: 600 } }, "Attack scoring chain reproduction report"),
+        h(
+          "span",
+          { style: { fontWeight: 600 } },
+          "Attack scoring chain reproduction report",
+        ),
         summary
           ? h(
               "span",
@@ -5304,7 +5421,10 @@ export const __dshPurgeDrill = (() => {
                 className:
                   "rt-tag" + (summary.missingRequests ? "" : " rt-tag-live"),
               },
-              summary.withRequests + "/" + summary.count + " items carry a raw request",
+              summary.withRequests +
+                "/" +
+                summary.count +
+                " items carry a raw request",
             )
           : null,
         summary
@@ -5330,7 +5450,9 @@ export const __dshPurgeDrill = (() => {
                 className: "rt-tag rt-tag-warn",
                 title:
                   (summary.serviceCapped || [])
-                    .map((x) => (x.service || "") + " | " + (x.point_name || ""))
+                    .map(
+                      (x) => (x.service || "") + " | " + (x.point_name || ""),
+                    )
                     .join("\n") ||
                   "Duplicate accounts / database privileges on the same asset and port: the service is maxed out, so they score nothing and stay out of the report",
               },
@@ -5476,7 +5598,7 @@ export const __dshPurgeDrill = (() => {
                 h(
                   "div",
                   { style: { marginTop: 6, fontSize: 12 } },
-                  'This report only lists results that actually scored; a vulnerability with no score never enters the report. After a result, record it with redteam_score_hit (target asset + what you got) and add redteam_http_evidence_add so it can be reproduced.',
+                  "This report only lists results that actually scored; a vulnerability with no score never enters the report. After a result, record it with redteam_score_hit (target asset + what you got) and add redteam_http_evidence_add so it can be reproduced.",
                 ),
               ),
       ),
@@ -5755,7 +5877,8 @@ export const __dshPurgeDrill = (() => {
     const [openId, setOpenId] = React.useState(null);
     const [detail, setDetail] = React.useState(null);
     const [detailBusy, setDetailBusy] = React.useState(false);
-    const [tplOffset, setTplOffset] = React.useState(0);
+    const [pageError, setPageError] = React.useState(null);
+    const seq = React.useRef(0);
     const tplPageSize = 40;
 
     const query = (over) => {
@@ -5766,7 +5889,7 @@ export const __dshPurgeDrill = (() => {
       )
         ? extra.templateOffset
         : 0;
-      setTplOffset(offset);
+      const ticket = ++seq.current;
       const params = Object.assign(
         {
           q: q.trim() || undefined,
@@ -5782,23 +5905,45 @@ export const __dshPurgeDrill = (() => {
       );
       setBusy(true);
       setMsg(null);
+      setErr(null);
+      setPageError(null);
+      const fail = (reason) => {
+        if (ticket !== seq.current) return;
+        setBusy(false);
+        setData(null);
+        setErr(String(reason || "Read failed"));
+      };
       api(Object.assign({ op: "pocSearch" }, params)).then(
         (r) => {
+          if (ticket !== seq.current) return;
+          if (!r || r.ok === false) return fail(r?.error);
           setBusy(false);
-          if (!r || r.ok === false) {
-            setErr((r && r.error) || "Read failed");
-            return;
+          // When paging does not return the requested position, keep the last confirmed page.
+          if (extra.templateOffset != null) {
+            const page = r.templates;
+            if (
+              page?.offset !== offset ||
+              !Array.isArray(page.items) ||
+              !page.items.length
+            ) {
+              setPageError(
+                "Did not receive the requested page; still showing the previous result.",
+              );
+              return;
+            }
+            if (JSON.stringify(page.items) === JSON.stringify(tplItems)) {
+              setPageError(
+                "The endpoint returned the same page again; still showing the previous result.",
+              );
+              return;
+            }
           }
-          setErr(null);
           setData(r);
         },
-        (e) => {
-          setBusy(false);
-          setErr(String((e && e.message) || e));
-        },
+        (e) => fail(e?.message || e),
       );
     };
-    /* Pull everything on first entry and when the refresh key changes (searching is an explicit action, so typing does not hit the API on every keystroke) */
+    /* The first page may only carry statistics. */
     React.useEffect(() => {
       query({
         q: undefined,
@@ -5841,7 +5986,11 @@ export const __dshPurgeDrill = (() => {
         setMsg(okFlag ? { ok: message } : { err: message });
       });
     const useIt = (row) => {
-      api({ op: "pocUse", id: row.id, used_on: "marked manually from the console" }).then(
+      api({
+        op: "pocUse",
+        id: row.id,
+        used_on: "marked manually from the console",
+      }).then(
         () => {
           setMsg({ ok: "Recorded one reuse: " + row.title });
           query();
@@ -5850,32 +5999,35 @@ export const __dshPurgeDrill = (() => {
       );
     };
 
-    const stats = (data && data.stats) || {
-      total: 0,
-      verified: 0,
-      reused: 0,
-      byKind: [],
-      bySource: [],
-    };
-    const items = (data && data.items) || [];
-    const tpl = (data && data.templates) || {
-      dir: null,
-      total: 0,
-      matched: 0,
-      offset: 0,
-      items: [],
-      byCategory: [],
-    };
+    const stats = data?.stats || {};
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const tpl = data?.templates || {};
+    const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
+    const fileCount = count(tpl.total);
+    const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
+    // The file total, category counts and this match count come from different stats; a missing field must not stand in for another.
     const tplByCat = new Map(
-      (tpl.byCategory || []).map((c) => [c.code, c.n || 0]),
+      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
+        c.code,
+        count(c.n),
+      ]),
     );
-    const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0);
-    const tplItems = tpl.items || [];
-    const tplMatched = tpl.matched != null ? tpl.matched : tpl.total;
-    const tplStart = Number(tpl.offset) || 0;
+    const localCount = (c) => (fileCount === 0 ? 0 : tplByCat.get(c.code));
+    const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
+    const catShown = (c) => {
+      const local = localCount(c);
+      const stored = count(c.n);
+      if (local == null || stored == null) return stored ? "KB " + stored : "—";
+      return String(stored + local);
+    };
+    const tplMatched = count(tpl.matched);
+    const tplStart = count(tpl.offset);
+    const pageKnown =
+      tplMatched != null &&
+      tplStart != null &&
+      tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
-      setTplOffset(offset);
       query({ templateOffset: offset });
     };
 
@@ -5942,7 +6094,8 @@ export const __dshPurgeDrill = (() => {
               : null,
             x.asset_target ? "discovered asset " + x.asset_target : null,
             x.found_by_agent
-              ? "found by role " + (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
+              ? "found by role " +
+                (ROLE_LABEL[x.found_by_agent] || x.found_by_agent)
               : null,
             x.source_url ? "source " + x.source_url : null,
           ]
@@ -6056,13 +6209,21 @@ export const __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h("span", { style: { fontWeight: 600 } }, "Knowledge base · POC / EXP"),
-        h("span", { className: "rt-tag" }, stats.total + " entries"),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "Knowledge base " + (count(stats.total) ?? "—"),
+        ),
         h(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "Verified " + stats.verified,
+          "Verified " + (count(stats.verified) ?? "—"),
         ),
-        h("span", { className: "rt-tag" }, "total reuses " + (stats.reused || 0)),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "Total reuses " + (count(stats.reused) ?? "—"),
+        ),
         (stats.uncategorized || 0) > 0 &&
           (stats.uncategorized || 0) !== stats.total
           ? h(
@@ -6075,11 +6236,11 @@ export const __dshPurgeDrill = (() => {
               "Uncategorized " + stats.uncategorized,
             )
           : null,
-        tpl.total
+        data
           ? h(
               "span",
               { className: "rt-tag rt-tag-passive" },
-              "Local templates " + tpl.total,
+              "Local files " + (fileCount ?? "—"),
             )
           : null,
         h("div", { className: "rt-spacer" }),
@@ -6102,8 +6263,11 @@ export const __dshPurgeDrill = (() => {
       h(
         "div",
         { className: "rt-kb-cats" },
-        (stats.byCategory || [])
-          .filter((c) => catShown(c) > 0 || POC_CAT_ORDER.includes(c.code))
+        categories
+          .filter(
+            (c) =>
+              c.n > 0 || localCount(c) > 0 || POC_CAT_ORDER.includes(c.code),
+          )
           .map((c) =>
             h(
               "span",
@@ -6113,9 +6277,9 @@ export const __dshPurgeDrill = (() => {
                 title:
                   (c.hint || POC_CAT_NAME[c.code] || c.code) +
                   " · local templates " +
-                  (tplByCat.get(c.code) || 0) +
+                  (localCount(c) ?? "not provided") +
                   " · knowledge base " +
-                  (c.n || 0) +
+                  (count(c.n) ?? "not provided") +
                   (c.verified ? " (verified " + c.verified + ")" : ""),
                 onClick: () => {
                   const next = category === c.code ? "" : c.code;
@@ -6123,7 +6287,7 @@ export const __dshPurgeDrill = (() => {
                   query({ category: next || undefined });
                 },
               },
-              h("b", null, String(catShown(c))),
+              h("b", null, catShown(c)),
               h(
                 "span",
                 null,
@@ -6174,12 +6338,13 @@ export const __dshPurgeDrill = (() => {
             },
           },
           h("option", { value: "" }, "All source targets"),
-          (stats.byEngagement || []).map((e) =>
-            h(
-              "option",
-              { key: e.engagement, value: e.engagement },
-              e.engagement + " (" + e.n + ")",
-            ),
+          (Array.isArray(stats.byEngagement) ? stats.byEngagement : []).map(
+            (e) =>
+              h(
+                "option",
+                { key: e.engagement, value: e.engagement },
+                e.engagement + " (" + e.n + ")",
+              ),
           ),
         ),
         h("input", {
@@ -6237,12 +6402,32 @@ export const __dshPurgeDrill = (() => {
       err
         ? h(
             "div",
-            { className: "rt-err" },
-            /engagement required|unknown op/i.test(err)
-              ? /* An older host has no knowledge base endpoint yet: explain how to recover instead of leaving people staring at "engagement required" */
-                "The knowledge base endpoint is served by the host side and the current host is still the old process -- quit completely and reopen (official exe / community build / dsh web, any of them), then refresh the page."
-              : err,
+            { className: "rt-err", role: "alert" },
+            "Knowledge base read failed · " + err,
           )
+        : null,
+      data && !busy
+        ? h(
+            "div",
+            { className: "rt-foot", role: "status" },
+            !Array.isArray(tpl.items)
+              ? "Local file details were not received."
+              : !tplItems.length && fileCount > 0
+                ? "This machine has " +
+                  fileCount +
+                  " files, but no local records were returned this time."
+                : "This page returned " + tplItems.length + " local records.",
+            categories.length === 0
+              ? "Category statistics were not received."
+              : categories.some(
+                    (c) => localCount(c) == null || count(c.n) == null,
+                  )
+                ? 'Category statistics are incomplete. "—" means the total is unknown; "KB" counts only knowledge base records.'
+                : null,
+          )
+        : null,
+      pageError
+        ? h("div", { className: "rt-err", role: "alert" }, pageError)
         : null,
       !err && data && data.dbPath
         ? h(
@@ -6317,13 +6502,16 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-ap-sub" },
-                "Local nuclei templates · " +
-                  (tplStart + 1) +
-                  "–" +
-                  (tplStart + tplItems.length) +
-                  " / " +
-                  tplMatched +
-                  " (run `nuclei -t <template path>` directly)",
+                pageKnown
+                  ? "Local records · " +
+                      (tplStart + 1) +
+                      "–" +
+                      (tplStart + tplItems.length) +
+                      " / " +
+                      tplMatched
+                  : "Local records · this response returned " +
+                      tplItems.length +
+                      " entries. Paging information is missing or inconsistent, so the page number cannot be confirmed.",
               ),
               tplItems.map((t, i) =>
                 h(
@@ -6353,7 +6541,10 @@ export const __dshPurgeDrill = (() => {
                       className: "rt-btn",
                       style: { padding: "0 6px", fontSize: 10.5 },
                       onClick: () =>
-                        copy("nuclei -t " + t.path + " -u <target>", "template command"),
+                        copy(
+                          "nuclei -t " + t.path + " -u <target>",
+                          "template command",
+                        ),
                     },
                     "Copy command",
                   ),
@@ -6366,7 +6557,8 @@ export const __dshPurgeDrill = (() => {
                   "button",
                   {
                     className: "rt-btn",
-                    disabled: busy || tplStart <= 0,
+                    disabled:
+                      busy || !pageKnown || !!pageError || tplStart <= 0,
                     onClick: () => turnTpl(tplStart - tplPageSize),
                   },
                   "Previous page",
@@ -6375,7 +6567,11 @@ export const __dshPurgeDrill = (() => {
                   "button",
                   {
                     className: "rt-btn",
-                    disabled: busy || tplStart + tplItems.length >= tplMatched,
+                    disabled:
+                      busy ||
+                      !pageKnown ||
+                      !!pageError ||
+                      tplStart + tplItems.length >= tplMatched,
                     onClick: () => turnTpl(tplStart + tplPageSize),
                   },
                   "Next page",
@@ -6390,39 +6586,24 @@ export const __dshPurgeDrill = (() => {
                 : null,
             )
           : null,
-        data === null ? h("div", { className: "rt-empty" }, "Loading...") : null,
-        data !== null && !items.length && !tplItems.length
+        busy
+          ? h(
+              "div",
+              { className: "rt-empty", role: "status" },
+              data
+                ? "Refreshing; still showing the previous result…"
+                : "Loading…",
+            )
+          : null,
+        data && !busy && !items.length && !tplItems.length
           ? h(
               "div",
               { className: "rt-empty" },
-              h(
-                "div",
-                null,
-                q || kind || verifiedOnly
-                  ? "No hits: try another keyword, or search the internet / write it yourself and fill it back in."
-                  : tpl.total
-                    ? "The POC/EXP store is still empty; this machine already has " +
-                      tpl.total +
-                      " nuclei templates, but none were listed on this page. Quit the client completely and open it again."
-                    : tpl.dir
-                      ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)."
-                      : "The knowledge base is still empty. This machine has no nuclei template library either -- run setup.sh on the drill box or `nuclei -update-templates`, and \"local templates N\" will appear here once it is installed.",
-              ),
-              h(
-                "div",
-                { style: { marginTop: 6, fontSize: 12 } },
-                "The standard order for taking down an Nday/1day: (1) redteam_poc_search looks here first (it also searches the local nuclei template library) -> (2) if nothing turns up, search the internet (web_search / GitHub / ExploitDB / vendor advisories) or write it yourself -> (3) once it is verified against a real target, fill it back in with redteam_poc_add and later targets can use it straight away.",
-              ),
-              data.dbPath
-                ? h(
-                    "div",
-                    {
-                      style: { marginTop: 6, fontSize: 11 },
-                      className: "rt-mono",
-                    },
-                    "Knowledge base file: " + data.dbPath,
-                  )
-                : null,
+              !Array.isArray(data.items)
+                ? "No knowledge base list received."
+                : stats.total === 0
+                  ? "No knowledge base records yet."
+                  : "No knowledge base records on this page.",
               tpl.dir
                 ? h(
                     "div",
@@ -6442,9 +6623,220 @@ export const __dshPurgeDrill = (() => {
         h(
           "span",
           null,
-          "Globally shared (across targets) | on disk: pocs/<code>/ | only generic, reusable POC/EXP go here; target-specific scripts belong under \"Attack files\"",
+          'Globally shared (across targets) | on disk: pocs/<code>/ | only generic, reusable POC/EXP go here; target-specific scripts belong under "Attack files"',
         ),
       ),
+    );
+  }
+
+  function EnvironmentCheck() {
+    const [report, setReport] = React.useState(null);
+    const [selected, setSelected] = React.useState([]);
+    const [confirming, setConfirming] = React.useState(false);
+    const [busy, setBusy] = React.useState(false);
+    const [error, setError] = React.useState("");
+    const job = report?.job;
+    const running = !!job?.running;
+    const disabled = busy || running;
+    const chosen =
+      report?.items.filter((item) => selected.includes(item.id)) || [];
+
+    // Do not call EnvTab.load here. Its normal purpose is to replace the draft.
+    const read = async (install = false) => {
+      setBusy(true);
+      setError("");
+      setConfirming(false);
+      try {
+        const r = await api(
+          install
+            ? { op: "ordinaryInstall", confirmed: true, ids: selected }
+            : { op: "ordinaryCheck" },
+        );
+        if (!r?.ok || !Array.isArray(r.items) || !Array.isArray(r.checks))
+          throw Error(
+            r?.error ||
+              "The host did not return a self-check result; check the plugin version.",
+          );
+        setReport(r);
+        setSelected(
+          r.items.filter((item) => item.installable).map((item) => item.id),
+        );
+      } catch (e) {
+        setError(
+          (install
+            ? "Install state was not confirmed; run the check again."
+            : "Self-check failed. ") + e.message,
+        );
+        setReport(null);
+      } finally {
+        setBusy(false);
+      }
+    };
+    React.useEffect(() => {
+      if (!running || busy) return;
+      const timer = setTimeout(() => read(), 1800);
+      return () => clearTimeout(timer);
+    }, [running, busy, report]);
+
+    return h(
+      "section",
+      { className: "rt-card", "aria-label": "Basic environment" },
+      h(
+        "div",
+        { className: "rt-env-head" },
+        h(
+          "h4",
+          null,
+          "Basic environment",
+          report ? " · " + platformLabel(platformDisplay(report.platform)) : "",
+        ),
+        h(
+          "button",
+          { className: "rt-btn", disabled, onClick: () => read() },
+          running
+            ? "Installing…"
+            : busy
+              ? "Checking…"
+              : "One-click environment check",
+        ),
+      ),
+      h(
+        "p",
+        { className: "rt-env-note" },
+        "Read-only check of the runtime environment and saved configuration on the device running DSH. It does not save the form, run detected commands, or modify the proxy.",
+      ),
+      error && h("p", { className: "rt-err", role: "alert" }, error),
+      report &&
+        h(
+          React.Fragment,
+          null,
+          h(
+            "div",
+            { className: "rt-env-grid" },
+            [...report.checks, ...report.items].map((item) =>
+              h(
+                "div",
+                { key: item.label, className: "rt-env-line" },
+                item.installable
+                  ? h(
+                      "label",
+                      null,
+                      h("input", {
+                        type: "checkbox",
+                        disabled: disabled || confirming,
+                        checked: selected.includes(item.id),
+                        onChange: (e) =>
+                          setSelected(
+                            e.target.checked
+                              ? [...selected, item.id]
+                              : selected.filter((id) => id !== item.id),
+                          ),
+                      }),
+                      " ",
+                      item.label,
+                    )
+                  : h("span", null, item.label),
+                h(
+                  "span",
+                  {
+                    className:
+                      "rt-tag " +
+                      (item.issue || item.present === false
+                        ? "rt-tag-warn"
+                        : "rt-tag-live"),
+                  },
+                  item.detail,
+                ),
+              ),
+            ),
+          ),
+          h(
+            "div",
+            { role: "status" },
+            running &&
+              h(
+                "p",
+                null,
+                "Processing ",
+                job.current,
+                "; rechecks automatically when done.",
+              ),
+            job &&
+              !running &&
+              h("div", { className: "rt-env-note" }, "Latest install results"),
+            job?.results.map((result) =>
+              h(
+                "div",
+                {
+                  key: result.label,
+                  className: result.error ? "rt-err" : "rt-env-note",
+                },
+                result.label,
+                " · ",
+                result.error || result.status,
+              ),
+            ),
+            job?.error && h("div", { className: "rt-err" }, job.error),
+          ),
+          !running &&
+            report.items.some((item) => !item.present) &&
+            h(
+              "p",
+              { className: "rt-env-note" },
+              report.blocked ||
+                "Only check ordinary dependencies that need installing. Not found means the current host did not find that command in common directories or the search path.",
+            ),
+          !running &&
+            report.items.some((item) => item.installable) &&
+            (confirming
+              ? h(
+                  "div",
+                  null,
+                  h(
+                    "p",
+                    null,
+                    "Will install via ",
+                    report.manager,
+                    " on the device running DSH: ",
+                    chosen.map((item) => item.label).join(", "),
+                    ". The package manager may install required dependencies as well. Existing items are skipped, and privileges are not elevated automatically.",
+                  ),
+                  h(
+                    "div",
+                    { className: "rt-env-head" },
+                    h(
+                      "button",
+                      {
+                        className: "rt-btn",
+                        disabled,
+                        onClick: () => setConfirming(false),
+                      },
+                      "Cancel",
+                    ),
+                    h(
+                      "button",
+                      {
+                        className: "rt-btn rt-btn-primary",
+                        disabled: disabled || !chosen.length,
+                        onClick: () => read(true),
+                      },
+                      "Confirm install",
+                    ),
+                  ),
+                )
+              : h(
+                  "button",
+                  {
+                    className: "rt-btn rt-btn-primary",
+                    style: { marginTop: 8 },
+                    disabled: disabled || !chosen.length,
+                    onClick: () => setConfirming(true),
+                  },
+                  "Install selected dependencies (",
+                  chosen.length,
+                  ")",
+                )),
+        ),
     );
   }
 
@@ -6660,6 +7052,7 @@ export const __dshPurgeDrill = (() => {
               msg.err || msg.ok,
             )
           : null,
+        h(EnvironmentCheck),
         h(
           "div",
           {
@@ -6683,7 +7076,7 @@ export const __dshPurgeDrill = (() => {
           h(
             "div",
             { style: { marginBottom: 8, opacity: 0.9 } },
-            "When all the tools sit in one folder (subfolders included), fill in the path and click \"Auto-assign\": it writes toolkitDir and matches nmap / nuclei / fscan and friends by file name into the fields below.",
+            'When all the tools sit in one folder (subfolders included), fill in the path and click "Auto-assign": it writes toolkitDir and matches nmap / nuclei / fscan and friends by file name into the fields below.',
           ),
           h(
             "div",
@@ -6791,7 +7184,11 @@ export const __dshPurgeDrill = (() => {
                             }),
                           ),
                       },
-                      h("option", { value: "auto" }, "auto (follow this machine, default)"),
+                      h(
+                        "option",
+                        { value: "auto" },
+                        "auto (follow this machine, default)",
+                      ),
                       h("option", { value: "windows" }, "windows"),
                       h("option", { value: "linux" }, "linux"),
                     ),
@@ -6863,7 +7260,11 @@ export const __dshPurgeDrill = (() => {
               h(
                 "div",
                 { className: "rt-card" },
-                h("h4", null, "Keys and VPS (blank = no override; process env vars win)"),
+                h(
+                  "h4",
+                  null,
+                  "Keys and VPS (blank = no override; process env vars win)",
+                ),
                 h(
                   "div",
                   { style: { display: "grid", gap: 8 } },
@@ -6973,7 +7374,8 @@ export const __dshPurgeDrill = (() => {
                   className: "rt-input",
                   rows: 3,
                   style: { width: "100%" },
-                  placeholder: "Optional. E.g. the tools came from some portable bundle",
+                  placeholder:
+                    "Optional. E.g. the tools came from some portable bundle",
                   value: draft.notes,
                   onChange: (e) =>
                     setDraft(
@@ -7232,9 +7634,9 @@ export const __dshPurgeDrill = (() => {
                       p.counted +
                       " time(s), and " +
                       p.capped +
-                      " more did not score because of \"" +
+                      ' more did not score because of "' +
                       (p.scope_label || "Scoring scope") +
-                      "\" or because the cap was reached"
+                      '" or because the cap was reached'
                     : p.scope_label || "",
               },
               h(
@@ -7296,7 +7698,8 @@ export const __dshPurgeDrill = (() => {
                   "span",
                   {
                     className: "rt-tag rt-tag-warn",
-                    title: "Self-registered / self-built accounts do not count as scored access; they are process notes only",
+                    title:
+                      "Self-registered / self-built accounts do not count as scored access; they are process notes only",
                   },
                   "Self-built · no score",
                 )
@@ -7319,7 +7722,8 @@ export const __dshPurgeDrill = (() => {
                   "span",
                   {
                     className: "rt-tag",
-                    title: "This hit has evidence screenshots (expand the score item to see representative images)",
+                    title:
+                      "This hit has evidence screenshots (expand the score item to see representative images)",
                   },
                   "img " + hh.shot_count,
                 )
@@ -7393,7 +7797,9 @@ export const __dshPurgeDrill = (() => {
                       ? " (" + p.self_created + " self-built hit(s) not scored)"
                       : "") +
                     (p.capped
-                      ? " (" + p.capped + " duplicate hits on a maxed-out service not scored)"
+                      ? " (" +
+                        p.capped +
+                        " duplicate hits on a maxed-out service not scored)"
                       : ""),
                 ),
               ),
@@ -7406,7 +7812,7 @@ export const __dshPurgeDrill = (() => {
                       "span",
                       null,
                       p.service_summary +
-                      " ; account access and database access count only once per \"same asset, same port\", so capturing the highest-privilege account maxes out that service",
+                        ' ; account access and database access count only once per "same asset, same port", so capturing the highest-privilege account maxes out that service',
                     ),
                   )
                 : null,
@@ -7494,11 +7900,7 @@ export const __dshPurgeDrill = (() => {
           "pts",
         ),
         h("span", { className: "rt-tag" }, summary.pointCount + " score items"),
-        h(
-          "span",
-          { className: "rt-tag" },
-          "Hits " + summary.countedHits,
-        ),
+        h("span", { className: "rt-tag" }, "Hits " + summary.countedHits),
         summary.selfCreatedHits
           ? h(
               "span",
@@ -7516,13 +7918,17 @@ export const __dshPurgeDrill = (() => {
               {
                 className: "rt-tag rt-tag-warn",
                 title:
-                  "Account access and database access count only once per \"same asset, same port\": that service is maxed out, so these duplicate hits do not score (trace only)",
+                  'Account access and database access count only once per "same asset, same port": that service is maxed out, so these duplicate hits do not score (trace only)',
               },
               "Maxed-out service, not scored " + summary.serviceCappedHits,
             )
           : null,
         h("div", { className: "rt-spacer" }),
-        h("button", { className: "rt-btn", onClick: startNew }, "+ New score item"),
+        h(
+          "button",
+          { className: "rt-btn", onClick: startNew },
+          "+ New score item",
+        ),
         h(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
@@ -7556,14 +7962,14 @@ export const __dshPurgeDrill = (() => {
                   h(
                     "b",
                     null,
-                    "Built-in score item (from the \"Breakthrough Intrusion Scoring Rules (merged edition)\")",
+                    'Built-in score item (from the "Breakthrough Intrusion Scoring Rules (merged edition)")',
                   ),
                   h(
                     "div",
                     { style: { marginTop: 3 } },
                     "The score, cap, counting rule and name are locked by the rule -- one rule's cap is summed over every score item in the group," +
                       " so changing a single item's score lets one hit eat the whole group's cap. Here you can change the on/off switch;" +
-                      " to use a custom score, go back and click \"+ New score item\".",
+                      ' to use a custom score, go back and click "+ New score item".',
                   ),
                   form.src !== null && form.src !== undefined
                     ? h(
@@ -7576,7 +7982,9 @@ export const __dshPurgeDrill = (() => {
                         },
                         "Rule source line " +
                           form.src +
-                          (form.rule ? "  ·  cap group rule=" + form.rule : "") +
+                          (form.rule
+                            ? "  ·  cap group rule=" + form.rule
+                            : "") +
                           (form.cap > 0
                             ? "  ·  cap " + form.cap + " pts"
                             : "  ·  no cap"),
@@ -7592,7 +8000,9 @@ export const __dshPurgeDrill = (() => {
                 placeholder: "Name (required)",
                 value: form.name,
                 readOnly: form.builtin === true,
-                title: form.builtin ? "The name of a built-in score item is locked by the rule" : "",
+                title: form.builtin
+                  ? "The name of a built-in score item is locked by the rule"
+                  : "",
                 onChange: (e) => setField("name", e.target.value),
               }),
               h("input", {
@@ -7637,7 +8047,9 @@ export const __dshPurgeDrill = (() => {
               placeholder: "Scoring condition description",
               value: form.description,
               readOnly: form.builtin === true,
-              title: form.builtin ? "The clause text of a built-in score item is locked by the rule" : "",
+              title: form.builtin
+                ? "The clause text of a built-in score item is locked by the rule"
+                : "",
               onChange: (e) => setField("description", e.target.value),
             }),
             h(
@@ -7660,7 +8072,7 @@ export const __dshPurgeDrill = (() => {
                         className: "rt-btn",
                         disabled: true,
                         title:
-                          "A built-in score item cannot be deleted: removing it leaves the panel missing a rule and the report missing a kind of result (and it comes back on the next start anyway). To take it out of scoring, use \"disable\" instead.",
+                          'A built-in score item cannot be deleted: removing it leaves the panel missing a rule and the report missing a kind of result (and it comes back on the next start anyway). To take it out of scoring, use "disable" instead.',
                       },
                       "Delete (built-in items cannot be deleted)",
                     )
@@ -7695,7 +8107,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "div",
               { className: "rt-empty" },
-              "No score items yet; click \"New score item\" in the top right",
+              'No score items yet; click "New score item" in the top right',
             )
           : null,
       ),
@@ -7878,7 +8290,8 @@ export const __dshPurgeDrill = (() => {
       api({ op: "activeTests", engagement: eng, limit: 20 })
         .then(
           (r) => {
-            if (my !== seq.current) return; /* the target was switched: this response is stale, drop it */
+            if (my !== seq.current)
+              return; /* the target was switched: this response is stale, drop it */
             if (!r || r.ok === false) {
               setErr((r && r.error) || "Read failed");
               return;
@@ -8021,7 +8434,11 @@ export const __dshPurgeDrill = (() => {
             )
           : null,
         a.potential
-          ? h("div", { className: "rt-atest-meta" }, "Expected score: " + a.potential)
+          ? h(
+              "div",
+              { className: "rt-atest-meta" },
+              "Expected score: " + a.potential,
+            )
           : null,
         noteLines.length
           ? h(Clip, { label: "Test records", text: noteLines.join("\n") })
@@ -8127,7 +8544,7 @@ export const __dshPurgeDrill = (() => {
           : h(
               "div",
               { className: "rt-atest-meta", style: { paddingBottom: 4 } },
-              "No asset is currently \"in test\"",
+              'No asset is currently "in test"',
             ),
       ),
     );
@@ -8175,7 +8592,7 @@ export const __dshPurgeDrill = (() => {
                     className: "rt-atest-meta",
                     style: { paddingTop: 4 },
                   },
-                  "The full list (with filters and sorting) lives on the \"Asset mapping\" page",
+                  'The full list (with filters and sorting) lives on the "Asset mapping" page',
                 ),
               ])
           : h("div", { className: "rt-atest-meta" }, "No pending assets"),
@@ -8324,7 +8741,9 @@ export const __dshPurgeDrill = (() => {
       );
     /* Delivery requirement: the shell must be a Behinder/Godzilla encrypted shell (so the user can actually connect), and internal networks must go through a suo5 tunnel */
     const isEncryptedShell = (t) =>
-      /behinder|godzilla|\u51b0\u874e|\u54e5\u65af\u62c9/i.test(String(t || "")); // i18n: escaped host-language matcher (behavior unchanged)
+      /behinder|godzilla|\u51b0\u874e|\u54e5\u65af\u62c9/i.test(
+        String(t || ""),
+      ); // i18n: escaped host-language matcher (behavior unchanged)
     const isSuo5 = (t) => /suo5/i.test(String(t || ""));
     /* Hint bar: just one conclusion sentence plus an expandable how-to (it used to lay out three long explanations flat and drown out the body text) */
     const hint = (key, title, detail) =>
@@ -8376,7 +8795,7 @@ export const __dshPurgeDrill = (() => {
           "No usable suo5 tunnel yet (the standard channel into an internal network)",
           "Use the suo5-tunnel skill to build a socks5 tunnel through the WebShell above, then register it with redteam_tunnel_add " +
             "(kind=suo5, listen=127.0.0.1:1080, entry=WebShell URL, reach=reachable segment), " +
-            "and finally click \"Check connectivity\" to confirm status=active.",
+            'and finally click "Check connectivity" to confirm status=active.',
         ),
       );
     }
@@ -8397,7 +8816,11 @@ export const __dshPurgeDrill = (() => {
           ),
           isEncryptedShell(w.shell_type)
             ? null
-            : h("span", { className: "rt-tag rt-tag-warn" }, "Users cannot connect"),
+            : h(
+                "span",
+                { className: "rt-tag rt-tag-warn" },
+                "Users cannot connect",
+              ),
           w.privilege ? h("span", { className: "rt-tag" }, w.privilege) : null,
           h("div", { className: "rt-spacer" }),
           copied === "cmd" + w.id
@@ -8435,7 +8858,10 @@ export const __dshPurgeDrill = (() => {
               : "Unencrypted shell -- the user cannot connect; use it only as a temporary relay",
           ),
           w.pass_key
-            ? fact("Connection password", h("span", { className: "rt-mono" }, w.pass_key))
+            ? fact(
+                "Connection password",
+                h("span", { className: "rt-mono" }, w.pass_key),
+              )
             : null,
           w.asset_ip ? fact("Asset", w.asset_ip) : null,
           w.privilege ? fact("Privilege", w.privilege) : null,
@@ -8461,7 +8887,8 @@ export const __dshPurgeDrill = (() => {
     const tunnelCards = tunnels.map((t) => {
       const proxy = t.listen ? "socks5://" + t.listen : "";
       const gogoCmd = t.listen
-        ? "./gogo -i <internal-CIDR> -m ss --ping -p top2,win,db --proxy " + proxy
+        ? "./gogo -i <internal-CIDR> -m ss --ping -p top2,win,db --proxy " +
+          proxy
         : "";
       const fscanCmd = t.listen
         ? "./fscan -h <internal-CIDR> -np -nobr -nopoc -socks5 " +
@@ -8608,7 +9035,11 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "details",
               { className: "rt-sess-fold" },
-              h("summary", null, "Scan through this tunnel (gogo / fscan commands)"),
+              h(
+                "summary",
+                null,
+                "Scan through this tunnel (gogo / fscan commands)",
+              ),
               h(
                 "div",
                 { className: "rt-sess-cmd" },
@@ -8667,8 +9098,16 @@ export const __dshPurgeDrill = (() => {
             (totals.tunnels || 0) +
             " usable",
         ),
-        h("span", { className: "rt-tag" }, "Credentials " + (totals.credentials || 0)),
-        h("span", { className: "rt-tag" }, "Access sessions " + (totals.access || 0)),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "Credentials " + (totals.credentials || 0),
+        ),
+        h(
+          "span",
+          { className: "rt-tag" },
+          "Access sessions " + (totals.access || 0),
+        ),
         h("div", { className: "rt-spacer" }),
         h(
           "button",
@@ -8794,7 +9233,11 @@ export const __dshPurgeDrill = (() => {
         return h(
           "div",
           { className: "rt-pane" },
-          h("div", { className: "rt-err" }, "This page failed to render: " + msg),
+          h(
+            "div",
+            { className: "rt-err" },
+            "This page failed to render: " + msg,
+          ),
           h(
             "button",
             {
@@ -8864,7 +9307,11 @@ export const __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h("span", { style: { fontWeight: 600 } }, "Combat agents"),
-        h("span", { className: "rt-tag rt-tag-passive" }, "Concurrency cap " + max),
+        h(
+          "span",
+          { className: "rt-tag rt-tag-passive" },
+          "Concurrency cap " + max,
+        ),
         used === null
           ? h("span", { className: "rt-tag" }, "Usage unknown")
           : h(
@@ -8976,7 +9423,10 @@ export const __dshPurgeDrill = (() => {
             return;
           }
           setMsg({
-            ok: "Saved: concurrency cap " + r.max + " (takes effect immediately, no restart needed)",
+            ok:
+              "Saved: concurrency cap " +
+              r.max +
+              " (takes effect immediately, no restart needed)",
           });
           if (props.onSaved) props.onSaved();
         },
@@ -9157,7 +9607,10 @@ export const __dshPurgeDrill = (() => {
             return;
           }
           setMsg({
-            ok: "Installed " + (r.installed || "") + ", restarting the current host…",
+            ok:
+              "Installed " +
+              (r.installed || "") +
+              ", restarting the current host…",
           });
           /* The restart drops this page: count down and tell the user to refresh shortly after */
           setCountdown(6);
@@ -9208,7 +9661,9 @@ export const __dshPurgeDrill = (() => {
               : mode === "package"
                 ? "\nInstall mode: package"
                 : "") +
-            (info && info.check_error ? "\nCheck failed: " + info.check_error : ""),
+            (info && info.check_error
+              ? "\nCheck failed: " + info.check_error
+              : ""),
         },
         "v" + (current || "?"),
       ),
@@ -9335,7 +9790,9 @@ export const __dshPurgeDrill = (() => {
                 ? h(
                     "div",
                     { className: "rt-foot" },
-                    "The host is restarting; the page reloads automatically in " + countdown + " s…",
+                    "The host is restarting; the page reloads automatically in " +
+                      countdown +
+                      " s…",
                   )
                 : null,
               h(
@@ -9481,13 +9938,23 @@ export const __dshPurgeDrill = (() => {
       return () => window.removeEventListener("resize", onResize);
     }, [embedded]);
 
+    const snapshotSeq = React.useRef(0);
+    const listSeq = React.useRef(0);
+    const [manager, setManager] = React.useState(null);
+    const [busy, setBusy] = React.useState(false);
+    const [notice, setNotice] = React.useState("");
+    const [removing, setRemoving] = React.useState(null);
+    const [confirmName, setConfirmName] = React.useState("");
+
     const loadSnapshot = (id) => {
+      const seq = ++snapshotSeq.current;
       if (!id) {
         setSnapshot(null);
         return;
       }
       api({ op: "snapshot", engagement: id }).then(
         (r) => {
+          if (seq !== snapshotSeq.current) return;
           if (!r || r.ok === false) {
             setErr((r && r.error) || "Load failed");
             return;
@@ -9495,43 +9962,192 @@ export const __dshPurgeDrill = (() => {
           setErr(null);
           setSnapshot(r);
         },
-        (e) => setErr(String((e && e.message) || e)),
-      );
-    };
-
-    const refreshList = (selectId) => {
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements((b && b.engagements) || []);
-          if (selectId) {
-            setEng(selectId);
-            loadSnapshot(selectId);
-          }
+        (e) => {
+          if (seq === snapshotSeq.current) setErr(String(e.message || e));
         },
-        () => {},
       );
     };
-
+    const syncList = (r, preferred, refresh) => {
+      if (!r || !r.ok)
+        throw Error(r?.error || "Cannot reach the asset library");
+      const list = r.engagements || [];
+      setEngagements(list);
+      setManager((prev) => prev && { ...prev, engagements: list });
+      const id = list.some((x) => x.id === preferred)
+        ? preferred
+        : r.current || list[0]?.id || null;
+      if (id !== eng) {
+        setErr(null);
+        setSnapshot(null);
+        setDigest(null);
+        setEng(id);
+      }
+      if (refresh || id !== eng) loadSnapshot(id);
+    };
+    const refreshList = async (id) => {
+      const seq = ++listSeq.current;
+      try {
+        const result = await api({ op: "bootstrap" });
+        if (seq === listSeq.current) syncList(result, id, true);
+      } catch (error) {
+        if (seq === listSeq.current) setErr(String(error.message || error));
+      }
+    };
     React.useEffect(() => {
-      api({ op: "bootstrap" }).then(
-        (r) => {
-          if (!r || r.ok === false) {
-            setErr((r && r.error) || "Cannot reach the asset library");
-            return;
-          }
-          setEngagements(r.engagements || []);
-          const id =
-            r.current ||
-            (r.engagements && r.engagements[0] && r.engagements[0].id) ||
-            null;
-          if (id) {
-            setEng(id);
-            loadSnapshot(id);
-          }
-        },
-        (e) => setErr(String((e && e.message) || e)),
-      );
+      refreshList(null);
     }, []);
+
+    const manage = async (action, row = {}) => {
+      if (busy) return;
+      setBusy(true);
+      setNotice("");
+      setManager((prev) => prev || { archived: [], warnings: [] });
+      try {
+        const r = await api({
+          op: "manageEngagements",
+          action,
+          id: row.id,
+          token: row.token,
+          created_at: row.created_at,
+          confirmName: action === "delete" ? confirmName : undefined,
+        });
+        if (!r?.ok)
+          throw Error(
+            r?.error || "Cannot manage targets; check the plugin version",
+          );
+        ++listSeq.current;
+        syncList(r, eng, false);
+        setManager(r);
+        setRemoving(null);
+        setConfirmName("");
+        setNotice(
+          {
+            archive: "Archived; you can restore it below.",
+            restore: "Restored to the target list.",
+            delete: "This archive was permanently deleted.",
+          }[action] || "",
+        );
+      } catch (error) {
+        setNotice(String(error.message || error));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const actionButton = (label, onClick, danger, disabled) =>
+      h(
+        "button",
+        {
+          type: "button",
+          className: "rt-btn",
+          disabled: busy || !!disabled,
+          onClick,
+          style: danger
+            ? { color: "var(--dsw-alias-error-primary, #d14343)" }
+            : undefined,
+        },
+        label,
+      );
+    const rowStyle = {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 8,
+      alignItems: "center",
+      padding: "5px 0",
+    };
+    const managerView =
+      manager &&
+      h(
+        "section",
+        {
+          "aria-label": "Target management",
+          style: {
+            padding: "8px 14px",
+            maxHeight: "48%",
+            overflowY: "auto",
+            flexShrink: 0,
+            overflowWrap: "anywhere",
+            borderBottom: "1px solid var(--dsw-alias-border-l1)",
+          },
+        },
+        h(
+          "div",
+          { style: rowStyle },
+          h("strong", null, "Target management"),
+          h(
+            "span",
+            { style: { flex: 1 } },
+            "Archives keep all files. Stop related tasks first.",
+          ),
+          actionButton("Refresh list", () => manage("list")),
+        ),
+        h("div", { role: "status" }, busy ? "Working…" : notice),
+        manager.warnings.map((w) => h("div", { key: w, role: "alert" }, w)),
+        manager.engagements?.map((item) =>
+          h(
+            "div",
+            { key: item.id, style: rowStyle },
+            h(
+              "span",
+              { style: { flex: 1 } },
+              item.name,
+              item.id === eng ? " · current" : "",
+            ),
+            actionButton("Archive", () => manage("archive", item)),
+          ),
+        ),
+        h("strong", null, "Archived · " + manager.archived.length),
+        manager.archived.map((item) =>
+          h(
+            "div",
+            { key: item.token, style: rowStyle },
+            h(
+              "span",
+              { style: { flex: 1 } },
+              item.name,
+              " · ",
+              new Date(item.archived_at).toLocaleString(),
+            ),
+            actionButton("Restore", () => manage("restore", item)),
+            removing !== item.token
+              ? actionButton(
+                  "Delete permanently",
+                  () => {
+                    setConfirmName("");
+                    setRemoving(item.token);
+                  },
+                  true,
+                )
+              : h(
+                  "div",
+                  { style: { width: "100%" } },
+                  h(
+                    "div",
+                    null,
+                    "Permanently deletes this archive's database, configuration, run records and reports; this cannot be undone. Shared materials are kept.",
+                  ),
+                  h(
+                    "div",
+                    { style: rowStyle },
+                    h("input", {
+                      className: "rt-input",
+                      "aria-label": "Confirm target name",
+                      placeholder: "Type the full name: " + item.name,
+                      value: confirmName,
+                      onChange: (e) => setConfirmName(e.target.value),
+                      disabled: busy,
+                    }),
+                    actionButton("Cancel", () => setRemoving(null)),
+                    actionButton(
+                      "Confirm permanent delete",
+                      () => manage("delete", item),
+                      true,
+                      confirmName !== item.name,
+                    ),
+                  ),
+                ),
+          ),
+        ),
+      );
 
     const openEngagement = (nameArg) => {
       const name = String(nameArg || newName).trim();
@@ -9557,15 +10173,7 @@ export const __dshPurgeDrill = (() => {
     /** Refresh: re-fetch the roster/snapshot and make the current tab fetch its data again. */
     const refreshAll = () => {
       setRefreshKey((k) => k + 1);
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements((b && b.engagements) || []);
-          if (eng) loadSnapshot(eng);
-        },
-        () => {
-          if (eng) loadSnapshot(eng);
-        },
-      );
+      refreshList(eng);
     };
 
     const trackPointer = (e, move) => {
@@ -9933,8 +10541,10 @@ export const __dshPurgeDrill = (() => {
               minWidth: embedded ? "160px" : undefined,
               flex: embedded ? "1 1 200px" : undefined,
             },
+            disabled: busy || creating,
             value: eng || "",
             onChange: (e) => {
+              ++listSeq.current;
               setEng(e.target.value);
               loadSnapshot(e.target.value);
               /* Sync the "current target": the native skill directory resolves the skills root from it */
@@ -9950,8 +10560,25 @@ export const __dshPurgeDrill = (() => {
             engagements.length ? "Select a target" : "No targets yet",
           ),
           engagements.map((x) =>
-            h("option", { key: x.id, value: x.id }, x.name || x.id || "Untitled"),
+            h(
+              "option",
+              { key: x.id, value: x.id },
+              x.name || x.id || "Untitled",
+            ),
           ),
+        ),
+        actionButton(
+          manager ? "Close management" : "Manage targets",
+          () => {
+            if (!manager) manage("list");
+            else {
+              setManager(null);
+              setRemoving(null);
+              setConfirmName("");
+            }
+          },
+          false,
+          creating,
         ),
         h("div", { className: "rt-spacer" }),
         embedded ? null : h(VersionBar, null),
@@ -9972,7 +10599,8 @@ export const __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                title: "Refresh the roster, the snapshot and the current page's data",
+                title:
+                  "Refresh the roster, the snapshot and the current page's data",
                 onClick: refreshAll,
               },
               "Refresh",
@@ -10000,6 +10628,7 @@ export const __dshPurgeDrill = (() => {
               "Collapse",
             ),
       ),
+      managerView,
       /* The tab strip uses the standard tablist/tab roles, so screen readers announce "which tab, whether it is selected".
            Keyboard users can Tab in and switch with Enter/Space (supplied by clickable). */
       h(
@@ -10026,7 +10655,10 @@ export const __dshPurgeDrill = (() => {
             t[1],
             unreadOf(t[0])
               ? /* The red dot is purely visual: give screen readers a text alternative */
-                h("span", { className: "rt-tab-dot", "aria-label": "New content" })
+                h("span", {
+                  className: "rt-tab-dot",
+                  "aria-label": "New content",
+                })
               : null,
           );
         }),
@@ -10065,7 +10697,7 @@ export const __dshPurgeDrill = (() => {
           ? h(
               "span",
               null,
-              "Press Esc or click \"Exit Full Browse\" in the top-right corner to go back to the sidebar UI",
+              'Press Esc or click "Exit Full Browse" in the top-right corner to go back to the sidebar UI',
             )
           : null,
         h(

@@ -9,8 +9,10 @@ export function isRedteamPresetId(value) {
   if (!text) return false;
   if (text === "redteam") return true;
   if (/^red[\s_-]*team$/i.test(text)) return true;
-  const label = text.replace(/\u4e0d\u662f\u7ea2\u961f/g, "").replace(/\u975e\u7ea2\u961f/g, "");  // i18n: escaped host-language matcher (behavior unchanged)
-  if (/\u7ea2\u961f/.test(label)) return true;  // i18n: escaped host-language matcher (behavior unchanged)
+  const label = text
+    .replace(/\u4e0d\u662f\u7ea2\u961f/g, "")
+    .replace(/\u975e\u7ea2\u961f/g, ""); // i18n: escaped host-language matcher (behavior unchanged)
+  if (/\u7ea2\u961f/.test(label)) return true; // i18n: escaped host-language matcher (behavior unchanged)
   return false;
 }
 
@@ -88,18 +90,20 @@ export function isRedteamModeActive() {
       const text = String(el.textContent || "")
         .replace(/\s+/g, " ")
         .trim();
-      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text)) return true;  // i18n: escaped host-language matcher
+      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
+        return true; // i18n: escaped host-language matcher
     }
   } catch {
     /* ignore */
   }
   try {
     const labels = document.querySelectorAll(
-      "[class*='label' i][class*='preset' i], [class*='presetLabel' i], [title*='\u7ea2\u961f'], [title*='RedTeam']",  // i18n: escaped host-language matcher (behavior unchanged)
+      "[class*='label' i][class*='preset' i], [class*='presetLabel' i], [title*='\u7ea2\u961f'], [title*='RedTeam']", // i18n: escaped host-language matcher (behavior unchanged)
     );
     for (const el of labels) {
       const text = String(el.textContent || "").trim();
-      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text)) return true;  // i18n: escaped host-language matcher
+      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
+        return true; // i18n: escaped host-language matcher
       if (isRedteamPresetId(text)) return true;
     }
   } catch {
@@ -122,8 +126,9 @@ export function looksLikeSendControl(el) {
   ]
     .filter(Boolean)
     .join(" ");
-  if (/\u505c\u6b62|Stop/i.test(label) && !/\u53d1\u9001|Send/i.test(label)) return false;  // i18n: escaped host-language matcher
-  if (/\u53d1\u9001|Submit|Send(?!\s*feedback)/i.test(label)) return true;  // i18n: escaped host-language matcher
+  if (/\u505c\u6b62|Stop/i.test(label) && !/\u53d1\u9001|Send/i.test(label))
+    return false; // i18n: escaped host-language matcher
+  if (/\u53d1\u9001|Submit|Send(?!\s*feedback)/i.test(label)) return true; // i18n: escaped host-language matcher
   /* composer primary button: the primary inside data-composer-card */
   try {
     const card = btn.closest("[data-composer-card], [data-composer-seat]");

@@ -1,6 +1,9 @@
 import { apiUrl } from "../api/client.js";
 // UI derived from YuJunZhiXue/dsh-purge 1.1.71 (MIT). See LICENSE.
-import { incompleteApplyDetail } from "../shared/apply-result.js";
+import {
+  incompleteApplyDetail,
+  restoreFailure,
+} from "../shared/apply-result.js";
 import { runtimeRepairDetails } from "../shared/runtime-error.js";
 import {
   h,
@@ -30,6 +33,7 @@ import {
   PatchApplySteps,
 } from "./patch-status.js";
 import { noticeNode, Btn } from "./primitives.js";
+import { CompactionGuardSection } from "./compaction-guard.js";
 import { HooksDenySection } from "./advanced.js";
 import { RestartAsk, restartDsh, detectHostTheme } from "./restart.js";
 import {
@@ -39,9 +43,19 @@ import {
   versionChoiceLabel,
 } from "../shared/versions.js";
 
+const activeHandoffs = [
+  "starting",
+  "ready",
+  "waiting_for_quit",
+  "waiting_for_unlock",
+  "moving",
+];
+const stoppedHandoffs = ["expired", "failed", "helper_stopped", "unreadable"];
+
 export function PurgifySection({
   page = "status",
   active = true,
+  community = false,
   onStatus,
 } = {}) {
   const t = useT();
@@ -64,7 +78,8 @@ export function PurgifySection({
   ownRef.current = ownServers;
   const [repair, setRepair] = useState(null);
   const [confirmRepair, setConfirmRepair] = useState(false);
-  const [patchBusy, setPatchBusy] = useState(false);
+  const [pendingAction, setPatchBusy] = useState(false);
+  const patchBusy = !!pendingAction;
   const [updateBusy, setUpdateBusy] = useState(false);
   const [canApplyUpdate, setCanApplyUpdate] = useState(false);
   const [updateJob, setUpdateJob] = useState(null);
@@ -110,7 +125,8 @@ export function PurgifySection({
 
   const updateErrorText = (tr, e) => {
     const msg = String((e && e.message) || e || "");
-    if (msg === "timeout" || /aborted|abort|\u8d85\u65f6/i.test(msg))  // i18n: escaped host-language matcher (behavior unchanged)
+    if (msg === "timeout" || /aborted|abort|\u8d85\u65f6/i.test(msg))
+      // i18n: escaped host-language matcher (behavior unchanged)
       return tr("update.timeout");
     if (/\b404\b/.test(msg) || /non-json/.test(msg))
       return tr("update.needRestart");
@@ -297,16 +313,16 @@ export function PurgifySection({
   );
 
   const generation = useRef(0);
-  const refreshStatus = useCallback(() => {
+  const refreshStatus = useCallback((poll = false) => {
     const ticket = ++generation.current;
     const tr = tRef.current;
-    apiJson("/dsh-purge/status")
+    const request = apiJson("/dsh-purge/status")
       .then((d) => {
         if (ticket !== generation.current) return;
         if (d && d.ok) {
           setState(d);
           setRepair(d.runtime_repair || null);
-          setConfirmRepair(false);
+          if (poll !== true) setConfirmRepair(false);
           try {
             setScannedAt(
               new Date().toLocaleTimeString("zh-CN", {
@@ -317,14 +333,26 @@ export function PurgifySection({
             );
           } catch {}
           setNotice((previous) =>
-            previous?.source === "status"
+            previous?.source === "status" || previous?.source === "handoff"
               ? { kind: "idle", text: "" }
               : previous,
           );
           if (d.channel) setChannel(d.channel);
           if (d.update && d.update.ok && !d.update.error)
             setUpdateInfo(d.update);
-          if (d.boot_full_quit && !suppressRestartAsk.current)
+          const nextPhase = d.asar_handoff?.phase;
+          if (
+            activeHandoffs.includes(nextPhase) ||
+            stoppedHandoffs.includes(nextPhase)
+          ) {
+            setAskRestart(false);
+          } else if (
+            d.boot_full_quit &&
+            !d.paused &&
+            !d.runtime_only &&
+            !d.resume_restart_required &&
+            !suppressRestartAsk.current
+          )
             setAskRestart(true);
         } else {
           setState(unavailableStatus(d?.error || "bad response"));
@@ -344,13 +372,23 @@ export function PurgifySection({
           text: tr("err.status", { error: e.message }),
         });
       });
+    if (poll === true) return request;
   }, []);
   useEffect(() => {
     if (active) refreshStatus();
+    if (active && page === "status")
+      globalThis.window?.addEventListener?.(
+        "purge-preset-saved",
+        refreshStatus,
+      );
     return () => {
+      globalThis.window?.removeEventListener?.(
+        "purge-preset-saved",
+        refreshStatus,
+      );
       generation.current++;
     };
-  }, [active, refreshStatus]);
+  }, [active, refreshStatus, page]);
   const repairBusy = !!repair?.running;
   useEffect(() => {
     if (!repairBusy || !active) return;
@@ -400,23 +438,32 @@ export function PurgifySection({
   };
   const phase = state?.asar_handoff?.phase;
   useEffect(() => {
-    if (
-      page !== "status" ||
-      !active ||
-      patchBusy ||
-      ![
-        "starting",
-        "ready",
-        "waiting_for_quit",
-        "waiting_for_unlock",
-        "moving",
-      ].includes(phase)
-    )
-      return;
-    const timer = setInterval(refreshStatus, 2000);
+    if (page !== "status" || !active || patchBusy || repairBusy) return;
+    const stopped = stoppedHandoffs.includes(phase);
+    if (!stopped && !activeHandoffs.includes(phase)) return;
+    let polling = false;
+    const timer = setInterval(
+      async () => {
+        if (polling || globalThis.document?.hidden) return;
+        polling = true;
+        try {
+          await refreshStatus(true);
+        } finally {
+          polling = false;
+        }
+      },
+      stopped ? 15000 : 2000,
+    );
     return () => clearInterval(timer);
-  }, [page, active, phase, patchBusy, refreshStatus]);
+  }, [page, active, phase, patchBusy, repairBusy, refreshStatus]);
+  const settingsRequested = useRef(false);
+  const readSettings =
+    !community ||
+    page !== "status" ||
+    (state?.ok === true && !state.paused && !state.resume_restart_required);
   useEffect(() => {
+    if (!readSettings || settingsRequested.current) return;
+    settingsRequested.current = true;
     const tr = tRef.current;
     apiJson("/dsh-purge/update")
       .then((d) => {
@@ -461,7 +508,7 @@ export function PurgifySection({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [readSettings]);
 
   const rejectNeedPrompt = useCallback((tr) => {
     setAskRestart(false);
@@ -475,26 +522,46 @@ export function PurgifySection({
       const label = tr(actionKey);
       const ticket = ++actionTicket.current;
       const run = () => {
-        setPatchBusy(true);
+        setPatchBusy(action);
         setAskRestart(false);
         setNotice({ kind: "idle", text: "" });
-        const applyContent = action === "apply" ? readPromptBox() : "";
+        const resume = action === "apply" && state?.paused;
+        const applyContent =
+          action === "apply" && !resume ? readPromptBox() : "";
         // Ignore pre-write status reads. apiJson also invalidates the shared GET.
         generation.current++;
         apiJson("/dsh-purge/" + action, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(
-            action === "apply" ? { content: applyContent } : {},
+            resume
+              ? { resume: true }
+              : action === "apply"
+                ? { content: applyContent }
+                : {},
           ),
         })
           .then((d) => {
             if (ticket !== actionTicket.current) return;
-            if (responseNeedsPrompt(d)) {
+            if (!resume && responseNeedsPrompt(d)) {
               rejectNeedPrompt(tr);
               return;
             }
+            if (action !== "apply") {
+              const failure = restoreFailure(d, tr);
+              if (failure) throw Error(failure);
+              setNotice({
+                kind: "ok",
+                text: tr(
+                  action === "pause" ? "pause.requested" : "revert.done",
+                ),
+                source: action,
+              });
+              refreshStatus();
+              return;
+            }
             if (!d.ok) {
+              if (resume) refreshStatus();
               setNotice({
                 kind: "error",
                 text: tr("err.action", {
@@ -523,17 +590,27 @@ export function PurgifySection({
                 }),
               });
               refreshStatus();
-              if (d.restarting || d.needs_full_quit) {
+              if (!d.manualQuit && (d.restarting || d.needs_full_quit)) {
                 suppressRestartAsk.current = false;
                 setAskRestart(true);
               }
+              return;
+            }
+            if (d.resumed && !d.manualQuit) {
+              setNotice({
+                kind: "ok",
+                text: tr("pause.resume"),
+                source: "resume",
+              });
+              refreshStatus();
               return;
             }
             if (action === "apply") {
               if (d.manualQuit) {
                 setNotice({
                   kind: "ok",
-                  text: "Patches are written to disk but the current process has not loaded them. The swap helper waits for you to quit completely (⌘Q on macOS, system tray on Windows). Confirm the swap finished, then open DSH manually; it will not restart itself.",
+                  source: "handoff",
+                  text: "Written to disk. Checking the swap status; do not quit yet.",
                 });
                 setAskRestart(false);
                 refreshStatus();
@@ -549,13 +626,12 @@ export function PurgifySection({
               }
               return;
             }
-            setNotice({ kind: "ok", text: tr("ok.done") });
-            refreshStatus();
           })
           .catch((e) => {
             if (ticket !== actionTicket.current) return;
             if (e.needPrompt) return rejectNeedPrompt(tr);
-            if (e.status === 409) refreshStatus();
+            if (e.status === 409 || resume || action !== "apply")
+              refreshStatus();
             const timedOut =
               [408, 504].includes(e.status) ||
               /\btime(?:d)?\s*out\b/i.test(e.message);
@@ -778,6 +854,10 @@ export function PurgifySection({
   }, [state, waitHostAfterUninstall]);
 
   const s = state;
+  const scoped = !!s?.runtime_only;
+  const paused = s?.paused;
+  const limited = paused || s?.resume_restart_required;
+  const incomplete = paused && s.pause_phase !== "paused";
   const located = !!(s && s.ai_base);
   const hostSurface = hostSurfaceOf(s);
   const desktopLikely =
@@ -908,32 +988,60 @@ export function PurgifySection({
         h(
           "div",
           { className: "dshpp-status-ops" },
-          h(
-            Btn,
-            {
-              kind: "primary",
-              className: "dshpp-btn-apply",
-              disabled:
-                repairBusy ||
-                !!s?.runtime_issue ||
-                patchBusy ||
-                uninstallBusy ||
-                !overrideLoaded,
-              onClick: () => doAction("apply", "action.apply"),
-            },
-            patchBusy
-              ? t("btn.apply.busy")
-              : t("btn.apply") + (counts?.pending ? " " + counts.pending : ""),
-          ),
-          h(
-            Btn,
-            {
-              kind: "danger",
-              disabled: repairBusy || patchBusy || uninstallBusy,
-              onClick: () => doAction("revert", "action.revert"),
-            },
-            t("btn.revert"),
-          ),
+          (!scoped || paused) &&
+            h(
+              Btn,
+              {
+                kind: "primary",
+                className: "dshpp-btn-apply",
+                disabled:
+                  repairBusy ||
+                  !!s?.runtime_issue ||
+                  patchBusy ||
+                  uninstallBusy ||
+                  !!s?.resume_restart_required ||
+                  !!s?.pause_error ||
+                  (!paused && !overrideLoaded),
+                onClick: () => doAction("apply", "action.apply"),
+              },
+              pendingAction === "apply"
+                ? t("btn.apply.busy")
+                : t("btn.apply") +
+                    (!limited && counts?.pending ? " " + counts.pending : ""),
+            ),
+          !limited &&
+            h(
+              Btn,
+              {
+                kind: "danger",
+                disabled: repairBusy || patchBusy || uninstallBusy,
+                onClick: () => doAction("revert", "action.revert"),
+              },
+              pendingAction === "revert"
+                ? t("btn.apply.busy")
+                : t("btn.revert"),
+            ),
+          community &&
+            typeof s?.paused === "boolean" &&
+            (!limited || incomplete) &&
+            h(
+              Btn,
+              {
+                disabled:
+                  repairBusy ||
+                  !!patchBusy ||
+                  uninstallBusy ||
+                  !!s?.pause_error ||
+                  s?.ok !== true,
+                onClick: () => {
+                  if (window.confirm(t("pause.confirm")))
+                    doAction("pause", "btn.pause");
+                },
+              },
+              pendingAction === "pause"
+                ? t("btn.apply.busy")
+                : t(incomplete ? "pause.retry" : "btn.pause"),
+            ),
           h(
             Btn,
             {
@@ -960,10 +1068,31 @@ export function PurgifySection({
         ? h(
             "p",
             { className: "dshpp-status-note" },
-            sealedReady ? "Host not unpacked yet: click Apply" : t("metric.unlocated"),
+            sealedReady
+              ? "Host not unpacked yet: click Apply"
+              : t("metric.unlocated"),
           )
         : null,
-      noticeNode(notice),
+      limited &&
+        h(
+          "p",
+          {
+            className: "dshpp-status-note",
+            role: incomplete ? "alert" : "status",
+          },
+          s.pause_error ||
+            t(
+              incomplete
+                ? "pause.incomplete"
+                : s.pause_restart_required
+                  ? "pause.requested"
+                  : s.resume_restart_required
+                    ? "pause.resume"
+                    : "pause.stopped",
+            ),
+        ),
+      !(limited && ["pause", "resume"].includes(notice.source)) &&
+        noticeNode(notice),
       (s?.runtime_issue || repair) &&
         h(
           "section",
@@ -1061,38 +1190,82 @@ export function PurgifySection({
                   ),
               ),
         ),
-      h(PatchHealth, { state: s }),
-      h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-      h(
-        "section",
-        { className: "dshpp-fold is-open" },
+      !limited &&
+        scoped &&
         h(
-          "h4",
-          { className: "dshpp-fold-t" },
-          t("detail.title"),
+          "div",
+          { className: "dshpp-scope-info", role: "status" },
           h(
-            "span",
-            { className: "dshpp-fold-n" },
-            !s
-              ? t("detail.reading")
-              : s.ok === false
-                ? t("detail.unknown")
-                : s.ai_base
-                  ? counts
-                    ? `${counts.applied} / ${counts.denom}`
-                    : t("evidence." + evidence.kind)
-                  : t("detail.unlocated"),
+            "strong",
+            null,
+            s.preset_mode === "invalid"
+              ? "Invalid preset configuration; session features are paused"
+              : "Allowlist mode · " + s.preset_count + " selected",
           ),
+          h(
+            "p",
+            null,
+            s.shared_patch_error ||
+              (s.shared_patch_detected
+                ? 'Legacy shared patches detected. On the Presets page, click "Save and apply" and restart DSH as prompted.'
+                : s.preset_restart_required
+                  ? "Saved, waiting for restart. Fully quit and reopen DSH; the current process may still use old patches."
+                  : "Unchecked presets use native session behavior. Restored files take effect after a full quit and reopen of DSH."),
+          ),
+          h(
+            "p",
+            null,
+            s.session_log_exclusion
+              ? "Log exclusion is registered. Requests matching the allowlist carry no session log; other requests follow DSH settings."
+              : "The session log exclusion service was not detected; check DSH's log upload settings.",
+          ),
+          s.shell_patches?.length > 0 &&
+            h(
+              "p",
+              null,
+              "Retained desktop shell repairs · " +
+                s.shell_patches.map((id) => "#" + id).join(", ") +
+                ", shared by all presets.",
+            ),
         ),
-        h(PatchGroups, { state: s }),
-      ),
-      h(PatchApplySteps, null),
-      h(
-        "details",
-        null,
-        h("summary", null, "Advanced options"),
-        h(HooksDenySection, { onSaved: refreshStatus }),
-      ),
+      !limited && !scoped && h(PatchHealth, { state: s }),
+      readSettings &&
+        !scoped &&
+        h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
+      !limited &&
+        h(
+          "details",
+          { className: "dshpp-fold dshpp-patch-details" },
+          h(
+            "summary",
+            { className: "dshpp-fold-t" },
+            t("detail.title"),
+            h(
+              "span",
+              { className: "dshpp-fold-n" },
+              !s
+                ? t("detail.reading")
+                : s.ok === false
+                  ? t("detail.unknown")
+                  : s.ai_base
+                    ? counts
+                      ? `${counts.applied} / ${counts.denom}`
+                      : t("evidence." + evidence.kind)
+                    : t("detail.unlocated"),
+            ),
+          ),
+          h(PatchGroups, { state: s }),
+        ),
+      !limited && !scoped && h(PatchApplySteps, null),
+      page === "status" &&
+        !limited &&
+        h(
+          CompactionGuardSection,
+          { active },
+          readSettings &&
+            !scoped &&
+            h(HooksDenySection, { onSaved: refreshStatus }),
+        ),
       askUninstall
         ? h(
             "div",
@@ -1135,18 +1308,20 @@ export function PurgifySection({
             ),
           )
         : null,
-      h(
-        "p",
-        {
-          className: "dshpp-hint",
-          style: {
-            margin: "8px 0 0",
-            color: "var(--dshpp-mute)",
-            fontSize: 12,
+      !scoped &&
+        !limited &&
+        h(
+          "p",
+          {
+            className: "dshpp-hint",
+            style: {
+              margin: "8px 0 0",
+              color: "var(--dshpp-mute)",
+              fontSize: 12,
+            },
           },
-        },
-        t("apply.hint"),
-      ),
+          t("apply.hint"),
+        ),
       s?.ok === true && !s.ai_base
         ? h(
             "p",
@@ -1161,7 +1336,7 @@ export function PurgifySection({
             hostText(t, "warn.noRoot", hostSurface),
           )
         : null,
-      s && s.ai_base && s.override_status === "missing"
+      !limited && s && s.ai_base && s.override_status === "missing"
         ? h(
             "p",
             {
@@ -1186,7 +1361,13 @@ export function PurgifySection({
             onRestart: () => {
               suppressRestartAsk.current = true;
               setAskRestart(false);
-              restartDsh(setNotice, function () {}, t, hostSurface);
+              restartDsh(
+                setNotice,
+                function () {},
+                t,
+                hostSurface,
+                refreshStatus,
+              );
             },
           })
         : null,

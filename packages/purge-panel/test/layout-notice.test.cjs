@@ -23,7 +23,10 @@ test("layout notice never equates a disk archive or absent archive with loaded c
   const render = (info) =>
     renderToStaticMarkup(React.createElement(LayoutNotice, { info }));
   const legacy = render({ asar_still_sealed: true });
-  assert.match(legacy, /load source of the current process is not yet confirmed/);
+  assert.match(
+    legacy,
+    /load source of the current process is not yet confirmed/,
+  );
   assert.doesNotMatch(legacy, /current process has loaded/);
   const unpacked = render({
     asar_still_sealed: false,
@@ -138,7 +141,9 @@ test("failed archive handoff distinguishes measured startup from unknown entry",
     assert.match(result, /ETIMEDOUT/);
     assert.match(
       result,
-      state === "archive_entry" ? /starts from app\.asar/ : /cannot confirm that changes in app\//,
+      state === "archive_entry"
+        ? /starts from app\.asar/
+        : /cannot confirm that changes in app\//,
     );
     assert.doesNotMatch(result, /swap complete/);
   }

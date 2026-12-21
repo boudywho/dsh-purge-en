@@ -6,6 +6,9 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {patchShim,revertShim} from '../lib/core.js';
 
+// Keep permission-mode assertions deterministic regardless of the caller's umask.
+process.umask(0o022);
+
 test('Apply preserves npm launcher symlinks and relative module resolution', {skip:process.platform==='win32'},async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'purge-npm-shim-'));
  try{

@@ -50,6 +50,7 @@ export function SkillsSection() {
       setSt({ ok: false, skills: [] });
       setNotice({
         kind: "error",
+        source: "load",
         text: skillsRouteMissing(e)
           ? tr("err.skills.needRestart")
           : tr("err.skills", {
@@ -58,27 +59,36 @@ export function SkillsSection() {
       });
     };
     const apply = (d) => {
-      if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
-      else fail({ message: (d && d.error) || "bad response" });
+      if (d?.ok && Array.isArray(d.skills)) {
+        setSt(d);
+        setNotice((prior) =>
+          prior.source === "load" ? { kind: "idle", text: "" } : prior,
+        );
+      } else fail({ message: (d && d.error) || "bad response" });
     };
     apiJson("/dsh-purge/status")
       .then((d) => {
+        if (!d?.ok || d.skills_error)
+          return fail(
+            Error(d?.skills_error || d?.error || "Could not read skills"),
+          );
         const allowed = skillUiAllowed(d);
         setOnBeta(allowed);
         if (!allowed) {
-          setSt(null);
+          fail(
+            Error(
+              "This host does not report skill-management support; check the plugin version.",
+            ),
+          );
           return;
         }
         if (d.skills) {
-          apply({ ok: true, skills: d.skills });
+          apply(d);
           return;
         }
         skillsApi("status").then(apply).catch(fail);
       })
-      .catch(() => {
-        setOnBeta(false);
-        setSt(null);
-      });
+      .catch(fail);
   }, []);
 
   useEffect(() => {
@@ -241,7 +251,8 @@ export function SkillsSection() {
       .finally(() => setBusy(false));
   };
 
-  if (!onBeta) return null;
+  if (!onBeta && st?.ok !== false)
+    return h("p", { className: "dshpp-hint" }, "Checking host skill support…");
 
   let list;
   if (!st) {
@@ -249,6 +260,8 @@ export function SkillsSection() {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 },
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload skills");
   } else if (!st.skills || st.skills.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("skills.empty"));
   } else {
@@ -338,6 +351,18 @@ export function SkillsSection() {
         className: "dshpp-hint",
         style: { margin: "0 0 10px", color: "var(--dshpp-mute)", fontSize: 12 },
       },
+      "Personal skills come from $DSH_HOME/skills. Drill-only skills are stored separately" +
+        (Number.isInteger(st?.dedicated_skill_count)
+          ? " (" + st.dedicated_skill_count + " files on this machine)"
+          : "") +
+        " and are not added to the personal list.",
+      st?.dedicated_skills_error &&
+        h(
+          "span",
+          { role: "alert" },
+          "Could not count dedicated skills · " + st.dedicated_skills_error,
+        ),
+      h("br"),
       hostText(t, "skills.hint", hostSurfaceOf()),
     ),
     h(

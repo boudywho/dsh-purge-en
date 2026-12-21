@@ -1,4 +1,22 @@
-# Per-session injection exclusion + per-layer switches
+# Agent preset scope, per-session exclusion and per-layer switches
+
+## Choosing presets in the panel
+
+The "Presets" page next to "Status" reads the current DSH Agent presets automatically and supports searching by name or ID. After adding or removing presets you can click "Refresh presets". In allowlist mode, tick the presets and click "Save and apply"; in the other modes click "Save scope". Saving uses the current profile's configEditor and does not modify preset files.
+
+| Mode | How it decides | New presets |
+| --- | --- | --- |
+| All presets | `presetMode: all`, both lists are ignored | Enabled by default |
+| Allowlist | `presetMode: allowlist`, only the exact IDs in `includePresets` are accepted | Disabled by default |
+| Exclude selected | `presetMode: exclude`, excluded per the legacy `excludePresets` | Enabled by default |
+
+- An old configuration without a mode keeps the previous all-or-exclude behavior. Entering allowlist mode for the first time preselects nothing. Display names do not take part in matching. Deleting and then reusing the same ID keeps the previous choice, and removed entries stay in the list so you can untick them.
+- An empty allowlist, an invalid mode or a missing verifiable identity means no injection. Subagents are judged by their own preset. Session exclusion, layers and the master switch can narrow the scope further.
+- Automatic continuation, request retry and message handling also check the request's preset in allowlist mode. No global patch or global management tool is added. Selected sessions support filtering empty fallback markers; whole-round fallback across sessions is not enabled in this mode. The panel and manual management commands remain available.
+- Host files that have already been written affect every profile sharing the same installation. Saving the allowlist keeps the existing desktop shell fixes and automatically restores verifiable other shared files. Fully quit and reopen as the dialog instructs; there is no need to click restore again. See the [per-item explanation and session log notes](preset-isolation.md). Changes other profiles make to the shared host can still affect the current profile. Switching back to all or exclude mode does not write patches automatically either. If you need the patches restored, apply manually.
+- Preset scope only controls Purge's current session handling. Workspace files that DSH reads itself, personal skills, standalone presets and past messages are not deleted or hidden.
+
+## Background of the session and layer settings
 
 > Adds two **purely optional** settings: `excludeSessions` (exclude by session id) and `layers` (turn layers off).
 > **With neither configured, behavior is word-for-word identical to 1.7.20**; no default value changes.
@@ -66,10 +84,10 @@ In other words: **as long as you do not write `excludeSessions` / `layers`, the 
 The two are independent and can be combined. Decision order:
 
 ```
-enabled === false                   → no injection (master switch)
-excludeSessions matches             → no injection
-layers[layer] === false             → that layer is not injected
-excludePresets matches              → no injection
+enabled === false            → no injection (master switch)
+excludeSessions matches      → no injection
+layers[layer] === false      → that layer is not injected
+current preset not in the enabled scope → no injection
 preset info missing and the exclusion list is non-empty → no injection (existing anti-leak convention)
 ```
 
@@ -83,14 +101,13 @@ preset info missing and the exclusion list is non-empty → no injection (existi
 
 ## 6. Panel UI
 
-The injection layer previously had **no UI at all** in the panel — even `excludePresets` could only be changed by hand in the profile.
-
-This change adds an "Injection & Layers" block to the "Prompts" page, where you can edit:
+Preset selection lives on the "Presets" page. The remaining settings are on "Prompts → Injection & Layers".
 
 | Control | Field written |
 | --- | --- |
 | Enable injection | `enabled` |
 | Main injection / tail reinforcement section / capability protocol section | `layers.main` / `layers.boost` / `layers.protocol` |
+| Preset mode / allowlist | `presetMode` / `includePresets` |
 | Exclude by preset | `excludePresets` |
 | Exclude by session | `excludeSessions` |
 
@@ -100,13 +117,13 @@ If the host temporarily cannot confirm identity or read the switch value, the pa
 
 ### Write path
 
-The panel sends `POST /dsh-purge/inject-config`, and the host side calls the **host's official service**
+The Presets page reads the list through `GET /dsh-purge/presets`; saving posts to the same path and checks the scope version read last time. Other injection settings use `POST /dsh-purge/inject-config`. Both call the **host's official service**
 `ctx.get("configEditor").edit(entry, change)`:
 
 - Validation, persistence and Loader coordination are all left to the host; the profile file is never written by hand;
 - When `configEditor` is unavailable or the entry cannot be located, it returns `503` and says so in the UI,
   with **no direct-file-write fallback**;
-- Only whitelisted fields are written (`excludePresets` / `excludeSessions` / `layers` / `enabled`),
+- Only the relevant fields are written (`presetMode` / `includePresets` / `excludePresets` / `excludeSessions` / `layers` / `enabled`),
   and every other setting is preserved, so the UI cannot overwrite other items the user wrote by hand.
 
 ### Reload safety

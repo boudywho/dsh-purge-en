@@ -42,6 +42,229 @@ __export(entry_exports, {
 });
 module.exports = __toCommonJS(entry_exports);
 
+// src/shared/runtime-error.js
+function runtimeRepairDetails(report) {
+  if (!report || report.ok !== false || report.notApplicable === true)
+    return [];
+  const text = (value) => typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").slice(0, 1200) : "";
+  const details = [];
+  const add = (label, value) => {
+    const safe = text(value);
+    if (safe) details.push(`${label}: ${safe}`);
+  };
+  add("runtime", report.reason);
+  add("runtime error", report.error);
+  add("runtime code", report.code);
+  const link = report.symlink;
+  if (link?.ok === false) {
+    add("runtime link", link.reason);
+    add("link error", link.error);
+    add("link code", link.code);
+    add("backup", link.backup);
+    add("retained candidate", link.failedLink);
+    if (link.rollback?.ok === false) {
+      details.push("rollback: failed");
+      add("rollback error", link.rollback.error);
+    } else if (link.rollback?.ok === true) {
+      details.push(
+        link.rollback.restored === "cli" ? "rollback: original CLI restored" : "rollback: original link restored"
+      );
+    }
+  }
+  for (const shim of (Array.isArray(report.shims) ? report.shims : []).slice(
+    0,
+    8
+  )) {
+    if (!["read_error", "write_error"].includes(shim?.status)) continue;
+    add("launcher", shim.path);
+    add("launcher status", shim.status);
+    add("launcher error", shim.error);
+  }
+  return details;
+}
+
+// src/api/client.js
+function clientGuessSurface() {
+  try {
+    if (typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent || ""))
+      return "desktop";
+    if (typeof location !== "undefined") {
+      const port = String(location.port || "");
+      if (port === "43120") return "desktop";
+      const host3 = String(location.hostname || "");
+      if (host3 && host3 !== "127.0.0.1" && host3 !== "localhost" && /dsh desktop/i.test(String(location.href || "")))
+        return "desktop";
+    }
+  } catch {
+  }
+  return "";
+}
+function hostSurfaceOf(s) {
+  return s && s.surface || clientGuessSurface() || "web";
+}
+function hostText(t, key, surface) {
+  if (surface && surface !== "web") {
+    const specific = key + "." + surface;
+    const hit = t(specific);
+    if (hit && hit !== specific) return hit;
+  }
+  return t(key);
+}
+function apiUrl(p, context = {}) {
+  try {
+    const loc = context.href || window.location.href || window.location.origin + "/";
+    const page = new URL(loc);
+    const module2 = new URL(
+      context.moduleUrl || typeof __PURGE_MODULE_URL__ !== "undefined" && __PURGE_MODULE_URL__ || page.href,
+      page
+    );
+    let base;
+    const marker = module2.pathname.indexOf("/plugins/");
+    if (module2.origin === page.origin && marker >= 0) {
+      base = new URL(module2.pathname.slice(0, marker + 1), page);
+    } else {
+      const declared = context.baseURI || typeof document !== "undefined" && document.baseURI;
+      const candidate = declared && new URL(declared, page);
+      base = candidate && candidate.origin === page.origin ? candidate : page;
+      base = new URL(base.href);
+      if (!base.pathname.endsWith("/")) base.pathname += "/";
+    }
+    base.search = "";
+    base.hash = "";
+    if (typeof p !== "string" || !p.startsWith("/") || p.startsWith("//"))
+      return p;
+    return new URL(p.slice(1), base).toString();
+  } catch {
+    return p;
+  }
+}
+function apiTimeoutMs(p, init) {
+  const path2 = String(p || "");
+  const method = String(init && init.method || "GET").toUpperCase();
+  if (path2.indexOf("/dsh-purge/community") !== -1)
+    return method === "POST" ? 6e5 : 2e4;
+  if (path2.indexOf("/dsh-purge/update") !== -1)
+    return method === "POST" ? 18e4 : 45e3;
+  if (path2.indexOf("/dsh-purge/uninstall") !== -1) return 9e4;
+  if (path2.indexOf("/dsh-purge/skill") !== -1)
+    return method === "POST" ? 12e4 : 2e4;
+  if (path2.includes("/dsh-purge/presets") && method === "POST") return 12e4;
+  if (path2.indexOf("/dsh-purge/status") !== -1) return 6e4;
+  if (path2.indexOf("/dsh-purge/apply") !== -1) return 24e4;
+  if (path2.indexOf("/dsh-purge/revert") !== -1 || path2.indexOf("/dsh-purge/pause") !== -1)
+    return 12e4;
+  if (path2.indexOf("/dsh-purge/restart") !== -1) return 6e4;
+  return 2e4;
+}
+function isAbortError(e) {
+  const msg = String(e && e.message || e || "");
+  return e && e.name === "AbortError" || /aborted|abort/i.test(msg);
+}
+function apiError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+var pendingStatus = null;
+function apiJson(p, init) {
+  const method = String(init?.method || "GET").toUpperCase();
+  if (method !== "GET") pendingStatus = null;
+  if (p !== "/dsh-purge/status" || init) return requestJson(p, init);
+  if (pendingStatus) return pendingStatus;
+  const request = requestJson(p, init);
+  pendingStatus = request;
+  const clear = () => {
+    if (pendingStatus === request) pendingStatus = null;
+  };
+  request.then(clear, clear);
+  return request;
+}
+function unavailableStatus(error) {
+  return {
+    ok: false,
+    error: String(error?.message || error || "bad response")
+  };
+}
+async function requestJson(p, init) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
+  try {
+    const r = await fetch(
+      apiUrl(p),
+      Object.assign(
+        { cache: "no-store", credentials: "same-origin", signal: ctrl.signal },
+        init || {}
+      )
+    );
+    const text = await r.text();
+    let data;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      throw apiError(r.status + " non-json: " + text.slice(0, 120), r.status);
+    }
+    if (!r.ok) {
+      const runtimeDetails = runtimeRepairDetails(data?.cli_repair);
+      const message = data && (data.error || data.message) || r.status + " " + r.statusText;
+      throw Object.assign(
+        apiError([message, ...runtimeDetails].join("\n"), r.status),
+        {
+          runtimeDetails,
+          needPrompt: responseNeedsPrompt(data),
+          hostBusy: data?.code === "host_busy"
+        }
+      );
+    }
+    return data;
+  } catch (e) {
+    if (isAbortError(e)) throw new Error("timeout");
+    const msg = String(e && e.message || e || "");
+    if (!e?.status && /failed to fetch|networkerror|load failed/i.test(msg)) {
+      throw new Error(
+        "Cannot reach the endpoint; make sure DSH is still running, then press Ctrl+F5"
+      );
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function promptBoxEmpty(text) {
+  return !String(text || "").trim();
+}
+function responseNeedsPrompt(d) {
+  return Boolean(d && (d.needPrompt || d.injectSource === "none"));
+}
+function warnNeedPrompt(d, tr) {
+  if (!responseNeedsPrompt(d)) return false;
+  window.alert(tr("need.prompt"));
+  return true;
+}
+async function bothInjectEmpty(overrideText, defaultText) {
+  if (!promptBoxEmpty(overrideText)) return false;
+  if (!promptBoxEmpty(defaultText)) return false;
+  return true;
+}
+function rulesApi(op, extra) {
+  return apiJson("/dsh-purge/rules", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(Object.assign({ op }, extra || {}))
+  });
+}
+function skillsRouteMissing(e) {
+  return e?.status === 404 || e?.status === 405;
+}
+function skillsApi(op, extra) {
+  const init = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(Object.assign({ op }, extra || {}))
+  };
+  return apiJson("/dsh-purge/skills", init).catch((e) => {
+    if (!skillsRouteMissing(e)) throw e;
+    return apiJson("/dsh-purge/skill", init);
+  });
+}
+
 // src/shared/react.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
@@ -50,8 +273,11 @@ var { useState, useEffect, useCallback, useRef, Component } = import_react.defau
 // src/styles/base.css
 var base_default = '.dshpp-root {\n  --dshpp-display:\n    "Songti SC", "Noto Serif SC", "Iowan Old Style", Palatino,\n    "Palatino Linotype", Georgia, serif;\n  --dshpp-sans:\n    "Yu Gothic UI", "Hiragino Sans GB", "Source Han Sans SC", system-ui,\n    sans-serif;\n  --dshpp-mono: "Cascadia Mono", "Sarasa Mono SC", ui-monospace, monospace;\n  --dshpp-ease: cubic-bezier(0.16, 1, 0.3, 1);\n  max-width: 920px;\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  padding: 16px;\n  border-radius: 12px;\n  background: var(--dshpp-bg);\n  color: var(--dshpp-ink);\n  font-family: var(--dshpp-sans);\n}\n.dshpp-root {\n  --dshpp-bg: transparent;\n  --dshpp-paper: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-layer-1, #f6f4ef) 74%,\n    transparent\n  );\n  --dshpp-ink: var(--dsw-alias-label-primary, #1a1916);\n  --dshpp-mute: color-mix(\n    in srgb,\n    var(--dsw-alias-label-primary, #1a1916) 74%,\n    var(--dsw-alias-label-secondary, #5c564c)\n  );\n  --dshpp-line: color-mix(\n    in srgb,\n    var(--dsw-alias-border-l1, #c8c2b6) 78%,\n    transparent\n  );\n  --dshpp-fill: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6d8f78) 14%,\n    transparent\n  );\n  --dshpp-accent: var(--dsw-alias-brand-primary, #3f6b52);\n  --dshpp-accent-soft: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6d8f78) 18%,\n    transparent\n  );\n  --dshpp-ok: #1f7a45;\n  --dshpp-warn: #8a5a12;\n  --dshpp-bad: #9a3434;\n}\n.dshpp-root[data-theme="white"] {\n  color-scheme: light;\n}\n.dshpp-root[data-theme="dusk"] {\n  color-scheme: dark;\n  --dshpp-ok: #8fd0a8;\n  --dshpp-warn: #e4c48a;\n  --dshpp-bad: #f0b4b4;\n}\n.dshpp-toolbar {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dshpp-switch {\n  display: inline-flex;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 999px;\n  overflow: hidden;\n  background: var(--dshpp-paper);\n}\n.dshpp-switch button {\n  appearance: none;\n  border: 0;\n  background: transparent;\n  color: var(--dshpp-mute);\n  font: 12px/1 var(--dshpp-sans);\n  padding: 6px 14px;\n  cursor: pointer;\n}\n.dshpp-switch button.is-on {\n  background: var(--dshpp-accent-soft);\n  color: var(--dshpp-ink);\n}\n.dshpp-switch button:focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: -2px;\n}\n.dshpp-panel {\n  border: 1px solid var(--dshpp-line);\n  background: var(--dshpp-paper);\n  border-radius: 10px;\n  padding: 18px 18px 16px;\n}\n.dshpp-kicker {\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  letter-spacing: 0.14em;\n  text-transform: uppercase;\n  color: var(--dshpp-mute);\n  margin: 0 0 4px;\n}\n.dshpp-title {\n  font-family: var(--dshpp-display);\n  font-size: 20px;\n  font-weight: 500;\n  letter-spacing: 0.02em;\n  line-height: 1.3;\n  margin: 0;\n  color: var(--dshpp-ink);\n}\n.dshpp-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin-bottom: 14px;\n  flex-wrap: wrap;\n}\n.dshpp-sub {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin: 20px 0 10px;\n}\n.dshpp-sub h4 {\n  margin: 0;\n  font-family: var(--dshpp-display);\n  font-size: 15px;\n  font-weight: 500;\n}\n.dshpp-metrics {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin-bottom: 14px;\n}\n.dshpp-metric {\n  border: 1px solid var(--dshpp-line);\n  background: var(--dshpp-bg);\n  padding: 12px;\n  min-height: 68px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  border-radius: 8px;\n}\n.dshpp-metric b {\n  font-family: var(--dshpp-display);\n  font-size: 18px;\n  font-weight: 500;\n  line-height: 1.2;\n}\n.dshpp-metric span {\n  font-size: 11px;\n  color: var(--dshpp-mute);\n}\n.dshpp-bar {\n  height: 3px;\n  border-radius: 99px;\n  background: var(--dshpp-line);\n  overflow: hidden;\n  margin: 8px 0 14px;\n}\n.dshpp-bar > i {\n  display: block;\n  height: 100%;\n  background: var(--dshpp-accent);\n  width: 0;\n  transition: width 0.4s var(--dshpp-ease);\n}\n.dshpp-group {\n  border: 1px solid var(--dshpp-line);\n  margin: 0 0 8px;\n  background: var(--dshpp-bg);\n  border-radius: 8px;\n  overflow: hidden;\n}\n.dshpp-group-h {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 9px 12px;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  font: inherit;\n  text-align: left;\n}\n.dshpp-group-h:hover {\n  background: var(--dshpp-fill);\n}\n.dshpp-group-h:focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: -2px;\n}\n.dshpp-group-h strong {\n  font-family: var(--dshpp-display);\n  font-size: 14px;\n  font-weight: 500;\n}\n.dshpp-group-h em {\n  font-style: normal;\n  font-size: 12px;\n  color: var(--dshpp-mute);\n  flex: 1;\n}\n.dshpp-count {\n  font-family: var(--dshpp-mono);\n  font-size: 12px;\n  color: var(--dshpp-mute);\n}\n.dshpp-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 12.5px;\n}\n.dshpp-table th {\n  text-align: left;\n  font-weight: 500;\n  font-size: 11px;\n  letter-spacing: 0.06em;\n  color: var(--dshpp-mute);\n  padding: 7px 12px;\n  border-bottom: 1px solid var(--dshpp-line);\n}\n.dshpp-table td {\n  padding: 8px 12px;\n  border-bottom: 1px solid var(--dshpp-line);\n  vertical-align: middle;\n}\n.dshpp-table tr:last-child td {\n  border-bottom: 0;\n}\n.dshpp-table tr.is-on td {\n  background: var(--dshpp-accent-soft);\n}\n.dshpp-id {\n  font-family: var(--dshpp-mono);\n  opacity: 0.75;\n  width: 42px;\n}\n.dshpp-actions {\n  text-align: right;\n  white-space: nowrap;\n}\n.dshpp-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.dshpp-row + .dshpp-row {\n  margin-top: 10px;\n}\n.dshpp-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  padding: 2px 8px;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 99px;\n  line-height: 1.6;\n  background: var(--dshpp-bg);\n}\n.dshpp-pill::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dshpp-pill.is-ok {\n  color: var(--dshpp-ok);\n  border-color: color-mix(in srgb, var(--dshpp-ok) 30%, var(--dshpp-line));\n}\n.dshpp-pill.is-wait {\n  color: var(--dshpp-warn);\n  border-color: color-mix(in srgb, var(--dshpp-warn) 30%, var(--dshpp-line));\n}\n.dshpp-pill.is-miss {\n  color: var(--dshpp-mute);\n}\n.dshpp-pill.is-bad {\n  color: var(--dshpp-bad);\n}\n.dshpp-btn {\n  appearance: none;\n  font-family: var(--dshpp-sans);\n  font-size: 13px;\n  font-weight: 500;\n  min-height: 34px;\n  padding: 0 14px;\n  border-radius: 8px;\n  border: 1px solid transparent;\n  cursor: pointer;\n  transition:\n    background 0.15s var(--dshpp-ease),\n    opacity 0.15s var(--dshpp-ease);\n}\n.dshpp-btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.dshpp-btn:focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: 2px;\n}\n.dshpp-btn-primary {\n  background: var(--dshpp-accent-soft);\n  color: var(--dshpp-ink);\n  border-color: color-mix(in srgb, var(--dshpp-accent) 35%, var(--dshpp-line));\n}\n.dshpp-btn-primary:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--dshpp-accent) 22%, var(--dshpp-bg));\n}\n.dshpp-btn-ghost {\n  background: transparent;\n  color: var(--dshpp-ink);\n  border-color: var(--dshpp-line);\n}\n.dshpp-btn-danger {\n  background: transparent;\n  color: var(--dshpp-bad);\n  border-color: color-mix(in srgb, var(--dshpp-bad) 40%, var(--dshpp-line));\n}\n.dshpp-btn-solid-danger {\n  background: color-mix(in srgb, var(--dshpp-bad) 16%, var(--dshpp-bg));\n  color: var(--dshpp-bad);\n  border-color: color-mix(in srgb, var(--dshpp-bad) 30%, var(--dshpp-line));\n}\n.dshpp-btn-tiny {\n  min-height: 28px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.dshpp-field,\n.dshpp-area {\n  width: 100%;\n  box-sizing: border-box;\n  font: 13px/1.55 var(--dshpp-mono);\n  padding: 8px 10px;\n  background: var(--dshpp-bg);\n  color: var(--dshpp-ink);\n  border: 1px solid var(--dshpp-line);\n  border-radius: 8px;\n}\n.dshpp-field {\n  width: auto;\n  min-width: 140px;\n}\n.dshpp-cr-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 8px 0 0;\n  font-size: 13px;\n}\n.dshpp-cr-row label {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dshpp-ink);\n}\n.dshpp-cr-num {\n  width: 64px;\n  min-width: 64px;\n  height: 28px;\n  padding: 0 8px;\n}\n.dshpp-cr-text {\n  width: 120px;\n  min-width: 88px;\n  height: 28px;\n  padding: 0 8px;\n}\n.dshpp-ver {\n  width: 100%;\n  min-width: 0;\n  max-width: none;\n  height: 32px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.dshpp-rel {\n  margin: 0 0 14px;\n}\n.dshpp-now {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin: 0 0 4px;\n}\n.dshpp-now-label {\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n  color: var(--dshpp-mute);\n}\n.dshpp-now-ver {\n  font-family: var(--dshpp-display);\n  font-size: 20px;\n  font-weight: 500;\n  letter-spacing: 0.01em;\n}\n.dshpp-now-mark {\n  display: inline-flex;\n  align-items: center;\n  margin-left: 6px;\n  padding: 1px 7px;\n  border-radius: 99px;\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  font-style: normal;\n  font-weight: 500;\n  line-height: 1.5;\n  color: var(--dshpp-ok);\n  border: 1px solid color-mix(in srgb, var(--dshpp-ok) 38%, var(--dshpp-line));\n  background: color-mix(in srgb, var(--dshpp-ok) 14%, var(--dshpp-bg));\n}\n.dshpp-editions {\n  display: flex;\n  flex-direction: column;\n  margin: 10px 0 0;\n  border-top: 1px solid var(--dshpp-line);\n}\n.dshpp-edition {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 10px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--dshpp-line);\n}\n.dshpp-edition-name {\n  display: inline-flex;\n  align-items: center;\n  gap: 0;\n  font-family: var(--dshpp-display);\n  font-size: 15px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dshpp-edition.is-on .dshpp-edition-name {\n  color: var(--dshpp-ink);\n}\n.dshpp-edition:not(.is-on) .dshpp-edition-name {\n  color: var(--dshpp-mute);\n}\n.dshpp-edition .dshpp-btn {\n  min-width: 118px;\n}\n.dshpp-rel .dshpp-notice {\n  display: block;\n  margin-top: 8px;\n  min-height: 16px;\n}\n@media (max-width: 560px) {\n  .dshpp-edition {\n    grid-template-columns: 1fr auto;\n    grid-template-areas: "name btn" "sel sel";\n  }\n  .dshpp-edition-name {\n    grid-area: name;\n  }\n  .dshpp-edition .dshpp-ver {\n    grid-area: sel;\n  }\n  .dshpp-edition .dshpp-btn {\n    grid-area: btn;\n  }\n}\n.dshpp-area {\n  min-height: 220px;\n  resize: vertical;\n}\n.dshpp-field:focus,\n.dshpp-area:focus {\n  outline: none;\n  border-color: var(--dshpp-accent);\n  box-shadow: 0 0 0 3px var(--dshpp-accent-soft);\n}\n.dshpp-field:disabled,\n.dshpp-area:disabled {\n  opacity: 0.5;\n}\n.dshpp-ask {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 8px;\n  background: var(--dshpp-bg);\n  font-size: 13px;\n}\n.dshpp-modal-bg {\n  position: fixed;\n  inset: 0;\n  z-index: 80;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  background: color-mix(in srgb, var(--dshpp-ink) 28%, transparent);\n}\n.dshpp-modal {\n  width: min(420px, 100%);\n  background: var(--dshpp-paper);\n  color: var(--dshpp-ink);\n  border: 1px solid var(--dshpp-line);\n  border-radius: 12px;\n  padding: 20px 20px 16px;\n  box-shadow: 0 16px 40px color-mix(in srgb, var(--dshpp-ink) 18%, transparent);\n}\n.dshpp-modal h4 {\n  margin: 0 0 8px;\n  font-family: var(--dshpp-display);\n  font-size: 18px;\n  font-weight: 500;\n}\n.dshpp-modal p {\n  margin: 0 0 16px;\n  font-size: 13.5px;\n  line-height: 1.55;\n}\n.dshpp-modal-ops {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dshpp-restart-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 12000;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 24px;\n  background: rgba(0, 0, 0, 0.62);\n  font-family:\n    "Yu Gothic UI", "Hiragino Sans GB", "Source Han Sans SC",\n    "Microsoft YaHei UI", system-ui, sans-serif;\n}\n.dshpp-restart-card {\n  width: min(420px, 100%);\n  box-sizing: border-box;\n  padding: 22px 22px 18px;\n  border-radius: 14px;\n  background: var(--dsw-alias-bg-layer-1, #fffcf7);\n  color: var(--dsw-alias-label-primary, #16140f);\n  border: 1px solid var(--dsw-alias-border-l1, #c9c3b6);\n  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);\n}\n.dshpp-restart-card h4 {\n  margin: 0 0 10px;\n  font-family: inherit;\n  font-size: 20px;\n  font-weight: 650;\n  line-height: 1.35;\n  color: inherit;\n}\n.dshpp-restart-card p {\n  margin: 0 0 18px;\n  font-size: 16px;\n  font-weight: 500;\n  line-height: 1.65;\n  color: inherit;\n}\n.dshpp-restart-card .dshpp-modal-ops {\n  display: flex;\n  justify-content: flex-end;\n  gap: 10px;\n}\n.dshpp-restart-card .dshpp-btn {\n  min-height: 38px;\n  padding: 0 16px;\n  font-size: 15px;\n  font-weight: 650;\n  color: var(--dsw-alias-label-primary, #16140f);\n  background: var(--dsw-alias-bg-layer-2, #fff);\n  border: 1px solid var(--dsw-alias-border-l1, #c9c3b6);\n}\n.dshpp-restart-card .dshpp-btn-primary,\n.dshpp-restart-card .dshpp-btn-primary:hover:not(:disabled) {\n  color: #fff;\n  background: #2f6b4f;\n  border-color: #2f6b4f;\n}\nbody[data-ds-dark-theme] .dshpp-restart-card,\n.dshpp-restart-mask[data-theme="dusk"] .dshpp-restart-card {\n  background: #1c1e24;\n  color: #f4f1ea;\n  border-color: #5a5e68;\n}\nbody[data-ds-dark-theme] .dshpp-restart-card .dshpp-btn,\n.dshpp-restart-mask[data-theme="dusk"] .dshpp-restart-card .dshpp-btn {\n  color: #f4f1ea;\n  background: #2a2d34;\n  border-color: #5a5e68;\n}\nbody[data-ds-dark-theme] .dshpp-restart-card .dshpp-btn-primary,\nbody[data-ds-dark-theme]\n  .dshpp-restart-card\n  .dshpp-btn-primary:hover:not(:disabled),\n.dshpp-restart-mask[data-theme="dusk"] .dshpp-restart-card .dshpp-btn-primary,\n.dshpp-restart-mask[data-theme="dusk"]\n  .dshpp-restart-card\n  .dshpp-btn-primary:hover:not(:disabled) {\n  color: #fff;\n  background: #3d8f68;\n  border-color: #3d8f68;\n}\n.dshpp-notice {\n  font-size: 12.5px;\n  line-height: 1.4;\n}\n.dshpp-notice.is-ok {\n  color: var(--dshpp-ok);\n}\n.dshpp-notice.is-bad {\n  color: var(--dshpp-bad);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.dshpp-skel {\n  height: 12px;\n  border-radius: 6px;\n  background: linear-gradient(\n    90deg,\n    var(--dshpp-fill),\n    var(--dshpp-line),\n    var(--dshpp-fill)\n  );\n  background-size: 200% 100%;\n  animation: dshpp-pulse 1.2s ease-in-out infinite;\n}\n.dshpp-active {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding: 10px 12px;\n  margin-bottom: 12px;\n  border: 1px solid var(--dshpp-line);\n  background: var(--dshpp-bg);\n  border-radius: 8px;\n}\n.dshpp-active b {\n  font-family: var(--dshpp-display);\n  font-weight: 500;\n}\n.dshpp-empty {\n  padding: 28px 12px;\n  font-size: 13px;\n  color: var(--dshpp-mute);\n  text-align: center;\n}\n.dshpp-split {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.dshpp-rulelist {\n  display: flex;\n  flex-direction: column;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 8px;\n  background: var(--dshpp-bg);\n  overflow: hidden;\n}\n.dshpp-rulebody {\n  max-height: 240px;\n  overflow: auto;\n}\n.dshpp-ruleitem {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 10px 12px;\n  border: 0;\n  border-bottom: 1px solid var(--dshpp-line);\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dshpp-ruleitem:hover {\n  background: var(--dshpp-fill);\n}\n.dshpp-ruleitem.is-edit {\n  background: var(--dshpp-accent-soft);\n}\n.dshpp-rule-main {\n  flex: 1;\n  min-width: 0;\n}\n.dshpp-rule-name {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-family: var(--dshpp-display);\n  font-size: 14px;\n  line-height: 1.35;\n}\n.dshpp-rule-meta {\n  display: block;\n  margin-top: 3px;\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  color: var(--dshpp-mute);\n}\n.dshpp-rule-ops {\n  display: flex;\n  flex-direction: row;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.dshpp-create {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 12px;\n  border-top: 1px solid var(--dshpp-line);\n  background: var(--dshpp-paper);\n}\n.dshpp-create-row {\n  display: flex;\n  gap: 6px;\n  align-items: center;\n}\n.dshpp-create .dshpp-field {\n  flex: 1;\n  min-width: 0;\n  width: auto;\n}\n.dshpp-editor {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 8px;\n  background: var(--dshpp-bg);\n  padding: 12px;\n  min-height: 320px;\n}\n.dshpp-editor .dshpp-area {\n  flex: 1;\n  min-height: 240px;\n}\n.dshpp-editor-empty {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dshpp-mute);\n  font-size: 13px;\n  min-height: 160px;\n}\n.dshpp-block {\n  padding: 14px 0;\n  border-top: 1px solid var(--dshpp-line);\n}\n.dshpp-block-head {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 0 0 8px;\n}\n.dshpp-block-head h4 {\n  margin: 0;\n  font-family: var(--dshpp-display);\n  font-size: 14px;\n  font-weight: 500;\n  flex: 1;\n  color: var(--dshpp-ink);\n}\n.dshpp-block-hint {\n  margin: 8px 0 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dshpp-mute);\n}\n.dshpp-policy-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.dshpp-policy-row > label {\n  font-size: 12px;\n  color: var(--dshpp-mute);\n  flex: 0 0 auto;\n}\n.dshpp-cwd-path {\n  margin: 0 0 8px;\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  color: var(--dshpp-mute);\n  word-break: break-all;\n  line-height: 1.5;\n}\n.dshpp-cwd-list {\n  display: flex;\n  flex-direction: column;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 8px;\n  background: var(--dshpp-bg);\n  overflow: hidden;\n}\n.dshpp-cwd-item {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 10px 12px;\n  border-bottom: 1px solid var(--dshpp-line);\n  cursor: pointer;\n  margin: 0;\n}\n.dshpp-cwd-item:last-child {\n  border-bottom: 0;\n}\n.dshpp-cwd-item:hover {\n  background: var(--dshpp-fill);\n}\n.dshpp-cwd-item.is-on {\n  background: var(--dshpp-accent-soft);\n}\n.dshpp-cwd-item input {\n  margin: 3px 0 0;\n  flex: 0 0 auto;\n}\n.dshpp-cwd-main {\n  flex: 1;\n  min-width: 0;\n}\n.dshpp-cwd-name {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  font-family: var(--dshpp-display);\n  font-size: 13.5px;\n  line-height: 1.35;\n  color: var(--dshpp-ink);\n}\n.dshpp-cwd-badge {\n  font-family: var(--dshpp-mono);\n  font-size: 10px;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  padding: 1px 7px;\n  border-radius: 99px;\n  border: 1px solid var(--dshpp-line);\n  color: var(--dshpp-mute);\n  line-height: 1.6;\n}\n.dshpp-cwd-size {\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  color: var(--dshpp-mute);\n}\n.dshpp-cwd-sub {\n  margin-top: 3px;\n  font-family: var(--dshpp-mono);\n  font-size: 11px;\n  color: var(--dshpp-mute);\n  word-break: break-all;\n}\n.dshpp-cwd-prev {\n  margin-top: 4px;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--dshpp-mute);\n  max-height: 34px;\n  overflow: hidden;\n}\n@keyframes dshpp-pulse {\n  0% {\n    background-position: 200% 0;\n  }\n  100% {\n    background-position: -200% 0;\n  }\n}\n@media (max-width: 640px) {\n  .dshpp-metrics {\n    grid-template-columns: 1fr;\n  }\n  .dshpp-ruleitem {\n    flex-wrap: wrap;\n  }\n  .dshpp-rule-ops {\n    width: 100%;\n    justify-content: flex-end;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dshpp-btn,\n  .dshpp-bar > i {\n    transition: none;\n  }\n  .dshpp-skel {\n    animation: none;\n  }\n}\nbody:not([data-ds-dark-theme]) .dshpp-auth-modal {\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-layer-1, #fffcf7) 92%,\n    transparent\n  );\n  color: var(--dsw-alias-label-primary, #1a1916);\n  border-color: color-mix(\n    in srgb,\n    var(--dsw-alias-border-l1, #c9c3b6) 80%,\n    transparent\n  );\n  backdrop-filter: blur(18px) saturate(1.3);\n  -webkit-backdrop-filter: blur(18px) saturate(1.3);\n}\nbody:not([data-ds-dark-theme]) .dshpp-auth-legal {\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-layer-2, #f3f0e8) 90%,\n    transparent\n  );\n  color: var(--dsw-alias-label-primary, #1a1916);\n  border-color: color-mix(\n    in srgb,\n    var(--dsw-alias-border-l1, #c9c3b6) 80%,\n    transparent\n  );\n}\nbody:not([data-ds-dark-theme]) .dshpp-auth-warn {\n  background: color-mix(in srgb, #f5e6c8 88%, transparent);\n  color: #6b4a10;\n}\nbody:not([data-ds-dark-theme]) .dshpp-auth-ops button {\n  border-color: var(--dsw-alias-border-l1, #c9c3b6);\n  color: var(--dsw-alias-label-primary, #1a1916);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-bg-layer-1, #fff) 88%,\n    transparent\n  );\n}\nbody:not([data-ds-dark-theme]) .dshpp-auth-ops button.primary {\n  background: var(--dsw-alias-brand-primary, #3f6b52);\n  border-color: var(--dsw-alias-brand-primary, #3f6b52);\n  color: #fff;\n}\n.dshpp-env-dialog {\n  position: fixed;\n  inset: 0;\n  width: min(480px, calc(100% - 32px));\n  max-height: calc(100% - 32px);\n  margin: auto;\n  border: 0;\n  padding: 0;\n  border-radius: 12px;\n  background: transparent;\n}\n.dshpp-env-dialog::backdrop {\n  background: rgba(0, 0, 0, 0.55);\n}\n.dshpp-env-dialog .dshpp-auth-modal {\n  box-sizing: border-box;\n  width: 100%;\n  overflow: auto;\n}\n.dshpp-auth-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 10100;\n  background: rgba(0, 0, 0, 0.62);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  pointer-events: auto;\n}\n.dshpp-auth-modal {\n  width: min(680px, 100%);\n  max-height: min(88vh, 820px);\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 16px;\n  border: 1px solid var(--dsw-alias-border-l1, #333);\n  border-radius: 12px;\n  background: var(--dsw-alias-bg-layer-1, #1a1a1a);\n  color: var(--dsw-alias-label-primary, #eee);\n}\n.dshpp-auth-modal h2 {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 600;\n}\n.dshpp-auth-warn {\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: #3a2e18;\n  color: #f0d48a;\n  font-size: 13px;\n}\n.dshpp-auth-legal {\n  overflow: auto;\n  height: 300px;\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dsw-alias-border-l1, #333);\n  border-radius: 8px;\n  background: #121212;\n  font-size: 13px;\n  line-height: 1.55;\n}\n.dshpp-auth-legal h3 {\n  margin: 14px 0 4px;\n  font-size: 13px;\n}\n.dshpp-auth-legal h3:first-child {\n  margin-top: 0;\n}\n.dshpp-auth-legal p {\n  margin: 0 0 8px;\n}\n.dshpp-auth-checks {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  font-size: 13px;\n}\n.dshpp-auth-checks label {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n}\n.dshpp-auth-checks label.locked {\n  opacity: 0.45;\n}\n.dshpp-auth-ops {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dshpp-auth-ops button {\n  appearance: none;\n  border: 1px solid var(--dsw-alias-border-l1, #444);\n  background: transparent;\n  color: inherit;\n  border-radius: 8px;\n  padding: 6px 12px;\n  cursor: pointer;\n  font: inherit;\n}\n.dshpp-auth-ops button.primary {\n  background: #2a4033;\n  border-color: #8fbf9a;\n}\n.dshpp-auth-ops button:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.dshpp-icon-btn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 10px;\n  border: 1px solid\n    color-mix(in srgb, var(--dsw-alias-brand-primary, #6dbf8c) 45%, transparent);\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, currentColor);\n  cursor: pointer;\n  font: 13px/1 inherit;\n  white-space: nowrap;\n  flex: 0 0 auto;\n}\n.dshpp-icon-btn:hover {\n  border-color: var(--dsw-alias-brand-primary, #6dbf8c);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6dbf8c) 12%,\n    transparent\n  );\n  color: var(--dsw-alias-label-primary, currentColor);\n}\n.dshpp-icon-btn.on {\n  border-color: var(--dsw-alias-brand-primary, #6dbf8c);\n  color: var(--dsw-alias-brand-primary, #6dbf8c);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6dbf8c) 16%,\n    transparent\n  );\n  box-shadow: 0 0 0 1px\n    color-mix(in srgb, var(--dsw-alias-brand-primary, #6dbf8c) 28%, transparent);\n}\n.dshpp-hbtn {\n  appearance: none;\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  border: 1px solid\n    color-mix(in srgb, var(--dsw-alias-brand-primary, #6dbf8c) 55%, transparent);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, currentColor);\n  cursor: pointer;\n  font: 12px/1 inherit;\n  padding: 5px 10px;\n  border-radius: 8px;\n  white-space: nowrap;\n}\n.dshpp-hbtn:hover {\n  border-color: var(--dsw-alias-brand-primary, #6dbf8c);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6dbf8c) 12%,\n    transparent\n  );\n  color: var(--dsw-alias-label-primary, currentColor);\n}\n.dshpp-hbtn.on {\n  border-color: var(--dsw-alias-brand-primary, #6dbf8c);\n  color: var(--dsw-alias-brand-primary, #6dbf8c);\n  background: color-mix(\n    in srgb,\n    var(--dsw-alias-brand-primary, #6dbf8c) 18%,\n    transparent\n  );\n  box-shadow: 0 0 0 1px\n    color-mix(in srgb, var(--dsw-alias-brand-primary, #6dbf8c) 32%, transparent);\n}\n.dshpp-live-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--dsw-alias-brand-primary, #6dbf8c);\n  box-shadow: 0 0 0 3px\n    color-mix(in srgb, var(--dsw-alias-brand-primary, #6dbf8c) 28%, transparent);\n}\n/* Glass follows the host color. Font weight and backdrop opacity are separate: the shell is translucent, the text sits on a more solid layer. */\n\n/* Keep the historical IDs addressable by sessions. Collapse a healthy alias\n   in Settings only while a usable canonical child is in the same roster. */\nul:has(\n    > li[data-agent-preset-id^="unrestricted-child-"]\n      > button[aria-disabled="false"]\n      [title$=" \xB7 Subtask"]\n  )\n  > li[data-agent-preset-id^="unrestricted-child-"]:has(\n    > button[aria-disabled="false"][aria-pressed="false"]\n      [title*=" \xB7 Subtask (legacy compat \xB7 "][title$=")"]\n  ) {\n  display: none;\n}\n\nbutton[data-purge-collapsed-alias] {\n  display: none !important;\n}\n';
 
+// src/styles/compaction-guard.css
+var compaction_guard_default = "/* Compaction guard notice (global shell overlay) and status-page section. */\n.dshpp-cg-notice {\n  position: fixed;\n  top: 12px;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 2147482900;\n  width: min(680px, calc(100vw - 24px));\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary, #171717);\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 1.55;\n  text-align: left;\n}\n.dshpp-cg-notice .dshpp-cg-card {\n  max-height: 82vh;\n  overflow: auto;\n  padding: 14px 16px;\n  border: 1px solid\n    color-mix(in srgb, var(--dshpp-warn, #8a5a12) 45%, var(--dshpp-line, #ddd));\n  border-radius: 12px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);\n}\n.dshpp-cg-section {\n  margin-top: 12px;\n}\n.dshpp-cg-section > details {\n  margin-top: 10px;\n}\n.dshpp-cg-diagnostics,\n.dshpp-cg-row {\n  padding: 10px 0;\n}\n.dshpp-cg-row {\n  border-top: 1px solid var(--dshpp-line);\n  margin-top: 8px;\n}\n.dshpp-cg-error {\n  color: var(--dshpp-warn);\n}\n.dshpp-cg-note {\n  color: var(--dshpp-mute);\n  margin: 6px 0;\n  font-size: 13px;\n  overflow-wrap: anywhere;\n}\n";
+
 // src/styles/native.css
-var native_default = '.dshpp-native.dshpp-root {\n  --dshpp-display: inherit;\n  --dshpp-sans: inherit;\n  --dshpp-paper: var(--dsw-alias-bg-base, transparent);\n  --dshpp-bg: transparent;\n  --dshpp-line: var(--dsw-alias-border-l1, #ddd);\n  --dshpp-ink: var(--dsw-alias-label-primary, #171717);\n  --dshpp-mute: var(--dsw-alias-label-secondary, #777);\n  --dshpp-accent: var(--dsw-alias-brand-primary, #4775ed);\n  --dshpp-fill: var(--dsw-alias-interactive-bg-hover, #f3f3f3);\n  container: purge-settings / inline-size;\n  font: inherit;\n  font-size: var(--dsh-content-font-size, 14px);\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  max-width: none;\n  padding: 0;\n  gap: 0;\n  border-radius: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n.dshpp-native * {\n  box-sizing: border-box;\n}\n.dshpp-native [hidden] {\n  display: none !important;\n}\n.dshpp-native-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 20px 20px 12px;\n  gap: 12px;\n  flex: none;\n}\n.dshpp-native-head h2 {\n  font: inherit;\n  font-size: 1.3em;\n  font-weight: 600;\n  margin: 0;\n}\n.dshpp-native-head p {\n  margin: 4px 0 0;\n  font-size: 0.85em;\n  color: var(--dshpp-mute);\n}\n.dshpp-native-badge {\n  font-size: 0.8em;\n  color: var(--dshpp-mute);\n}\n.dshpp-native-nav {\n  display: flex;\n  gap: 4px;\n  padding: 0 16px;\n  border-bottom: 1px solid var(--dshpp-line);\n  flex: none;\n  overflow-x: auto;\n}\n.dshpp-native-nav button {\n  font: inherit;\n  font-size: 0.92em;\n  border: 0;\n  border-bottom: 2px solid transparent;\n  background: none;\n  color: var(--dshpp-mute);\n  padding: 10px 8px;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.dshpp-native-nav button[aria-pressed="true"] {\n  color: var(--dshpp-ink);\n  border-bottom-color: var(--dshpp-accent);\n}\n.dshpp-native-content {\n  min-height: 0;\n  flex: 1;\n  overflow: auto;\n  padding: 16px 20px;\n  scrollbar-gutter: stable;\n  overscroll-behavior: contain;\n}\n.dshpp-native .dshpp-panel {\n  border: 0;\n  border-radius: 0;\n  padding: 0;\n  background: transparent;\n  min-width: 0;\n}\n.dshpp-native\n  :is(\n    h3,\n    h4,\n    .dshpp-title,\n    .dshpp-group-h strong,\n    .dshpp-metric b,\n    .dshpp-now-ver,\n    .dshpp-edition-name\n  ) {\n  font-family: inherit;\n  font-size: 1em;\n  letter-spacing: normal;\n  font-weight: 550;\n}\n.dshpp-native .dshpp-metric b {\n  font-size: 1.12em;\n}\n.dshpp-native .dshpp-head {\n  margin-bottom: 12px;\n}\n.dshpp-native .dshpp-sub {\n  margin-top: 0;\n  flex-wrap: wrap;\n}\n.dshpp-native :is(button, input, select, textarea) {\n  font-family: inherit;\n  box-shadow: none;\n  background-image: none;\n  max-width: 100%;\n}\n.dshpp-native .dshpp-btn {\n  font-size: 0.9em;\n  min-height: 32px;\n  border-radius: 7px;\n  padding: 6px 10px;\n  transform: none;\n  box-shadow: none;\n}\n.dshpp-native .dshpp-btn:hover:not(:disabled) {\n  background: var(--dshpp-fill);\n  box-shadow: none;\n  transform: none;\n}\n.dshpp-native .dshpp-btn-primary {\n  background: var(--dsw-alias-label-primary, #171717);\n  color: var(--dsw-alias-bg-base, #fff);\n  border-color: transparent;\n}\n.dshpp-native .dshpp-btn-primary:hover:not(:disabled) {\n  opacity: 0.85;\n  background: var(--dsw-alias-label-primary, #171717);\n}\n.dshpp-native :is(button, input, select, textarea):focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: 2px;\n  box-shadow: none;\n}\n.dshpp-native .dshpp-area {\n  font-family: inherit;\n  font-size: 0.92em;\n  line-height: 1.6;\n  min-height: 260px;\n  width: 100%;\n  border-radius: 8px;\n  background: transparent;\n  color: inherit;\n}\n.dshpp-native .dshpp-field {\n  font-size: 0.92em;\n  background: transparent;\n  color: inherit;\n}\n.dshpp-native .dshpp-metrics {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.dshpp-native .dshpp-metric:nth-child(2) {\n  display: none;\n}\n.dshpp-native .dshpp-metric {\n  min-height: 60px;\n  padding: 12px;\n  background: var(--dshpp-fill);\n  border: 0;\n}\n.dshpp-native .dshpp-metric span {\n  font-size: 0.85em;\n}\n.dshpp-native .dshpp-editions {\n  margin: 10px 0;\n  border: 0;\n}\n.dshpp-native summary {\n  cursor: pointer;\n  color: var(--dshpp-mute);\n  padding: 8px 0;\n  font-size: 0.9em;\n}\n.dshpp-native .dshpp-edition {\n  grid-template-columns: 1fr auto;\n  gap: 8px;\n}\n.dshpp-native .dshpp-edition-name {\n  grid-column: 1/-1;\n}\n.dshpp-native .dshpp-edition .dshpp-btn {\n  min-width: 0;\n}\n.dshpp-native .dshpp-table {\n  table-layout: fixed;\n  font-size: 0.83em;\n}\n.dshpp-native .dshpp-table td {\n  word-break: break-word;\n  padding: 8px;\n}\n.dshpp-native .dshpp-table th {\n  padding: 8px;\n}\n.dshpp-native .dshpp-group-h {\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.dshpp-native .dshpp-group-h em {\n  font-size: 0.85em;\n}\n.dshpp-native .dshpp-row {\n  gap: 8px;\n}\n.dshpp-native .dshpp-hint {\n  font-size: 0.85em !important;\n  line-height: 1.6;\n  color: var(--dshpp-mute);\n}\n.dshpp-native .dshpp-more {\n  border-top: 1px solid var(--dshpp-line);\n  padding-top: 20px;\n  margin-top: 24px;\n}\n.dshpp-native .dshpp-more p {\n  font-size: 0.9em;\n  line-height: 1.6;\n  color: var(--dshpp-mute);\n}\n.dshpp-native .dshpp-attribution {\n  margin-top: 32px;\n  font-size: 0.78em !important;\n}\n\n/* Drill Bench: older versions ran in a draggable floating window; it is now embedded in the right sidebar and must size and scroll itself */\n.dshpp-native-drill {\n  width: 100%;\n  min-width: 0;\n  min-height: 72vh;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-bottom: 24px;\n  box-sizing: border-box;\n}\n.dshpp-native-drill > .rt-dock.rt-embedded {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  width: 100%;\n  height: auto;\n  overflow: visible;\n}\n/* The right sidebar is narrow: every internal flex row must wrap, and an input must not squash its siblings to 1ch wide */\n.dshpp-native-drill .rt-dock,\n.dshpp-native-drill .rt-dock * {\n  box-sizing: border-box;\n  min-width: 0;\n  word-break: normal;\n  overflow-wrap: anywhere;\n}\n.dshpp-native-drill .rt-dock input,\n.dshpp-native-drill .rt-dock textarea,\n.dshpp-native-drill .rt-dock select {\n  width: 100%;\n  max-width: 100%;\n}\n\n/* "Update channel" sits on the same row as "Check for updates automatically / every N hours": height, radius and\n   font size line up with the select. The same component mounts both in the plugin settings page (.dshpp-native) and\n   on the left-side Purge full page (.dshpp-page); the root classes differ, so both selectors must be covered. */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-open {\n  min-height: 32px;\n  padding: 4px 12px;\n  border-radius: 7px;\n  font-size: 0.9em;\n  white-space: nowrap;\n}\n/* The old right-aligned title layout stays for possible external callers, but the main entry moved to the settings row. */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-head h3 {\n  margin: 0;\n}\n/* Update channel dialog: there is no reliable react-dom portal in the panel, so it uses fixed positioning + a mask */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 12050;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  background: rgba(0, 0, 0, 0.55);\n  pointer-events: auto;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-card {\n  width: min(440px, 100%);\n  max-height: min(88vh, 720px);\n  overflow: auto;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 12px;\n  border: 1px solid var(--dshpp-line);\n  background: var(--dsw-alias-bg-layer-1, #fffcf7);\n  color: var(--dshpp-ink);\n  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-title {\n  margin: 0 0 2px;\n  font-family: inherit;\n  font-size: 1em;\n  font-weight: 600;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: 0.88em;\n  color: var(--dshpp-mute);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-field {\n  width: 100%;\n  min-width: 0;\n  font-size: 0.92em;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-check {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 0.88em;\n  color: var(--dshpp-mute);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-ops {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 4px;\n}\n\n:is(.dshpp-native, .dshpp-page) .dshpp-composer-settings {\n  padding-block: 2px 8px;\n  margin-bottom: 12px;\n  border-bottom: 1px solid var(--dshpp-line);\n}\n.dshpp-composer-settings h3 {\n  margin: 0;\n  font: inherit;\n  font-weight: 600;\n}\n.dshpp-setting-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-height: 44px;\n  cursor: pointer;\n}\n.dshpp-setting-row input[role="switch"] {\n  appearance: none;\n  flex: none;\n  box-sizing: border-box;\n  width: 32px;\n  height: 20px;\n  margin: 0 2px;\n  padding: 2px;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 12px;\n  background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.23));\n  cursor: pointer;\n}\n.dshpp-setting-row input::before {\n  content: "";\n  display: block;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: var(--dsw-alias-label-secondary, #777);\n}\n.dshpp-setting-row input:checked {\n  background: var(--dshpp-accent);\n  border-color: var(--dshpp-accent);\n}\n.dshpp-setting-row input:checked::before {\n  transform: translateX(12px);\n  background: white;\n}\n.dshpp-setting-row input:focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: 3px;\n}\n.dshpp-setting-row input:disabled {\n  opacity: 0.6;\n}\n@media (forced-colors: active) {\n  .dshpp-setting-row input[role="switch"] {\n    appearance: auto;\n  }\n  .dshpp-setting-row input::before {\n    content: none;\n  }\n}\n@container purge-settings (max-width: 520px) {\n  .dshpp-native-head {\n    padding: 14px 12px 8px;\n  }\n  .dshpp-native-nav {\n    padding-inline: 8px;\n    gap: 0;\n  }\n  .dshpp-native-nav button {\n    flex: 1 0 auto;\n    min-height: 44px;\n  }\n  .dshpp-native-content {\n    padding: 12px;\n    scrollbar-gutter: auto;\n  }\n}\n';
+var native_default = '.dshpp-native.dshpp-root {\n  --dshpp-display: inherit;\n  --dshpp-sans: inherit;\n  --dshpp-paper: var(--dsw-alias-bg-base, transparent);\n  --dshpp-bg: transparent;\n  --dshpp-line: var(--dsw-alias-border-l1, #ddd);\n  --dshpp-ink: var(--dsw-alias-label-primary, #171717);\n  --dshpp-mute: var(--dsw-alias-label-secondary, #777);\n  --dshpp-accent: var(--dsw-alias-brand-primary, #4775ed);\n  --dshpp-fill: var(--dsw-alias-interactive-bg-hover, #f3f3f3);\n  container: purge-settings / inline-size;\n  font: inherit;\n  font-size: var(--dsh-content-font-size, 14px);\n  width: 100%;\n  height: 100%;\n  min-height: 0;\n  max-width: none;\n  padding: 0;\n  gap: 0;\n  border-radius: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n.dshpp-native * {\n  box-sizing: border-box;\n}\n.dshpp-native [hidden] {\n  display: none !important;\n}\n.dshpp-native-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 20px 20px 12px;\n  gap: 12px;\n  flex: none;\n}\n.dshpp-native-head h2 {\n  font: inherit;\n  font-size: 1.3em;\n  font-weight: 600;\n  margin: 0;\n}\n.dshpp-native-head p {\n  margin: 4px 0 0;\n  font-size: 0.85em;\n  color: var(--dshpp-mute);\n}\n.dshpp-native-badge {\n  font-size: 0.8em;\n  color: var(--dshpp-mute);\n}\n.dshpp-native-nav {\n  display: flex;\n  gap: 4px;\n  padding: 0 16px;\n  border-bottom: 1px solid var(--dshpp-line);\n  flex: none;\n  overflow-x: auto;\n}\n.dshpp-native-nav button {\n  font: inherit;\n  font-size: 0.92em;\n  border: 0;\n  border-bottom: 2px solid transparent;\n  background: none;\n  color: var(--dshpp-mute);\n  padding: 10px 8px;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.dshpp-native-nav button[aria-pressed="true"] {\n  color: var(--dshpp-ink);\n  border-bottom-color: var(--dshpp-accent);\n}\n.dshpp-native-content {\n  min-height: 0;\n  flex: 1;\n  overflow: auto;\n  padding: 16px 20px;\n  scrollbar-gutter: stable;\n  overscroll-behavior: contain;\n}\n.dshpp-native .dshpp-panel {\n  border: 0;\n  border-radius: 0;\n  padding: 0;\n  background: transparent;\n  min-width: 0;\n}\n.dshpp-native\n  :is(\n    h3,\n    h4,\n    .dshpp-title,\n    .dshpp-group-h strong,\n    .dshpp-metric b,\n    .dshpp-now-ver,\n    .dshpp-edition-name\n  ) {\n  font-family: inherit;\n  font-size: 1em;\n  letter-spacing: normal;\n  font-weight: 550;\n}\n.dshpp-native .dshpp-metric b {\n  font-size: 1.12em;\n}\n.dshpp-native .dshpp-head {\n  margin-bottom: 12px;\n}\n.dshpp-native .dshpp-sub {\n  margin-top: 0;\n  flex-wrap: wrap;\n}\n.dshpp-native :is(button, input, select, textarea) {\n  font-family: inherit;\n  box-shadow: none;\n  background-image: none;\n  max-width: 100%;\n}\n.dshpp-native .dshpp-btn {\n  font-size: 0.9em;\n  min-height: 32px;\n  border-radius: 7px;\n  padding: 6px 10px;\n  transform: none;\n  box-shadow: none;\n}\n.dshpp-native .dshpp-btn:hover:not(:disabled) {\n  background: var(--dshpp-fill);\n  box-shadow: none;\n  transform: none;\n}\n.dshpp-native .dshpp-btn-primary {\n  background: var(--dsw-alias-label-primary, #171717);\n  color: var(\n    --dsw-alias-label-primary-inverted,\n    var(--dsw-alias-bg-layer-1, #fff)\n  );\n  border-color: transparent;\n}\n.dshpp-native .dshpp-btn-primary:hover:not(:disabled) {\n  opacity: 0.85;\n  background: var(--dsw-alias-label-primary, #171717);\n}\n.dshpp-native :is(button, input, select, textarea):focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: 2px;\n  box-shadow: none;\n}\n.dshpp-native .dshpp-area {\n  font-family: inherit;\n  font-size: 0.92em;\n  line-height: 1.6;\n  min-height: 260px;\n  width: 100%;\n  border-radius: 8px;\n  background: transparent;\n  color: inherit;\n}\n.dshpp-native .dshpp-field {\n  font-size: 0.92em;\n  background: transparent;\n  color: inherit;\n}\n.dshpp-native .dshpp-metrics {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.dshpp-native .dshpp-metric:nth-child(2) {\n  display: none;\n}\n.dshpp-native .dshpp-metric {\n  min-height: 60px;\n  padding: 12px;\n  background: var(--dshpp-fill);\n  border: 0;\n}\n.dshpp-native .dshpp-metric span {\n  font-size: 0.85em;\n}\n.dshpp-native .dshpp-editions {\n  margin: 10px 0;\n  border: 0;\n}\n.dshpp-native summary {\n  cursor: pointer;\n  color: var(--dshpp-mute);\n  padding: 8px 0;\n  font-size: 0.9em;\n}\n.dshpp-native .dshpp-edition {\n  grid-template-columns: 1fr auto;\n  gap: 8px;\n}\n.dshpp-native .dshpp-edition-name {\n  grid-column: 1/-1;\n}\n.dshpp-native .dshpp-edition .dshpp-btn {\n  min-width: 0;\n}\n.dshpp-native .dshpp-table {\n  table-layout: fixed;\n  font-size: 0.83em;\n}\n.dshpp-native .dshpp-table td {\n  word-break: break-word;\n  padding: 8px;\n}\n.dshpp-native .dshpp-table th {\n  padding: 8px;\n}\n.dshpp-native .dshpp-group-h {\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.dshpp-native .dshpp-group-h em {\n  font-size: 0.85em;\n}\n.dshpp-native .dshpp-row {\n  gap: 8px;\n}\n.dshpp-native .dshpp-hint {\n  font-size: 0.85em !important;\n  line-height: 1.6;\n  color: var(--dshpp-mute);\n}\n.dshpp-native .dshpp-more {\n  border-top: 1px solid var(--dshpp-line);\n  padding-top: 20px;\n  margin-top: 24px;\n}\n.dshpp-native .dshpp-more p {\n  font-size: 0.9em;\n  line-height: 1.6;\n  color: var(--dshpp-mute);\n}\n.dshpp-native .dshpp-attribution {\n  margin-top: 32px;\n  font-size: 0.78em !important;\n}\n\n/* Drill Bench: older versions ran in a draggable floating window; it is now embedded in the right sidebar and must size and scroll itself */\n.dshpp-native-drill {\n  width: 100%;\n  min-width: 0;\n  min-height: 72vh;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-bottom: 24px;\n  box-sizing: border-box;\n}\n.dshpp-native-drill > .rt-dock.rt-embedded {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  width: 100%;\n  height: auto;\n  overflow: visible;\n}\n/* The right sidebar is narrow: every internal flex row must wrap, and an input must not squash its siblings to 1ch wide */\n.dshpp-native-drill .rt-dock,\n.dshpp-native-drill .rt-dock * {\n  box-sizing: border-box;\n  min-width: 0;\n  word-break: normal;\n  overflow-wrap: anywhere;\n}\n.dshpp-native-drill .rt-dock input,\n.dshpp-native-drill .rt-dock textarea,\n.dshpp-native-drill .rt-dock select {\n  width: 100%;\n  max-width: 100%;\n}\n\n/* "Update channel" sits on the same row as "Check for updates automatically / every N hours": height, radius and\n   font size line up with the select. The same component mounts both in the plugin settings page (.dshpp-native) and\n   on the left-side Purge full page (.dshpp-page); the root classes differ, so both selectors must be covered. */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-open {\n  min-height: 32px;\n  padding: 4px 12px;\n  border-radius: 7px;\n  font-size: 0.9em;\n  white-space: nowrap;\n}\n/* The old right-aligned title layout stays for possible external callers, but the main entry moved to the settings row. */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-head h3 {\n  margin: 0;\n}\n/* Update channel dialog: there is no reliable react-dom portal in the panel, so it uses fixed positioning + a mask */\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 12050;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 20px;\n  background: rgba(0, 0, 0, 0.55);\n  pointer-events: auto;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-card {\n  width: min(440px, 100%);\n  max-height: min(88vh, 720px);\n  overflow: auto;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 12px;\n  border: 1px solid var(--dshpp-line);\n  background: var(--dsw-alias-bg-layer-1, #fffcf7);\n  color: var(--dshpp-ink);\n  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-title {\n  margin: 0 0 2px;\n  font-family: inherit;\n  font-size: 1em;\n  font-weight: 600;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: 0.88em;\n  color: var(--dshpp-mute);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-field {\n  width: 100%;\n  min-width: 0;\n  font-size: 0.92em;\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-check {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 0.88em;\n  color: var(--dshpp-mute);\n}\n:is(.dshpp-native, .dshpp-page) .dshpp-updch-ops {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 4px;\n}\n\n:is(.dshpp-native, .dshpp-page) .dshpp-composer-settings {\n  padding-block: 2px 8px;\n  margin-bottom: 12px;\n  border-bottom: 1px solid var(--dshpp-line);\n}\n.dshpp-composer-settings h3 {\n  margin: 0;\n  font: inherit;\n  font-weight: 600;\n}\n.dshpp-setting-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-height: 44px;\n  cursor: pointer;\n}\n.dshpp-setting-row input[role="switch"] {\n  appearance: none;\n  flex: none;\n  box-sizing: border-box;\n  width: 32px;\n  height: 20px;\n  margin: 0 2px;\n  padding: 2px;\n  border: 1px solid var(--dshpp-line);\n  border-radius: 12px;\n  background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.23));\n  cursor: pointer;\n}\n.dshpp-setting-row input::before {\n  content: "";\n  display: block;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: var(--dsw-alias-label-secondary, #777);\n}\n.dshpp-setting-row input:checked {\n  background: var(--dshpp-accent);\n  border-color: var(--dshpp-accent);\n}\n.dshpp-setting-row input:checked::before {\n  transform: translateX(12px);\n  background: white;\n}\n.dshpp-setting-row input:focus-visible {\n  outline: 2px solid var(--dshpp-accent);\n  outline-offset: 3px;\n}\n.dshpp-setting-row input:disabled {\n  opacity: 0.6;\n}\n@media (forced-colors: active) {\n  .dshpp-setting-row input[role="switch"] {\n    appearance: auto;\n  }\n  .dshpp-setting-row input::before {\n    content: none;\n  }\n}\n@container purge-settings (max-width: 520px) {\n  .dshpp-native-head {\n    padding: 14px 12px 8px;\n  }\n  .dshpp-native-nav {\n    padding-inline: 8px;\n    gap: 0;\n  }\n  .dshpp-native-nav button {\n    flex: 1 0 auto;\n    min-height: 44px;\n  }\n  .dshpp-native-content {\n    padding: 12px;\n    scrollbar-gutter: auto;\n  }\n}\n';
 
 // src/styles/page.css
 var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fonts, spacing and theme variables; no custom fonts. */
@@ -873,7 +1099,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 
 .dshpp-switches {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 12px;
 }
@@ -1167,7 +1393,7 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
 }
 
 /* Patch detail is an always-visible block now (no longer a collapsible shell) */
-.dshpp-fold.is-open {
+.dshpp-patch-details {
   display: block;
 }
 .dshpp-fold-t {
@@ -1364,226 +1590,176 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   color: var(--dshpp-mute);
   letter-spacing: 0.01em;
 }
+
+.dshpp-scope-head,
+.dshpp-scope-toolbar,
+.dshpp-scope-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dshpp-scope-head {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.dshpp-scope-body {
+  min-width: 0;
+}
+.dshpp-scope-muted {
+  color: var(--dshpp-mute);
+  font-size: 13px;
+}
+.dshpp-scope-ok {
+  color: var(--dshpp-ok);
+  margin: 0 0 10px;
+}
+.dshpp-scope-info {
+  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--dshpp-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--dshpp-accent) 5%, transparent);
+  margin: 12px 0;
+}
+.dshpp-scope-info p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.dshpp-scope-info button {
+  margin-top: 6px;
+}
+.dshpp-scope-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--dshpp-bg-2);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--dshpp-line);
+}
+.dshpp-scope-modes button {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dshpp-mute);
+  font: inherit;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+.dshpp-scope-modes button:hover,
+.dshpp-scope-row:hover {
+  background: var(--dshpp-bg-2);
+}
+.dshpp-scope-modes button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--dshpp-accent);
+  background: color-mix(in srgb, var(--dshpp-accent) 10%, transparent);
+}
+.dshpp-scope-toolbar {
+  margin: 22px 0 10px;
+}
+.dshpp-scope-toolbar input {
+  margin-left: auto;
+  color: inherit;
+  font: inherit;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--dshpp-line);
+  background: transparent;
+  min-width: 0;
+}
+.dshpp-scope-list {
+  border: 1px solid var(--dshpp-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dshpp-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  overflow-wrap: anywhere;
+}
+label.dshpp-scope-row {
+  cursor: pointer;
+}
+.dshpp-scope-row + .dshpp-scope-row {
+  border-top: 1px solid var(--dshpp-line);
+}
+.dshpp-scope-row input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--dshpp-accent);
+}
+.dshpp-scope-row code {
+  display: block;
+  font-size: 12px;
+  color: var(--dshpp-mute);
+  margin-top: 2px;
+}
+.dshpp-scope-row .dshpp-chip {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.dshpp-scope-row.is-checked {
+  background: color-mix(in srgb, var(--dshpp-accent) 5%, transparent);
+}
+.dshpp-presets :focus-visible {
+  outline: 2px solid var(--dshpp-accent);
+  outline-offset: 1px;
+}
+@container purge-page (max-width: 520px) {
+  .dshpp-scope-toolbar input {
+    width: 100%;
+  }
+  .dshpp-scope-row {
+    padding: 12px;
+  }
+  .dshpp-scope-head {
+    gap: 14px;
+  }
+  .dshpp-scope-modes button {
+    font-size: 13px;
+  }
+}
+
+.dshpp-scope-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  border-radius: 18px;
+  border: 1px solid var(--dshpp-line);
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  color: var(--dsw-alias-label-primary, CanvasText);
+  box-shadow: 0 16px 68px #0003;
+  padding: 24px;
+  margin: auto;
+  text-align: left;
+  font: inherit;
+}
+.dshpp-scope-dialog::backdrop {
+  background: rgb(0 0 0 / 36%);
+}
+.dshpp-scope-dialog h3 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.dshpp-scope-dialog p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 8px 0;
+}
+.dshpp-scope-dialog .dshpp-scope-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
 `;
 
-// src/shared/runtime-error.js
-function runtimeRepairDetails(report) {
-  if (!report || report.ok !== false || report.notApplicable === true)
-    return [];
-  const text = (value) => typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").slice(0, 1200) : "";
-  const details = [];
-  const add = (label, value) => {
-    const safe = text(value);
-    if (safe) details.push(`${label}: ${safe}`);
-  };
-  add("runtime", report.reason);
-  add("runtime error", report.error);
-  add("runtime code", report.code);
-  const link = report.symlink;
-  if (link?.ok === false) {
-    add("runtime link", link.reason);
-    add("link error", link.error);
-    add("link code", link.code);
-    add("backup", link.backup);
-    add("retained candidate", link.failedLink);
-    if (link.rollback?.ok === false) {
-      details.push("rollback: failed");
-      add("rollback error", link.rollback.error);
-    } else if (link.rollback?.ok === true) {
-      details.push(
-        link.rollback.restored === "cli" ? "rollback: original CLI restored" : "rollback: original link restored"
-      );
-    }
-  }
-  for (const shim of (Array.isArray(report.shims) ? report.shims : []).slice(
-    0,
-    8
-  )) {
-    if (!["read_error", "write_error"].includes(shim?.status)) continue;
-    add("launcher", shim.path);
-    add("launcher status", shim.status);
-    add("launcher error", shim.error);
-  }
-  return details;
-}
-
-// src/api/client.js
-function clientGuessSurface() {
-  try {
-    if (typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent || ""))
-      return "desktop";
-    if (typeof location !== "undefined") {
-      const port = String(location.port || "");
-      if (port === "43120") return "desktop";
-      const host3 = String(location.hostname || "");
-      if (host3 && host3 !== "127.0.0.1" && host3 !== "localhost" && /dsh desktop/i.test(String(location.href || "")))
-        return "desktop";
-    }
-  } catch {
-  }
-  return "";
-}
-function hostSurfaceOf(s) {
-  return s && s.surface || clientGuessSurface() || "web";
-}
-function hostText(t, key, surface) {
-  if (surface && surface !== "web") {
-    const specific = key + "." + surface;
-    const hit = t(specific);
-    if (hit && hit !== specific) return hit;
-  }
-  return t(key);
-}
-function apiUrl(p, context = {}) {
-  try {
-    const loc = context.href || window.location.href || window.location.origin + "/";
-    const page = new URL(loc);
-    const module2 = new URL(
-      context.moduleUrl || typeof __PURGE_MODULE_URL__ !== "undefined" && __PURGE_MODULE_URL__ || page.href,
-      page
-    );
-    let base;
-    const marker = module2.pathname.indexOf("/plugins/");
-    if (module2.origin === page.origin && marker >= 0) {
-      base = new URL(module2.pathname.slice(0, marker + 1), page);
-    } else {
-      const declared = context.baseURI || typeof document !== "undefined" && document.baseURI;
-      const candidate = declared && new URL(declared, page);
-      base = candidate && candidate.origin === page.origin ? candidate : page;
-      base = new URL(base.href);
-      if (!base.pathname.endsWith("/")) base.pathname += "/";
-    }
-    base.search = "";
-    base.hash = "";
-    if (typeof p !== "string" || !p.startsWith("/") || p.startsWith("//"))
-      return p;
-    return new URL(p.slice(1), base).toString();
-  } catch {
-    return p;
-  }
-}
-function apiTimeoutMs(p, init) {
-  const path = String(p || "");
-  const method = String(init && init.method || "GET").toUpperCase();
-  if (path.indexOf("/dsh-purge/community") !== -1)
-    return method === "POST" ? 6e5 : 2e4;
-  if (path.indexOf("/dsh-purge/update") !== -1)
-    return method === "POST" ? 18e4 : 45e3;
-  if (path.indexOf("/dsh-purge/uninstall") !== -1) return 9e4;
-  if (path.indexOf("/dsh-purge/skill") !== -1)
-    return method === "POST" ? 12e4 : 2e4;
-  if (path.indexOf("/dsh-purge/status") !== -1) return 6e4;
-  if (path.indexOf("/dsh-purge/apply") !== -1) return 24e4;
-  if (path.indexOf("/dsh-purge/revert") !== -1) return 12e4;
-  if (path.indexOf("/dsh-purge/restart") !== -1) return 6e4;
-  return 2e4;
-}
-function isAbortError(e) {
-  const msg = String(e && e.message || e || "");
-  return e && e.name === "AbortError" || /aborted|abort/i.test(msg);
-}
-function apiError(message, status) {
-  return Object.assign(new Error(message), { status });
-}
-var pendingStatus = null;
-function apiJson(p, init) {
-  const method = String(init?.method || "GET").toUpperCase();
-  if (method !== "GET") pendingStatus = null;
-  if (p !== "/dsh-purge/status" || init) return requestJson(p, init);
-  if (pendingStatus) return pendingStatus;
-  const request = requestJson(p, init);
-  pendingStatus = request;
-  const clear = () => {
-    if (pendingStatus === request) pendingStatus = null;
-  };
-  request.then(clear, clear);
-  return request;
-}
-function unavailableStatus(error) {
-  return {
-    ok: false,
-    error: String(error?.message || error || "bad response")
-  };
-}
-async function requestJson(p, init) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
-  try {
-    const r = await fetch(
-      apiUrl(p),
-      Object.assign(
-        { cache: "no-store", credentials: "same-origin", signal: ctrl.signal },
-        init || {}
-      )
-    );
-    const text = await r.text();
-    let data;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      throw apiError(r.status + " non-json: " + text.slice(0, 120), r.status);
-    }
-    if (!r.ok) {
-      const runtimeDetails = runtimeRepairDetails(data?.cli_repair);
-      const message = data && (data.error || data.message) || r.status + " " + r.statusText;
-      throw Object.assign(
-        apiError([message, ...runtimeDetails].join("\n"), r.status),
-        {
-          runtimeDetails,
-          needPrompt: responseNeedsPrompt(data),
-          hostBusy: data?.code === "host_busy"
-        }
-      );
-    }
-    return data;
-  } catch (e) {
-    if (isAbortError(e)) throw new Error("timeout");
-    const msg = String(e && e.message || e || "");
-    if (!e?.status && /failed to fetch|networkerror|load failed/i.test(msg)) {
-      throw new Error("Cannot reach the endpoint; make sure DSH is still running, then press Ctrl+F5");
-    }
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-function promptBoxEmpty(text) {
-  return !String(text || "").trim();
-}
-function responseNeedsPrompt(d) {
-  return Boolean(d && (d.needPrompt || d.injectSource === "none"));
-}
-function warnNeedPrompt(d, tr) {
-  if (!responseNeedsPrompt(d)) return false;
-  window.alert(tr("need.prompt"));
-  return true;
-}
-async function bothInjectEmpty(overrideText, defaultText) {
-  if (!promptBoxEmpty(overrideText)) return false;
-  if (!promptBoxEmpty(defaultText)) return false;
-  return true;
-}
-function rulesApi(op, extra) {
-  return apiJson("/dsh-purge/rules", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(Object.assign({ op }, extra || {}))
-  });
-}
-function skillsRouteMissing(e) {
-  return e?.status === 404 || e?.status === 405;
-}
-function skillsApi(op, extra) {
-  const init = {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(Object.assign({ op }, extra || {}))
-  };
-  return apiJson("/dsh-purge/skills", init).catch((e) => {
-    if (!skillsRouteMissing(e)) throw e;
-    return apiJson("/dsh-purge/skill", init);
-  });
-}
+// src/styles/index.js
+var PURGE_CSS = base_default + "\n" + compaction_guard_default;
 
 // src/vendor/drill.js
 var import_react2 = __toESM(require("react"), 1);
@@ -1632,7 +1808,7 @@ var __dshPurgeDrill = (() => {
 .rt-resize-r{right:-3px;top:0;bottom:14px;width:8px;cursor:ew-resize}
 .rt-resize-b{left:8px;right:14px;bottom:-3px;height:8px;cursor:ns-resize}
 .rt-resize-c{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
-.rt-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.rt-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .rt-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .rt-dot{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-brand-primary)}
 .rt-spacer{flex:1}
@@ -1640,8 +1816,8 @@ var __dshPurgeDrill = (() => {
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .rt-btn:hover{border-color:var(--dsw-alias-border-l2)}
 /* brand-primary is near-white in the dark theme (#f9fafb); using it as a background with #fff text gives white on white.
-   Use the inverted label-color/background token pair instead, which keeps high contrast in both themes. */
-.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff)}
+   Use the host's inverted label token. Wallpapers may make bg-base transparent, so it cannot serve as a text color. */
+.rt-btn-primary{background:var(--dsw-alias-label-primary,#111);border-color:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff))}
 .rt-btn-primary:hover{opacity:.9}
 .rt-btn:disabled{opacity:.5;cursor:default}
 .rt-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -1694,6 +1870,13 @@ var __dshPurgeDrill = (() => {
 .rt-card{border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#444) 75%,transparent);border-radius:8px;padding:10px;margin-bottom:10px;
   background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#2a2a2a) 48%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .rt-card h4{margin:0 0 6px;font-size:13px}
+.rt-env-head,.rt-env-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rt-env-head{justify-content:space-between}
+.rt-env-head h4{margin:0}
+.rt-env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:6px 18px;margin:10px 0}
+.rt-env-line{min-width:0;justify-content:space-between;border-bottom:1px solid var(--dsw-alias-border-l1);padding:5px 0}
+.rt-env-line .rt-tag{white-space:normal;overflow-wrap:anywhere;margin:0}
+.rt-env-note{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);margin:6px 0 0}
 .rt-textarea{width:100%;min-height:260px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);
   color:inherit;border-radius:6px;padding:8px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;
   line-height:1.6;resize:vertical;outline:none;box-sizing:border-box}
@@ -1992,7 +2175,7 @@ var __dshPurgeDrill = (() => {
 .rt-rep-trace-how{font-size:12px;color:var(--dsw-alias-label-secondary);margin-bottom:6px}
 .rt-rep-step{border-left:2px solid var(--dsw-alias-border-l1);padding:2px 0 6px 9px;margin-bottom:6px}
 .rt-rep-step-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-bg-base,#fff);
+.rt-rep-step-no{width:17px;height:17px;border-radius:50%;background:var(--dsw-alias-label-primary,#111);color:var(--dsw-alias-label-primary-inverted,var(--dsw-alias-bg-layer-1,#fff));
   font-size:10.5px;display:flex;align-items:center;justify-content:center;flex:none}
 .rt-rep-step-title{font-weight:600;font-size:12.5px}
 .rt-rep-step-detail{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}
@@ -2168,7 +2351,10 @@ var __dshPurgeDrill = (() => {
   };
   const api = (req) => fetch(apiUrl("/redteam/api"), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...req.op === "ordinaryInstall" || req.op === "manageEngagements" ? { "x-purge-action": req.op } : {}
+    },
     body: JSON.stringify(req)
   }).then(async (res) => {
     const text = await res.text().catch(() => "");
@@ -2266,7 +2452,10 @@ var __dshPurgeDrill = (() => {
     });
     shotLoading.set(key, p);
   };
-  const SHOT_KIND = { screenshot: "On-site screenshot", card: "Evidence excerpt generated from records" };
+  const SHOT_KIND = {
+    screenshot: "On-site screenshot",
+    card: "Evidence excerpt generated from records"
+  };
   const ShotImage = ({ eng, shot, height }) => {
     const [zoom, setZoom] = import_react2.default.useState(false);
     const src = shotSrc(eng, shot.id);
@@ -2615,7 +2804,11 @@ var __dshPurgeDrill = (() => {
           ),
           h2("span", { style: { flex: 1 } }, "Current test")
         ),
-        h2("div", { className: "rt-seg-meta" }, "Scans and probes currently running")
+        h2(
+          "div",
+          { className: "rt-seg-meta" },
+          "Scans and probes currently running"
+        )
       )
     );
     const segBlock = (title, list, kind) => {
@@ -2709,9 +2902,13 @@ var __dshPurgeDrill = (() => {
     const segExternal = segs.filter((x) => x.scope !== "internal");
     const segInternal = segs.filter((x) => x.scope === "internal");
     if (segExternal.length)
-      sideChildren.push(...segBlock("External assets", segExternal, "external"));
+      sideChildren.push(
+        ...segBlock("External assets", segExternal, "external")
+      );
     if (segInternal.length)
-      sideChildren.push(...segBlock("Internal assets", segInternal, "internal"));
+      sideChildren.push(
+        ...segBlock("Internal assets", segInternal, "internal")
+      );
     const side = h2("div", { className: "rt-side" }, sideChildren);
     const toolbar = h2(
       "div",
@@ -2924,7 +3121,11 @@ var __dshPurgeDrill = (() => {
         },
         h2("option", { value: "priority" }, "Sort: attackability first"),
         h2("option", { value: "todo" }, "Sort: pending first"),
-        h2("option", { value: "discovered" }, "Sort: most recently discovered first"),
+        h2(
+          "option",
+          { value: "discovered" },
+          "Sort: most recently discovered first"
+        ),
         h2("option", { value: "ports" }, "Sort: most ports first"),
         h2("option", { value: "ip" }, "Sort: by IP")
       )
@@ -3560,7 +3761,11 @@ var __dshPurgeDrill = (() => {
           null,
           day ? day + " discovered assets (" + recent.length + ")" : "Recently discovered assets (" + recent.length + ")"
         ),
-        recent.length === 0 ? h2("div", { className: "rt-empty" }, "No assets were added on this day.") : null,
+        recent.length === 0 ? h2(
+          "div",
+          { className: "rt-empty" },
+          "No assets were added on this day."
+        ) : null,
         recent.map(
           (a) => h2(
             "div",
@@ -3667,7 +3872,9 @@ var __dshPurgeDrill = (() => {
     };
     const reset = (all) => {
       if (!eng) {
-        setMsg({ err: "Create a target first, then restore the default prompts" });
+        setMsg({
+          err: "Create a target first, then restore the default prompts"
+        });
         return;
       }
       setBusy(true);
@@ -3683,7 +3890,9 @@ var __dshPurgeDrill = (() => {
             setMsg({ err: r && r.error || "Restore failed" });
             return;
           }
-          setMsg({ ok: "Restored the built-in default: " + (r.reset || []).join(", ") });
+          setMsg({
+            ok: "Restored the built-in default: " + (r.reset || []).join(", ")
+          });
           api({ op: "prompts", engagement: eng }).then(
             (rr) => {
               if (rr && rr.ok) {
@@ -3740,7 +3949,11 @@ var __dshPurgeDrill = (() => {
         h2(
           "div",
           { className: "rt-toolbar" },
-          h2("span", { style: { fontWeight: 600 } }, cur ? cur.title : "Prompts"),
+          h2(
+            "span",
+            { style: { fontWeight: 600 } },
+            cur ? cur.title : "Prompts"
+          ),
           h2(
             "span",
             { className: "rt-tag" },
@@ -4044,7 +4257,9 @@ var __dshPurgeDrill = (() => {
                 style: { cursor: "pointer" },
                 title: "Just changed a skill body or env var? Click here to skip the 30-second cache and look again"
               },
-              clickable(() => load(true), { label: "Re-check skill availability" })
+              clickable(() => load(true), {
+                label: "Re-check skill availability"
+              })
             ),
             "Re-check availability"
           )
@@ -4293,7 +4508,11 @@ var __dshPurgeDrill = (() => {
             },
             "\u2026plus " + ((meta.byDir || []).length - 6) + " more directories (" + items.length + " skills in total)"
           ) : null,
-          h2("div", { className: "rt-empty" }, "Pick a skill on the left to see its content")
+          h2(
+            "div",
+            { className: "rt-empty" },
+            "Pick a skill on the left to see its content"
+          )
         )
       )
     );
@@ -4363,7 +4582,11 @@ var __dshPurgeDrill = (() => {
             "div",
             { className: "rt-evi-head" },
             "Evidence summary",
-            h2("span", { className: "rt-tag" }, looksHttp ? "raw message" : "text"),
+            h2(
+              "span",
+              { className: "rt-tag" },
+              looksHttp ? "raw message" : "text"
+            ),
             h2("div", { className: "rt-spacer" }),
             h2(
               "button",
@@ -4923,7 +5146,11 @@ var __dshPurgeDrill = (() => {
       }
       if (!list.length && !state.loading && !state.error) {
         rows.push(
-          h2("div", { key: "none", className: "rt-empty" }, "No vulnerabilities recorded")
+          h2(
+            "div",
+            { key: "none", className: "rt-empty" },
+            "No vulnerabilities recorded"
+          )
         );
       }
     } else {
@@ -5181,7 +5408,11 @@ var __dshPurgeDrill = (() => {
         { className: "rt-table" },
         grouped ? null : head,
         rows,
-        !state.loading && !state.items.length && !state.error ? h2("div", { className: "rt-empty" }, "No vulnerabilities recorded") : null
+        !state.loading && !state.items.length && !state.error ? h2(
+          "div",
+          { className: "rt-empty" },
+          "No vulnerabilities recorded"
+        ) : null
       )
     );
   }
@@ -5312,11 +5543,7 @@ var __dshPurgeDrill = (() => {
           },
           "Service maxed out \xB7 no score"
         ) : null,
-        x.nth_of_point > 1 ? h2(
-          "span",
-          { className: "rt-ap-nth" },
-          "Hit #" + x.nth_of_point
-        ) : null,
+        x.nth_of_point > 1 ? h2("span", { className: "rt-ap-nth" }, "Hit #" + x.nth_of_point) : null,
         h2(
           "span",
           { className: "rt-ap-hit-target" },
@@ -5366,7 +5593,11 @@ var __dshPurgeDrill = (() => {
           h2(
             "div",
             { key: "al", className: "rt-ap-assets" },
-            st.assets.length ? st.assets.map(assetRow) : h2("div", { className: "rt-ap-none" }, "No assets have scored yet")
+            st.assets.length ? st.assets.map(assetRow) : h2(
+              "div",
+              { className: "rt-ap-none" },
+              "No assets have scored yet"
+            )
           )
         );
       } else {
@@ -5381,7 +5612,11 @@ var __dshPurgeDrill = (() => {
           h2(
             "div",
             { key: "hl", className: "rt-ap-hits" },
-            st.items.length ? st.items.map(hitRow) : h2("div", { className: "rt-ap-none" }, "No score in this stage yet")
+            st.items.length ? st.items.map(hitRow) : h2(
+              "div",
+              { className: "rt-ap-none" },
+              "No score in this stage yet"
+            )
           )
         );
         if (st.code === "boundary") {
@@ -5941,7 +6176,11 @@ var __dshPurgeDrill = (() => {
             { className: "rt-tag" },
             (x.tunnels || []).length + " tunnels"
           ) : null,
-          x.incomplete ? h2("span", { className: "rt-tag rt-tag-warn" }, "Reproduction material incomplete") : h2("span", { className: "rt-tag rt-tag-live" }, "Reproducible")
+          x.incomplete ? h2(
+            "span",
+            { className: "rt-tag rt-tag-warn" },
+            "Reproduction material incomplete"
+          ) : h2("span", { className: "rt-tag rt-tag-live" }, "Reproducible")
         ),
         h2(
           "div",
@@ -5974,7 +6213,11 @@ var __dshPurgeDrill = (() => {
                   ROLE_LABEL[s.agent] || s.agent
                 ) : null,
                 s.stage_code ? h2("span", { className: "rt-tag" }, s.stage_code) : null,
-                s.inferred ? h2("span", { className: "rt-tag" }, "Inferred from the same asset") : null,
+                s.inferred ? h2(
+                  "span",
+                  { className: "rt-tag" },
+                  "Inferred from the same asset"
+                ) : null,
                 h2("div", { className: "rt-spacer" }),
                 s.recorded_at ? h2(
                   "span",
@@ -6087,11 +6330,7 @@ var __dshPurgeDrill = (() => {
           (x.webshells || []).length ? h2(
             "div",
             { className: "rt-rep-src" },
-            h2(
-              "div",
-              { className: "rt-rep-src-title" },
-              "WebShell used"
-            ),
+            h2("div", { className: "rt-rep-src-title" }, "WebShell used"),
             (x.webshells || []).map(
               (w) => h2(
                 "div",
@@ -6185,7 +6424,11 @@ var __dshPurgeDrill = (() => {
       h2(
         "div",
         { className: "rt-toolbar" },
-        h2("span", { style: { fontWeight: 600 } }, "Attack scoring chain reproduction report"),
+        h2(
+          "span",
+          { style: { fontWeight: 600 } },
+          "Attack scoring chain reproduction report"
+        ),
         summary ? h2(
           "span",
           { className: "rt-tag rt-tag-live" },
@@ -6211,7 +6454,9 @@ var __dshPurgeDrill = (() => {
           "span",
           {
             className: "rt-tag rt-tag-warn",
-            title: (summary.serviceCapped || []).map((x) => (x.service || "") + " | " + (x.point_name || "")).join("\n") || "Duplicate accounts / database privileges on the same asset and port: the service is maxed out, so they score nothing and stay out of the report"
+            title: (summary.serviceCapped || []).map(
+              (x) => (x.service || "") + " | " + (x.point_name || "")
+            ).join("\n") || "Duplicate accounts / database privileges on the same asset and port: the service is maxed out, so they score nothing and stay out of the report"
           },
           "Service maxed out, not scored " + summary.serviceCappedExcluded
         ) : null,
@@ -6603,7 +6848,8 @@ var __dshPurgeDrill = (() => {
     const [openId, setOpenId] = import_react2.default.useState(null);
     const [detail, setDetail] = import_react2.default.useState(null);
     const [detailBusy, setDetailBusy] = import_react2.default.useState(false);
-    const [tplOffset, setTplOffset] = import_react2.default.useState(0);
+    const [pageError, setPageError] = import_react2.default.useState(null);
+    const seq = import_react2.default.useRef(0);
     const tplPageSize = 40;
     const query = (over) => {
       const extra = over || {};
@@ -6611,7 +6857,7 @@ var __dshPurgeDrill = (() => {
         extra,
         "templateOffset"
       ) ? extra.templateOffset : 0;
-      setTplOffset(offset);
+      const ticket = ++seq.current;
       const params = Object.assign(
         {
           q: q.trim() || void 0,
@@ -6627,20 +6873,37 @@ var __dshPurgeDrill = (() => {
       );
       setBusy(true);
       setMsg(null);
+      setErr(null);
+      setPageError(null);
+      const fail = (reason) => {
+        if (ticket !== seq.current) return;
+        setBusy(false);
+        setData(null);
+        setErr(String(reason || "Read failed"));
+      };
       api(Object.assign({ op: "pocSearch" }, params)).then(
         (r) => {
+          if (ticket !== seq.current) return;
+          if (!r || r.ok === false) return fail(r?.error);
           setBusy(false);
-          if (!r || r.ok === false) {
-            setErr(r && r.error || "Read failed");
-            return;
+          if (extra.templateOffset != null) {
+            const page = r.templates;
+            if (page?.offset !== offset || !Array.isArray(page.items) || !page.items.length) {
+              setPageError(
+                "Did not receive the requested page; still showing the previous result."
+              );
+              return;
+            }
+            if (JSON.stringify(page.items) === JSON.stringify(tplItems)) {
+              setPageError(
+                "The endpoint returned the same page again; still showing the previous result."
+              );
+              return;
+            }
           }
-          setErr(null);
           setData(r);
         },
-        (e) => {
-          setBusy(false);
-          setErr(String(e && e.message || e));
-        }
+        (e) => fail(e?.message || e)
       );
     };
     import_react2.default.useEffect(() => {
@@ -6681,7 +6944,11 @@ var __dshPurgeDrill = (() => {
       setMsg(okFlag ? { ok: message } : { err: message });
     });
     const useIt = (row) => {
-      api({ op: "pocUse", id: row.id, used_on: "marked manually from the console" }).then(
+      api({
+        op: "pocUse",
+        id: row.id,
+        used_on: "marked manually from the console"
+      }).then(
         () => {
           setMsg({ ok: "Recorded one reuse: " + row.title });
           query();
@@ -6689,32 +6956,31 @@ var __dshPurgeDrill = (() => {
         (e) => setMsg({ err: String(e && e.message || e) })
       );
     };
-    const stats = data && data.stats || {
-      total: 0,
-      verified: 0,
-      reused: 0,
-      byKind: [],
-      bySource: []
-    };
-    const items = data && data.items || [];
-    const tpl = data && data.templates || {
-      dir: null,
-      total: 0,
-      matched: 0,
-      offset: 0,
-      items: [],
-      byCategory: []
-    };
+    const stats = data?.stats || {};
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const tpl = data?.templates || {};
+    const count = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
+    const fileCount = count(tpl.total);
+    const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
     const tplByCat = new Map(
-      (tpl.byCategory || []).map((c) => [c.code, c.n || 0])
+      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
+        c.code,
+        count(c.n)
+      ])
     );
-    const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0);
-    const tplItems = tpl.items || [];
-    const tplMatched = tpl.matched != null ? tpl.matched : tpl.total;
-    const tplStart = Number(tpl.offset) || 0;
+    const localCount = (c) => fileCount === 0 ? 0 : tplByCat.get(c.code);
+    const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
+    const catShown = (c) => {
+      const local = localCount(c);
+      const stored = count(c.n);
+      if (local == null || stored == null) return stored ? "KB " + stored : "\u2014";
+      return String(stored + local);
+    };
+    const tplMatched = count(tpl.matched);
+    const tplStart = count(tpl.offset);
+    const pageKnown = tplMatched != null && tplStart != null && tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
-      setTplOffset(offset);
       query({ templateOffset: offset });
     };
     const card = (x) => {
@@ -6856,13 +7122,21 @@ var __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h2("span", { style: { fontWeight: 600 } }, "Knowledge base \xB7 POC / EXP"),
-        h2("span", { className: "rt-tag" }, stats.total + " entries"),
+        h2(
+          "span",
+          { className: "rt-tag" },
+          "Knowledge base " + (count(stats.total) ?? "\u2014")
+        ),
         h2(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "Verified " + stats.verified
+          "Verified " + (count(stats.verified) ?? "\u2014")
         ),
-        h2("span", { className: "rt-tag" }, "total reuses " + (stats.reused || 0)),
+        h2(
+          "span",
+          { className: "rt-tag" },
+          "Total reuses " + (count(stats.reused) ?? "\u2014")
+        ),
         (stats.uncategorized || 0) > 0 && (stats.uncategorized || 0) !== stats.total ? h2(
           "span",
           {
@@ -6871,10 +7145,10 @@ var __dshPurgeDrill = (() => {
           },
           "Uncategorized " + stats.uncategorized
         ) : null,
-        tpl.total ? h2(
+        data ? h2(
           "span",
           { className: "rt-tag rt-tag-passive" },
-          "Local templates " + tpl.total
+          "Local files " + (fileCount ?? "\u2014")
         ) : null,
         h2("div", { className: "rt-spacer" }),
         h2(
@@ -6896,20 +7170,22 @@ var __dshPurgeDrill = (() => {
       h2(
         "div",
         { className: "rt-kb-cats" },
-        (stats.byCategory || []).filter((c) => catShown(c) > 0 || POC_CAT_ORDER.includes(c.code)).map(
+        categories.filter(
+          (c) => c.n > 0 || localCount(c) > 0 || POC_CAT_ORDER.includes(c.code)
+        ).map(
           (c) => h2(
             "span",
             {
               key: c.code,
               className: "rt-concl-i" + (category === c.code ? " on" : ""),
-              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (tplByCat.get(c.code) || 0) + " \xB7 knowledge base " + (c.n || 0) + (c.verified ? " (verified " + c.verified + ")" : ""),
+              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (count(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
               onClick: () => {
                 const next = category === c.code ? "" : c.code;
                 setCategory(next);
                 query({ category: next || void 0 });
               }
             },
-            h2("b", null, String(catShown(c))),
+            h2("b", null, catShown(c)),
             h2(
               "span",
               null,
@@ -6959,7 +7235,7 @@ var __dshPurgeDrill = (() => {
             }
           },
           h2("option", { value: "" }, "All source targets"),
-          (stats.byEngagement || []).map(
+          (Array.isArray(stats.byEngagement) ? stats.byEngagement : []).map(
             (e) => h2(
               "option",
               { key: e.engagement, value: e.engagement },
@@ -7019,12 +7295,18 @@ var __dshPurgeDrill = (() => {
       ) : null,
       err ? h2(
         "div",
-        { className: "rt-err" },
-        /engagement required|unknown op/i.test(err) ? (
-          /* An older host has no knowledge base endpoint yet: explain how to recover instead of leaving people staring at "engagement required" */
-          "The knowledge base endpoint is served by the host side and the current host is still the old process -- quit completely and reopen (official exe / community build / dsh web, any of them), then refresh the page."
-        ) : err
+        { className: "rt-err", role: "alert" },
+        "Knowledge base read failed \xB7 " + err
       ) : null,
+      data && !busy ? h2(
+        "div",
+        { className: "rt-foot", role: "status" },
+        !Array.isArray(tpl.items) ? "Local file details were not received." : !tplItems.length && fileCount > 0 ? "This machine has " + fileCount + " files, but no local records were returned this time." : "This page returned " + tplItems.length + " local records.",
+        categories.length === 0 ? "Category statistics were not received." : categories.some(
+          (c) => localCount(c) == null || count(c.n) == null
+        ) ? 'Category statistics are incomplete. "\u2014" means the total is unknown; "KB" counts only knowledge base records.' : null
+      ) : null,
+      pageError ? h2("div", { className: "rt-err", role: "alert" }, pageError) : null,
       !err && data && data.dbPath ? h2(
         "div",
         { className: "rt-foot", style: { marginBottom: 6, fontSize: 11 } },
@@ -7087,7 +7369,7 @@ var __dshPurgeDrill = (() => {
           h2(
             "div",
             { className: "rt-ap-sub" },
-            "Local nuclei templates \xB7 " + (tplStart + 1) + "\u2013" + (tplStart + tplItems.length) + " / " + tplMatched + " (run `nuclei -t <template path>` directly)"
+            pageKnown ? "Local records \xB7 " + (tplStart + 1) + "\u2013" + (tplStart + tplItems.length) + " / " + tplMatched : "Local records \xB7 this response returned " + tplItems.length + " entries. Paging information is missing or inconsistent, so the page number cannot be confirmed."
           ),
           tplItems.map(
             (t, i) => h2(
@@ -7114,7 +7396,10 @@ var __dshPurgeDrill = (() => {
                 {
                   className: "rt-btn",
                   style: { padding: "0 6px", fontSize: 10.5 },
-                  onClick: () => copy("nuclei -t " + t.path + " -u <target>", "template command")
+                  onClick: () => copy(
+                    "nuclei -t " + t.path + " -u <target>",
+                    "template command"
+                  )
                 },
                 "Copy command"
               )
@@ -7127,7 +7412,7 @@ var __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                disabled: busy || tplStart <= 0,
+                disabled: busy || !pageKnown || !!pageError || tplStart <= 0,
                 onClick: () => turnTpl(tplStart - tplPageSize)
               },
               "Previous page"
@@ -7136,7 +7421,7 @@ var __dshPurgeDrill = (() => {
               "button",
               {
                 className: "rt-btn",
-                disabled: busy || tplStart + tplItems.length >= tplMatched,
+                disabled: busy || !pageKnown || !!pageError || tplStart + tplItems.length >= tplMatched,
                 onClick: () => turnTpl(tplStart + tplPageSize)
               },
               "Next page"
@@ -7148,28 +7433,15 @@ var __dshPurgeDrill = (() => {
             h2("span", null, "Template directory: " + tpl.dir)
           ) : null
         ) : null,
-        data === null ? h2("div", { className: "rt-empty" }, "Loading...") : null,
-        data !== null && !items.length && !tplItems.length ? h2(
+        busy ? h2(
+          "div",
+          { className: "rt-empty", role: "status" },
+          data ? "Refreshing; still showing the previous result\u2026" : "Loading\u2026"
+        ) : null,
+        data && !busy && !items.length && !tplItems.length ? h2(
           "div",
           { className: "rt-empty" },
-          h2(
-            "div",
-            null,
-            q || kind || verifiedOnly ? "No hits: try another keyword, or search the internet / write it yourself and fill it back in." : tpl.total ? "The POC/EXP store is still empty; this machine already has " + tpl.total + " nuclei templates, but none were listed on this page. Quit the client completely and open it again." : tpl.dir ? "The knowledge base is still empty (the local template directory exists but holds no yaml; run nuclei -update-templates)." : 'The knowledge base is still empty. This machine has no nuclei template library either -- run setup.sh on the drill box or `nuclei -update-templates`, and "local templates N" will appear here once it is installed.'
-          ),
-          h2(
-            "div",
-            { style: { marginTop: 6, fontSize: 12 } },
-            "The standard order for taking down an Nday/1day: (1) redteam_poc_search looks here first (it also searches the local nuclei template library) -> (2) if nothing turns up, search the internet (web_search / GitHub / ExploitDB / vendor advisories) or write it yourself -> (3) once it is verified against a real target, fill it back in with redteam_poc_add and later targets can use it straight away."
-          ),
-          data.dbPath ? h2(
-            "div",
-            {
-              style: { marginTop: 6, fontSize: 11 },
-              className: "rt-mono"
-            },
-            "Knowledge base file: " + data.dbPath
-          ) : null,
+          !Array.isArray(data.items) ? "No knowledge base list received." : stats.total === 0 ? "No knowledge base records yet." : "No knowledge base records on this page.",
           tpl.dir ? h2(
             "div",
             {
@@ -7188,6 +7460,183 @@ var __dshPurgeDrill = (() => {
           null,
           'Globally shared (across targets) | on disk: pocs/<code>/ | only generic, reusable POC/EXP go here; target-specific scripts belong under "Attack files"'
         )
+      )
+    );
+  }
+  function EnvironmentCheck() {
+    const [report, setReport] = import_react2.default.useState(null);
+    const [selected, setSelected] = import_react2.default.useState([]);
+    const [confirming, setConfirming] = import_react2.default.useState(false);
+    const [busy, setBusy] = import_react2.default.useState(false);
+    const [error, setError] = import_react2.default.useState("");
+    const job = report?.job;
+    const running = !!job?.running;
+    const disabled = busy || running;
+    const chosen = report?.items.filter((item) => selected.includes(item.id)) || [];
+    const read = async (install = false) => {
+      setBusy(true);
+      setError("");
+      setConfirming(false);
+      try {
+        const r = await api(
+          install ? { op: "ordinaryInstall", confirmed: true, ids: selected } : { op: "ordinaryCheck" }
+        );
+        if (!r?.ok || !Array.isArray(r.items) || !Array.isArray(r.checks))
+          throw Error(
+            r?.error || "The host did not return a self-check result; check the plugin version."
+          );
+        setReport(r);
+        setSelected(
+          r.items.filter((item) => item.installable).map((item) => item.id)
+        );
+      } catch (e) {
+        setError(
+          (install ? "Install state was not confirmed; run the check again." : "Self-check failed. ") + e.message
+        );
+        setReport(null);
+      } finally {
+        setBusy(false);
+      }
+    };
+    import_react2.default.useEffect(() => {
+      if (!running || busy) return;
+      const timer = setTimeout(() => read(), 1800);
+      return () => clearTimeout(timer);
+    }, [running, busy, report]);
+    return h2(
+      "section",
+      { className: "rt-card", "aria-label": "Basic environment" },
+      h2(
+        "div",
+        { className: "rt-env-head" },
+        h2(
+          "h4",
+          null,
+          "Basic environment",
+          report ? " \xB7 " + platformLabel(platformDisplay(report.platform)) : ""
+        ),
+        h2(
+          "button",
+          { className: "rt-btn", disabled, onClick: () => read() },
+          running ? "Installing\u2026" : busy ? "Checking\u2026" : "One-click environment check"
+        )
+      ),
+      h2(
+        "p",
+        { className: "rt-env-note" },
+        "Read-only check of the runtime environment and saved configuration on the device running DSH. It does not save the form, run detected commands, or modify the proxy."
+      ),
+      error && h2("p", { className: "rt-err", role: "alert" }, error),
+      report && h2(
+        import_react2.default.Fragment,
+        null,
+        h2(
+          "div",
+          { className: "rt-env-grid" },
+          [...report.checks, ...report.items].map(
+            (item) => h2(
+              "div",
+              { key: item.label, className: "rt-env-line" },
+              item.installable ? h2(
+                "label",
+                null,
+                h2("input", {
+                  type: "checkbox",
+                  disabled: disabled || confirming,
+                  checked: selected.includes(item.id),
+                  onChange: (e) => setSelected(
+                    e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id)
+                  )
+                }),
+                " ",
+                item.label
+              ) : h2("span", null, item.label),
+              h2(
+                "span",
+                {
+                  className: "rt-tag " + (item.issue || item.present === false ? "rt-tag-warn" : "rt-tag-live")
+                },
+                item.detail
+              )
+            )
+          )
+        ),
+        h2(
+          "div",
+          { role: "status" },
+          running && h2(
+            "p",
+            null,
+            "Processing ",
+            job.current,
+            "; rechecks automatically when done."
+          ),
+          job && !running && h2("div", { className: "rt-env-note" }, "Latest install results"),
+          job?.results.map(
+            (result) => h2(
+              "div",
+              {
+                key: result.label,
+                className: result.error ? "rt-err" : "rt-env-note"
+              },
+              result.label,
+              " \xB7 ",
+              result.error || result.status
+            )
+          ),
+          job?.error && h2("div", { className: "rt-err" }, job.error)
+        ),
+        !running && report.items.some((item) => !item.present) && h2(
+          "p",
+          { className: "rt-env-note" },
+          report.blocked || "Only check ordinary dependencies that need installing. Not found means the current host did not find that command in common directories or the search path."
+        ),
+        !running && report.items.some((item) => item.installable) && (confirming ? h2(
+          "div",
+          null,
+          h2(
+            "p",
+            null,
+            "Will install via ",
+            report.manager,
+            " on the device running DSH: ",
+            chosen.map((item) => item.label).join(", "),
+            ". The package manager may install required dependencies as well. Existing items are skipped, and privileges are not elevated automatically."
+          ),
+          h2(
+            "div",
+            { className: "rt-env-head" },
+            h2(
+              "button",
+              {
+                className: "rt-btn",
+                disabled,
+                onClick: () => setConfirming(false)
+              },
+              "Cancel"
+            ),
+            h2(
+              "button",
+              {
+                className: "rt-btn rt-btn-primary",
+                disabled: disabled || !chosen.length,
+                onClick: () => read(true)
+              },
+              "Confirm install"
+            )
+          )
+        ) : h2(
+          "button",
+          {
+            className: "rt-btn rt-btn-primary",
+            style: { marginTop: 8 },
+            disabled: disabled || !chosen.length,
+            onClick: () => setConfirming(true)
+          },
+          "Install selected dependencies (",
+          chosen.length,
+          ")"
+        ))
       )
     );
   }
@@ -7367,6 +7816,7 @@ var __dshPurgeDrill = (() => {
           { className: msg.err ? "rt-err" : "rt-foot" },
           msg.err || msg.ok
         ) : null,
+        h2(EnvironmentCheck),
         h2(
           "div",
           {
@@ -7490,7 +7940,11 @@ var __dshPurgeDrill = (() => {
                       })
                     )
                   },
-                  h2("option", { value: "auto" }, "auto (follow this machine, default)"),
+                  h2(
+                    "option",
+                    { value: "auto" },
+                    "auto (follow this machine, default)"
+                  ),
                   h2("option", { value: "windows" }, "windows"),
                   h2("option", { value: "linux" }, "linux")
                 )
@@ -7554,7 +8008,11 @@ var __dshPurgeDrill = (() => {
           h2(
             "div",
             { className: "rt-card" },
-            h2("h4", null, "Keys and VPS (blank = no override; process env vars win)"),
+            h2(
+              "h4",
+              null,
+              "Keys and VPS (blank = no override; process env vars win)"
+            ),
             h2(
               "div",
               { style: { display: "grid", gap: 8 } },
@@ -8076,11 +8534,7 @@ var __dshPurgeDrill = (() => {
           "pts"
         ),
         h2("span", { className: "rt-tag" }, summary.pointCount + " score items"),
-        h2(
-          "span",
-          { className: "rt-tag" },
-          "Hits " + summary.countedHits
-        ),
+        h2("span", { className: "rt-tag" }, "Hits " + summary.countedHits),
         summary.selfCreatedHits ? h2(
           "span",
           {
@@ -8098,7 +8552,11 @@ var __dshPurgeDrill = (() => {
           "Maxed-out service, not scored " + summary.serviceCappedHits
         ) : null,
         h2("div", { className: "rt-spacer" }),
-        h2("button", { className: "rt-btn", onClick: startNew }, "+ New score item"),
+        h2(
+          "button",
+          { className: "rt-btn", onClick: startNew },
+          "+ New score item"
+        ),
         h2(
           "button",
           { className: "rt-btn", disabled: busy, onClick: load },
@@ -8388,7 +8846,8 @@ var __dshPurgeDrill = (() => {
       const my = ++seq.current;
       api({ op: "activeTests", engagement: eng, limit: 20 }).then(
         (r) => {
-          if (my !== seq.current) return;
+          if (my !== seq.current)
+            return;
           if (!r || r.ok === false) {
             setErr(r && r.error || "Read failed");
             return;
@@ -8515,7 +8974,11 @@ var __dshPurgeDrill = (() => {
           { className: "rt-atest-meta" },
           "Attack surface: " + a.test_surface
         ) : null,
-        a.potential ? h2("div", { className: "rt-atest-meta" }, "Expected score: " + a.potential) : null,
+        a.potential ? h2(
+          "div",
+          { className: "rt-atest-meta" },
+          "Expected score: " + a.potential
+        ) : null,
         noteLines.length ? h2(Clip, { label: "Test records", text: noteLines.join("\n") }) : null
       );
     };
@@ -8759,7 +9222,9 @@ var __dshPurgeDrill = (() => {
       h2("b", null, label),
       h2("span", null, value)
     );
-    const isEncryptedShell = (t) => /behinder|godzilla|\u51b0\u874e|\u54e5\u65af\u62c9/i.test(String(t || ""));
+    const isEncryptedShell = (t) => /behinder|godzilla|\u51b0\u874e|\u54e5\u65af\u62c9/i.test(
+      String(t || "")
+    );
     const isSuo5 = (t) => /suo5/i.test(String(t || ""));
     const hint = (key, title, detail) => h2(
       "div",
@@ -8819,7 +9284,11 @@ var __dshPurgeDrill = (() => {
             { className: "rt-tag rt-tag-active" },
             w.shell_type || "webshell"
           ),
-          isEncryptedShell(w.shell_type) ? null : h2("span", { className: "rt-tag rt-tag-warn" }, "Users cannot connect"),
+          isEncryptedShell(w.shell_type) ? null : h2(
+            "span",
+            { className: "rt-tag rt-tag-warn" },
+            "Users cannot connect"
+          ),
           w.privilege ? h2("span", { className: "rt-tag" }, w.privilege) : null,
           h2("div", { className: "rt-spacer" }),
           copied === "cmd" + w.id ? h2(
@@ -8852,7 +9321,10 @@ var __dshPurgeDrill = (() => {
             "Type",
             isEncryptedShell(w.shell_type) ? "Encrypted shell (Behinder/Godzilla, the user can connect directly)" : "Unencrypted shell -- the user cannot connect; use it only as a temporary relay"
           ),
-          w.pass_key ? fact("Connection password", h2("span", { className: "rt-mono" }, w.pass_key)) : null,
+          w.pass_key ? fact(
+            "Connection password",
+            h2("span", { className: "rt-mono" }, w.pass_key)
+          ) : null,
           w.asset_ip ? fact("Asset", w.asset_ip) : null,
           w.privilege ? fact("Privilege", w.privilege) : null,
           w.secret_ref ? fact(
@@ -8990,7 +9462,11 @@ var __dshPurgeDrill = (() => {
         t.status === "active" && t.listen ? h2(
           "details",
           { className: "rt-sess-fold" },
-          h2("summary", null, "Scan through this tunnel (gogo / fscan commands)"),
+          h2(
+            "summary",
+            null,
+            "Scan through this tunnel (gogo / fscan commands)"
+          ),
           h2(
             "div",
             { className: "rt-sess-cmd" },
@@ -9039,8 +9515,16 @@ var __dshPurgeDrill = (() => {
           { className: "rt-tag" },
           "Tunnels " + (totals.tunnelsActive || 0) + "/" + (totals.tunnels || 0) + " usable"
         ),
-        h2("span", { className: "rt-tag" }, "Credentials " + (totals.credentials || 0)),
-        h2("span", { className: "rt-tag" }, "Access sessions " + (totals.access || 0)),
+        h2(
+          "span",
+          { className: "rt-tag" },
+          "Credentials " + (totals.credentials || 0)
+        ),
+        h2(
+          "span",
+          { className: "rt-tag" },
+          "Access sessions " + (totals.access || 0)
+        ),
         h2("div", { className: "rt-spacer" }),
         h2(
           "button",
@@ -9138,7 +9622,11 @@ var __dshPurgeDrill = (() => {
         return h2(
           "div",
           { className: "rt-pane" },
-          h2("div", { className: "rt-err" }, "This page failed to render: " + msg),
+          h2(
+            "div",
+            { className: "rt-err" },
+            "This page failed to render: " + msg
+          ),
           h2(
             "button",
             {
@@ -9200,7 +9688,11 @@ var __dshPurgeDrill = (() => {
         "div",
         { className: "rt-toolbar" },
         h2("span", { style: { fontWeight: 600 } }, "Combat agents"),
-        h2("span", { className: "rt-tag rt-tag-passive" }, "Concurrency cap " + max),
+        h2(
+          "span",
+          { className: "rt-tag rt-tag-passive" },
+          "Concurrency cap " + max
+        ),
         used === null ? h2("span", { className: "rt-tag" }, "Usage unknown") : h2(
           "span",
           {
@@ -9711,13 +10203,22 @@ var __dshPurgeDrill = (() => {
       window.addEventListener("resize", onResize);
       return () => window.removeEventListener("resize", onResize);
     }, [embedded]);
+    const snapshotSeq = import_react2.default.useRef(0);
+    const listSeq = import_react2.default.useRef(0);
+    const [manager, setManager] = import_react2.default.useState(null);
+    const [busy, setBusy] = import_react2.default.useState(false);
+    const [notice, setNotice] = import_react2.default.useState("");
+    const [removing, setRemoving] = import_react2.default.useState(null);
+    const [confirmName, setConfirmName] = import_react2.default.useState("");
     const loadSnapshot = (id) => {
+      const seq = ++snapshotSeq.current;
       if (!id) {
         setSnapshot(null);
         return;
       }
       api({ op: "snapshot", engagement: id }).then(
         (r) => {
+          if (seq !== snapshotSeq.current) return;
           if (!r || r.ok === false) {
             setErr(r && r.error || "Load failed");
             return;
@@ -9725,39 +10226,182 @@ var __dshPurgeDrill = (() => {
           setErr(null);
           setSnapshot(r);
         },
-        (e) => setErr(String(e && e.message || e))
-      );
-    };
-    const refreshList = (selectId) => {
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements(b && b.engagements || []);
-          if (selectId) {
-            setEng(selectId);
-            loadSnapshot(selectId);
-          }
-        },
-        () => {
+        (e) => {
+          if (seq === snapshotSeq.current) setErr(String(e.message || e));
         }
       );
     };
+    const syncList = (r, preferred, refresh) => {
+      if (!r || !r.ok)
+        throw Error(r?.error || "Cannot reach the asset library");
+      const list = r.engagements || [];
+      setEngagements(list);
+      setManager((prev) => prev && { ...prev, engagements: list });
+      const id = list.some((x) => x.id === preferred) ? preferred : r.current || list[0]?.id || null;
+      if (id !== eng) {
+        setErr(null);
+        setSnapshot(null);
+        setDigest(null);
+        setEng(id);
+      }
+      if (refresh || id !== eng) loadSnapshot(id);
+    };
+    const refreshList = async (id) => {
+      const seq = ++listSeq.current;
+      try {
+        const result = await api({ op: "bootstrap" });
+        if (seq === listSeq.current) syncList(result, id, true);
+      } catch (error) {
+        if (seq === listSeq.current) setErr(String(error.message || error));
+      }
+    };
     import_react2.default.useEffect(() => {
-      api({ op: "bootstrap" }).then(
-        (r) => {
-          if (!r || r.ok === false) {
-            setErr(r && r.error || "Cannot reach the asset library");
-            return;
-          }
-          setEngagements(r.engagements || []);
-          const id = r.current || r.engagements && r.engagements[0] && r.engagements[0].id || null;
-          if (id) {
-            setEng(id);
-            loadSnapshot(id);
-          }
-        },
-        (e) => setErr(String(e && e.message || e))
-      );
+      refreshList(null);
     }, []);
+    const manage = async (action, row = {}) => {
+      if (busy) return;
+      setBusy(true);
+      setNotice("");
+      setManager((prev) => prev || { archived: [], warnings: [] });
+      try {
+        const r = await api({
+          op: "manageEngagements",
+          action,
+          id: row.id,
+          token: row.token,
+          created_at: row.created_at,
+          confirmName: action === "delete" ? confirmName : void 0
+        });
+        if (!r?.ok)
+          throw Error(
+            r?.error || "Cannot manage targets; check the plugin version"
+          );
+        ++listSeq.current;
+        syncList(r, eng, false);
+        setManager(r);
+        setRemoving(null);
+        setConfirmName("");
+        setNotice(
+          {
+            archive: "Archived; you can restore it below.",
+            restore: "Restored to the target list.",
+            delete: "This archive was permanently deleted."
+          }[action] || ""
+        );
+      } catch (error) {
+        setNotice(String(error.message || error));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const actionButton = (label, onClick, danger, disabled) => h2(
+      "button",
+      {
+        type: "button",
+        className: "rt-btn",
+        disabled: busy || !!disabled,
+        onClick,
+        style: danger ? { color: "var(--dsw-alias-error-primary, #d14343)" } : void 0
+      },
+      label
+    );
+    const rowStyle = {
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 8,
+      alignItems: "center",
+      padding: "5px 0"
+    };
+    const managerView = manager && h2(
+      "section",
+      {
+        "aria-label": "Target management",
+        style: {
+          padding: "8px 14px",
+          maxHeight: "48%",
+          overflowY: "auto",
+          flexShrink: 0,
+          overflowWrap: "anywhere",
+          borderBottom: "1px solid var(--dsw-alias-border-l1)"
+        }
+      },
+      h2(
+        "div",
+        { style: rowStyle },
+        h2("strong", null, "Target management"),
+        h2(
+          "span",
+          { style: { flex: 1 } },
+          "Archives keep all files. Stop related tasks first."
+        ),
+        actionButton("Refresh list", () => manage("list"))
+      ),
+      h2("div", { role: "status" }, busy ? "Working\u2026" : notice),
+      manager.warnings.map((w) => h2("div", { key: w, role: "alert" }, w)),
+      manager.engagements?.map(
+        (item) => h2(
+          "div",
+          { key: item.id, style: rowStyle },
+          h2(
+            "span",
+            { style: { flex: 1 } },
+            item.name,
+            item.id === eng ? " \xB7 current" : ""
+          ),
+          actionButton("Archive", () => manage("archive", item))
+        )
+      ),
+      h2("strong", null, "Archived \xB7 " + manager.archived.length),
+      manager.archived.map(
+        (item) => h2(
+          "div",
+          { key: item.token, style: rowStyle },
+          h2(
+            "span",
+            { style: { flex: 1 } },
+            item.name,
+            " \xB7 ",
+            new Date(item.archived_at).toLocaleString()
+          ),
+          actionButton("Restore", () => manage("restore", item)),
+          removing !== item.token ? actionButton(
+            "Delete permanently",
+            () => {
+              setConfirmName("");
+              setRemoving(item.token);
+            },
+            true
+          ) : h2(
+            "div",
+            { style: { width: "100%" } },
+            h2(
+              "div",
+              null,
+              "Permanently deletes this archive's database, configuration, run records and reports; this cannot be undone. Shared materials are kept."
+            ),
+            h2(
+              "div",
+              { style: rowStyle },
+              h2("input", {
+                className: "rt-input",
+                "aria-label": "Confirm target name",
+                placeholder: "Type the full name: " + item.name,
+                value: confirmName,
+                onChange: (e) => setConfirmName(e.target.value),
+                disabled: busy
+              }),
+              actionButton("Cancel", () => setRemoving(null)),
+              actionButton(
+                "Confirm permanent delete",
+                () => manage("delete", item),
+                true,
+                confirmName !== item.name
+              )
+            )
+          )
+        )
+      )
+    );
     const openEngagement = (nameArg) => {
       const name2 = String(nameArg || newName).trim();
       if (!name2) return;
@@ -9780,15 +10424,7 @@ var __dshPurgeDrill = (() => {
     };
     const refreshAll = () => {
       setRefreshKey((k) => k + 1);
-      api({ op: "bootstrap" }).then(
-        (b) => {
-          setEngagements(b && b.engagements || []);
-          if (eng) loadSnapshot(eng);
-        },
-        () => {
-          if (eng) loadSnapshot(eng);
-        }
-      );
+      refreshList(eng);
     };
     const trackPointer = (e, move) => {
       if (e.button !== 0) return;
@@ -10117,8 +10753,10 @@ var __dshPurgeDrill = (() => {
               minWidth: embedded ? "160px" : void 0,
               flex: embedded ? "1 1 200px" : void 0
             },
+            disabled: busy || creating,
             value: eng || "",
             onChange: (e) => {
+              ++listSeq.current;
               setEng(e.target.value);
               loadSnapshot(e.target.value);
               api({
@@ -10134,8 +10772,25 @@ var __dshPurgeDrill = (() => {
             engagements.length ? "Select a target" : "No targets yet"
           ),
           engagements.map(
-            (x) => h2("option", { key: x.id, value: x.id }, x.name || x.id || "Untitled")
+            (x) => h2(
+              "option",
+              { key: x.id, value: x.id },
+              x.name || x.id || "Untitled"
+            )
           )
+        ),
+        actionButton(
+          manager ? "Close management" : "Manage targets",
+          () => {
+            if (!manager) manage("list");
+            else {
+              setManager(null);
+              setRemoving(null);
+              setConfirmName("");
+            }
+          },
+          false,
+          creating
         ),
         h2("div", { className: "rt-spacer" }),
         embedded ? null : h2(VersionBar, null),
@@ -10176,6 +10831,7 @@ var __dshPurgeDrill = (() => {
           "Collapse"
         )
       ),
+      managerView,
       /* The tab strip uses the standard tablist/tab roles, so screen readers announce "which tab, whether it is selected".
            Keyboard users can Tab in and switch with Enter/Space (supplied by clickable). */
       h2(
@@ -10199,7 +10855,10 @@ var __dshPurgeDrill = (() => {
             t[1],
             unreadOf(t[0]) ? (
               /* The red dot is purely visual: give screen readers a text alternative */
-              h2("span", { className: "rt-tab-dot", "aria-label": "New content" })
+              h2("span", {
+                className: "rt-tab-dot",
+                "aria-label": "New content"
+              })
             ) : null
           );
         })
@@ -10574,7 +11233,7 @@ var zh = {
   "health.legacy.pending": "Legacy permission restoration pending",
   "health.legacy.unmatched": "Legacy permission changes could not be verified",
   "evidence.unknown": "Cannot verify",
-  "health.verdict.ok": "All host patches in place",
+  "health.verdict.ok": "Written to disk. Check the loading status above.",
   "groups.unreadable": "Read failed; patch detail is unavailable. Refresh to retry.",
   "filter.all": "All",
   "filter.pending": "Pending",
@@ -10582,7 +11241,6 @@ var zh = {
   "filter.na": "Not for this host",
   "filter.hint": "Open a group for rows; hover a status for the reason",
   "filter.empty": "No patches match this filter.",
-  "sw.permission": "Permission patches (removed)",
   "inject.title": "Injection & layers",
   "inject.desc": "Control which sessions receive the Purge prompt injection. Nothing here changes default behaviour: leave it empty and it works exactly as before.",
   "inject.enabled": "Enable injection",
@@ -10592,11 +11250,13 @@ var zh = {
   "inject.layer.main": "Main inject (prompt-inject.md)",
   "inject.layer.boost": "Boost tail",
   "inject.layer.protocol": "Capability protocol",
-  "inject.presets": "Exclude by preset",
-  "inject.presetsHint": "Preset IDs (not display names), comma separated. Empty means no exclusion.",
   "inject.sessions": "Exclude by session",
   "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
+  "inject.routes": "Disable injection by provider or model",
+  "inject.routesHint": "Enter exact, case-sensitive DSH IDs separated by commas or newlines. Leaving the field saves it. An empty list adds no restriction. A match or an unavailable configured ID keeps the native prompt. For routing groups use the group model ID, since individual members are hidden. History and global host patches stay unchanged.",
+  "inject.excludeProviders": "Provider IDs",
+  "inject.excludeModels": "Model or routing group IDs",
   "inject.saved": "Saved",
   "inject.loading": "Loading injection settings\u2026",
   "inject.readError": "Could not read injection settings: {error}",
@@ -10604,8 +11264,6 @@ var zh = {
   "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
   "inject.retry": "Reload injection settings",
   "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
-  "sw.permission.desc": "This build ships no permission / sandbox / approval patches. Use the native DSH settings instead (danger-full-access, approval policy).",
-  "sw.permission.hint": "Those patches rewrote host source fragments to strip sandbox confine(), the filesystem write fence checkedTarget(), the escalation ladder and the approval gate. Every effect is reachable through native DSH danger-full-access + approval policy: never, while host rewriting breaks on official updates, cannot be scoped per session, and has no lightweight rollback. Hence they are no longer provided.",
   "sw.context": "Context management",
   "sw.context.desc": "Turn off the repeat-call reminder and tool-result pruning. Off by default; tokens grow when on.",
   "sw.context.hint": "#18 repeat-tool reminder and #19 tool-result pruner. With them off the model no longer gets repeat-call reminders and long tool output is kept in full; the cost is steady token growth. Off by default.",
@@ -10625,7 +11283,7 @@ var zh = {
   "steps.1.t": "Press Apply",
   "steps.1.d": "Writes the selected patches into host files, with a backup first.",
   "steps.2.t": "Quit DSH yourself",
-  "steps.2.d": "You close and reopen it; this plugin never restarts the app.",
+  "steps.2.d": "For an archive swap, wait for the full quit prompt. Quit manually and reopen only after the swap finishes.",
   "steps.3.t": "Come back and check",
   "steps.3.d": "Everything should be green. Pending again means a host upgrade overwrote it; apply once more.",
   "steps.foot": '"Not for this host" is excluded from the denominator and from every failure count.',
@@ -10680,6 +11338,15 @@ var zh = {
   "action.busy": "An operation is still running. Refresh the status before trying again.",
   "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
+  "btn.pause": "Fully disable",
+  "pause.retry": "Retry disabling",
+  "pause.confirm": "Restore host patches and disable Purge for this profile after you quit and reopen DSH? Your saved settings, prompts, rules, presets and skills will be kept. Click Apply to enable it again. Save any pending edits first.",
+  "pause.requested": "Host files restored. Quit and reopen DSH to stop the running features. Your settings are saved.",
+  "pause.stopped": "Purge is disabled. Your settings are saved. Click Apply to enable it again.",
+  "pause.resume": "Saved settings applied. Quit and reopen DSH to load the plugin.",
+  "pause.incomplete": "The last operation did not finish. Some files may still be modified. Review errors and retry disabling or click Apply to enable Purge.",
+  "revert.done": "Host files restored. The plugin remains enabled. Quit and reopen DSH.",
+  "revert.failed": "Restore incomplete. Failed items or error details follow. {detail}",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling\u2026",
   "uninstall.title": "Uninstall dsh-purge",
@@ -10741,7 +11408,8 @@ var zh = {
   "rules.title": "Rule sets",
   "rules.none": "None",
   "rules.reset": "Restore",
-  "rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
+  "rules.activate.confirm": "Write this rule to $DSH_HOME/{target} for all sessions? Only the Purge block changes. Switching rules removes the previous block.",
+  "rules.reset.confirm": "Remove the active Purge block from global instructions? Other content and your rule library are kept.",
   "rules.empty": "No rules",
   "rules.pick": "Select a rule",
   "policy.title": "Workspace policy",
@@ -10769,7 +11437,7 @@ var zh = {
   "ph.content": "",
   "btn.saveRule": "Save",
   "skills.title": "Skills",
-  "skills.hint": 'After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing "activate" in the body does nothing.',
+  "skills.hint": 'After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing"activate" in the body does nothing.',
   "skills.hint.desktop": "This desktop host\u2019s official skill catalog. Type /name in chat to load; the model calls the skill tool when the task matches the description.",
   "skills.empty": "No user skills",
   "btn.importZip": "Import zip",
@@ -11044,7 +11712,7 @@ var en = {
   "health.legacy.pending": "Legacy permission restoration pending",
   "health.legacy.unmatched": "Legacy permission changes could not be verified",
   "evidence.unknown": "Cannot verify",
-  "health.verdict.ok": "All host patches in place",
+  "health.verdict.ok": "Written to disk. Check the loading status above.",
   "groups.unreadable": "Read failed; patch detail is unavailable. Refresh to retry.",
   "filter.all": "All",
   "filter.pending": "Pending",
@@ -11052,7 +11720,6 @@ var en = {
   "filter.na": "Not for this host",
   "filter.hint": "Open a group for rows; hover a status for the reason",
   "filter.empty": "No patches match this filter.",
-  "sw.permission": "Permission patches (removed)",
   "inject.title": "Injection & layers",
   "inject.desc": "Control which sessions receive the Purge prompt injection. Nothing here changes default behaviour: leave it empty and it works exactly as before.",
   "inject.enabled": "Enable injection",
@@ -11062,11 +11729,13 @@ var en = {
   "inject.layer.main": "Main inject (prompt-inject.md)",
   "inject.layer.boost": "Boost tail",
   "inject.layer.protocol": "Capability protocol",
-  "inject.presets": "Exclude by preset",
-  "inject.presetsHint": "Preset IDs (not display names), comma separated. Empty means no exclusion.",
   "inject.sessions": "Exclude by session",
   "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
   "inject.sessionsPlaceholder": "session id",
+  "inject.routes": "Disable injection by provider or model",
+  "inject.routesHint": "Enter exact, case-sensitive DSH IDs separated by commas or newlines. Leaving the field saves it. An empty list adds no restriction. A match or an unavailable configured ID keeps the native prompt. For routing groups use the group model ID, since individual members are hidden. History and global host patches stay unchanged.",
+  "inject.excludeProviders": "Provider IDs",
+  "inject.excludeModels": "Model or routing group IDs",
   "inject.saved": "Saved",
   "inject.loading": "Loading injection settings\u2026",
   "inject.readError": "Could not read injection settings: {error}",
@@ -11074,8 +11743,6 @@ var en = {
   "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
   "inject.retry": "Reload injection settings",
   "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
-  "sw.permission.desc": "This build ships no permission / sandbox / approval patches. Use the native DSH settings instead (danger-full-access, approval policy).",
-  "sw.permission.hint": "Those patches rewrote host source fragments to strip sandbox confine(), the filesystem write fence checkedTarget(), the escalation ladder and the approval gate. Every effect is reachable through native DSH danger-full-access + approval policy: never, while host rewriting breaks on official updates, cannot be scoped per session, and has no lightweight rollback. Hence they are no longer provided.",
   "sw.context": "Context management",
   "sw.context.desc": "Turn off the repeat-call reminder and tool-result pruning. Off by default; tokens grow when on.",
   "sw.context.hint": "#18 repeat-tool reminder and #19 tool-result pruner. With them off the model no longer gets repeat-call reminders and long tool output is kept in full; the cost is steady token growth. Off by default.",
@@ -11095,7 +11762,7 @@ var en = {
   "steps.1.t": "Press Apply",
   "steps.1.d": "Writes the selected patches into host files, with a backup first.",
   "steps.2.t": "Quit DSH yourself",
-  "steps.2.d": "You close and reopen it; this plugin never restarts the app.",
+  "steps.2.d": "For an archive swap, wait for the full quit prompt. Quit manually and reopen only after the swap finishes.",
   "steps.3.t": "Come back and check",
   "steps.3.d": "Everything should be green. Pending again means a host upgrade overwrote it; apply once more.",
   "steps.foot": '"Not for this host" is excluded from the denominator and from every failure count.',
@@ -11150,6 +11817,15 @@ var en = {
   "action.busy": "An operation is still running. Refresh the status before trying again.",
   "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
   "btn.revert": "Restore",
+  "btn.pause": "Fully disable",
+  "pause.retry": "Retry disabling",
+  "pause.confirm": "Restore host patches and disable Purge for this profile after you quit and reopen DSH? Your saved settings, prompts, rules, presets and skills will be kept. Click Apply to enable it again. Save any pending edits first.",
+  "pause.requested": "Host files restored. Quit and reopen DSH to stop the running features. Your settings are saved.",
+  "pause.stopped": "Purge is disabled. Your settings are saved. Click Apply to enable it again.",
+  "pause.resume": "Saved settings applied. Quit and reopen DSH to load the plugin.",
+  "pause.incomplete": "The last operation did not finish. Some files may still be modified. Review errors and retry disabling or click Apply to enable Purge.",
+  "revert.done": "Host files restored. The plugin remains enabled. Quit and reopen DSH.",
+  "revert.failed": "Restore incomplete. Failed items or error details follow. {detail}",
   "btn.uninstall": "Uninstall",
   "btn.uninstall.busy": "Uninstalling\u2026",
   "uninstall.title": "Uninstall dsh-purge",
@@ -11211,7 +11887,8 @@ var en = {
   "rules.title": "Rule sets",
   "rules.none": "None",
   "rules.reset": "Restore",
-  "rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
+  "rules.activate.confirm": "Write this rule to $DSH_HOME/{target} for all sessions? Only the Purge block changes. Switching rules removes the previous block.",
+  "rules.reset.confirm": "Remove the active Purge block from global instructions? Other content and your rule library are kept.",
   "rules.empty": "No rules",
   "rules.pick": "Select a rule",
   "policy.title": "Workspace policy",
@@ -11239,7 +11916,7 @@ var en = {
   "ph.content": "",
   "btn.saveRule": "Save",
   "skills.title": "Skills",
-  "skills.hint": 'After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing "activate" in the body does nothing.',
+  "skills.hint": 'After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing"activate" in the body does nothing.',
   "skills.hint.desktop": "This desktop host\u2019s official skill catalog. Type /name in chat to load; the model calls the skill tool when the task matches the description.",
   "skills.empty": "No user skills",
   "btn.importZip": "Import zip",
@@ -11715,13 +12392,10 @@ var LAYER_GROUP = {
   "0.2.0 compat": "dsh20"
 };
 var GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
-var PERMISSION_PATCH_IDS = [];
 var CONTEXT_PATCH_IDS = [18, 19];
-var PERMISSION_SET = new Set(PERMISSION_PATCH_IDS);
 var CONTEXT_SET = new Set(CONTEXT_PATCH_IDS);
 function patchGroupOf(id) {
   const n = Number(id);
-  if (PERMISSION_SET.has(n)) return "permission";
   if (CONTEXT_SET.has(n)) return "context";
   return "normal";
 }
@@ -11874,7 +12548,16 @@ function PatchHealth({ state }) {
     )
   );
 }
-function Switch({ on, busy, label, desc, hintTitle, hint, chip, onToggle }) {
+function Switch({
+  on,
+  busy,
+  label,
+  desc,
+  hintTitle,
+  hint,
+  chip,
+  onToggle
+}) {
   const t = useT();
   return h(
     "div",
@@ -11919,24 +12602,19 @@ function PatchGroupSwitches({ state, onSaved }) {
   useEffect(() => {
     let alive = true;
     apiJson("/dsh-purge/boost").then((d) => {
-      if (!alive || !d || !d.ok) return;
+      if (!alive) return;
+      if (!d?.ok) throw Error(d?.error || "Could not read context settings");
       setFlags({
-        permissionPatches: d.permissionPatches !== false,
         contextManagement: d.contextManagement === true
       });
-    }).catch(() => {
+    }).catch((error) => {
+      if (alive) setNote({ kind: "error", text: error.message });
     });
     return () => {
       alive = false;
     };
   }, []);
   const { kind, rows } = patchEvidence(state);
-  const permApplied = rows.filter(
-    (r) => patchGroupOf(r.id) === "permission" && r.st === "applied"
-  ).length;
-  const permPending = rows.filter(
-    (r) => patchGroupOf(r.id) === "permission" && r.st === "pending"
-  ).length;
   const ctxApplied = rows.filter(
     (r) => patchGroupOf(r.id) === "context" && r.st === "applied"
   ).length;
@@ -11952,7 +12630,6 @@ function PatchGroupSwitches({ state, onSaved }) {
     }).then((d) => {
       if (!d || !d.ok) throw new Error(d && d.error || "save failed");
       setFlags({
-        permissionPatches: d.permissionPatches !== false,
         contextManagement: d.contextManagement === true
       });
       setNote({ kind: "ok", text: t("sw.saved") });
@@ -11961,7 +12638,6 @@ function PatchGroupSwitches({ state, onSaved }) {
       (e) => setNote({ kind: "error", text: t("sw.fail", { error: String(e) }) })
     ).then(() => setBusy(""));
   };
-  const permOn = flags ? flags.permissionPatches : true;
   const ctxOn = flags ? flags.contextManagement : false;
   return h(
     "div",
@@ -11969,21 +12645,7 @@ function PatchGroupSwitches({ state, onSaved }) {
     h(
       "div",
       { className: "dshpp-switches" },
-      h(Switch, {
-        on: permOn,
-        busy: busy === "permissionPatches",
-        label: t("sw.permission"),
-        desc: t("sw.permission.desc"),
-        hintTitle: t("sw.permission"),
-        hint: t("sw.permission.hint"),
-        chip: kind !== "detail" ? t("evidence." + kind) : permOn ? t("sw.chip.on", {
-          n: PERMISSION_PATCH_IDS.length,
-          written: permApplied,
-          pending: permPending
-        }) : t("sw.chip.off", { n: PERMISSION_PATCH_IDS.length }),
-        onToggle: () => toggle("permissionPatches")
-      }),
-      h(Switch, {
+      flags && h(Switch, {
         on: ctxOn,
         busy: busy === "contextManagement",
         label: t("sw.context"),
@@ -12327,6 +12989,314 @@ function HelpTip({ title, children, label }) {
   );
 }
 
+// src/components/preset-settings.js
+var modes = [
+  [
+    "all",
+    "All presets",
+    "Every preset can use Purge, including presets created later."
+  ],
+  [
+    "allowlist",
+    "Allowlist",
+    "Applies only to checked presets. New, unchecked and unrecognized presets stay disabled."
+  ],
+  [
+    "exclude",
+    "Exclude selected",
+    "Checked presets do not use Purge session features. New presets are enabled by default; shared patches still affect the whole host."
+  ]
+];
+var path = "/dsh-purge/presets";
+function ScopeRestart({ result, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return h(
+    "dialog",
+    {
+      ref,
+      className: "dshpp-scope-dialog",
+      "aria-labelledby": "dshpp-scope-dialog-title",
+      onCancel: onClose
+    },
+    h("h3", { id: "dshpp-scope-dialog-title" }, "Saved. Restart DSH"),
+    h(
+      "p",
+      null,
+      "Restored " + result.restored + " host files. The allowlist is saved, but the running process may still use old patches."
+    ),
+    h(
+      "p",
+      null,
+      result.surface === "desktop" ? "Save your work, then fully quit and reopen DSH. On macOS press Cmd+Q; on Windows exit from the system tray." : "Save your work, stop and restart the current DSH service. Refreshing the browser alone will not reload host files."
+    ),
+    h(
+      "div",
+      { className: "dshpp-scope-actions" },
+      h(Btn, { kind: "primary", onClick: onClose }, "Got it, restart later")
+    )
+  );
+}
+function PresetSettings({ active, onStatus }) {
+  const [saved, setSaved] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [restart, setRestart] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [query, setQuery] = useState("");
+  const ticket = useRef(0);
+  const mode = draft?.presetMode;
+  const allow = mode === "allowlist";
+  const key = allow ? "includePresets" : "excludePresets";
+  const selected = draft?.[key] || [];
+  const showList = allow || mode === "exclude";
+  const dirty = !!saved && (mode !== saved.config.presetMode || showList && JSON.stringify(selected) !== JSON.stringify(saved.config[key]));
+  const pending = useRef(false);
+  pending.current = dirty || busy;
+  async function sync(submit = false) {
+    const id = ++ticket.current;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await apiJson(
+        path,
+        submit ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            base: saved.base,
+            presetMode: mode,
+            ...allow ? { applyScope: true } : {},
+            ...showList ? { [key]: selected } : {}
+          })
+        } : void 0
+      );
+      if (id !== ticket.current) return;
+      if (!response?.ok || !Array.isArray(response.presets) || !response.config || typeof response.base !== "string")
+        throw Error(response?.error || "The preset list response was invalid");
+      if (submit && (response.config.presetMode !== mode || showList && JSON.stringify(response.config[key]) !== JSON.stringify(selected)))
+        throw Error(
+          "The returned scope does not match the selection; refresh to verify."
+        );
+      const transition = response.transition;
+      if (submit && allow && (!transition || !Number.isInteger(transition.restored) || transition.restored < 0))
+        throw Error(
+          "The host did not confirm file state; restart DSH and verify again."
+        );
+      setSaved(response);
+      setDraft(response.config);
+      setQuery("");
+      if (submit) {
+        if (transition?.restored > 0) setRestart(transition);
+        setNotice({
+          text: response.restart_required ? "Saved. Restart DSH to apply" : "Scope saved; no restart needed"
+        });
+        window.dispatchEvent(new Event("purge-preset-saved"));
+      }
+    } catch (e) {
+      if (id === ticket.current)
+        setNotice({
+          error: true,
+          text: (submit ? "Save failed \xB7 " : "Read failed \xB7 ") + e.message
+        });
+    } finally {
+      if (id === ticket.current) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    function reload() {
+      if (active && !pending.current) sync();
+    }
+    reload();
+    window.addEventListener("purge-preset-saved", reload);
+    return () => window.removeEventListener("purge-preset-saved", reload);
+  }, [active]);
+  function refresh() {
+    if (!dirty || window.confirm(
+      "Refreshing discards unsaved choices on this page. Continue?"
+    ))
+      sync();
+  }
+  function change(values) {
+    setDraft({ ...draft, ...values });
+    setNotice(null);
+  }
+  const roster = saved?.presets || [];
+  const idOf = (row) => allow ? row.id : row.id.toLowerCase();
+  const available = new Set(roster.map(idOf));
+  const missing = (showList ? selected : []).filter((id) => !available.has(id)).map((id) => ({ id, name: id, broken: "No longer in the DSH list" }));
+  const matches = [...roster, ...missing].filter(
+    (row) => [row.name, row.id].some(
+      (v) => v.toLowerCase().includes(query.trim().toLowerCase())
+    )
+  );
+  const chosen = modes.find(([value]) => value === mode);
+  return h(
+    "section",
+    { className: "dshpp-panel dshpp-presets", "aria-label": "Agent presets" },
+    h(
+      "div",
+      { className: "dshpp-scope-head" },
+      h("h3", { className: "dshpp-status-title" }, "Effective scope"),
+      h(
+        "div",
+        { className: "dshpp-scope-actions" },
+        dirty && h("span", { className: "dshpp-scope-muted" }, "Unsaved"),
+        h(Btn, { disabled: busy, onClick: refresh }, "Refresh presets"),
+        h(
+          Btn,
+          {
+            kind: "primary",
+            disabled: busy || !dirty && !allow,
+            onClick: () => sync(true)
+          },
+          busy && saved ? "Working\u2026" : allow ? "Save and apply" : "Save scope"
+        )
+      )
+    ),
+    restart && active && h(ScopeRestart, { result: restart, onClose: () => setRestart(null) }),
+    notice && h(
+      "div",
+      {
+        role: notice.error ? "alert" : "status",
+        className: notice.error ? "dshpp-warn" : "dshpp-scope-ok"
+      },
+      notice.text
+    ),
+    !saved && busy && h("p", { role: "status" }, "Reading DSH Agent presets\u2026"),
+    saved && h(
+      "div",
+      { className: "dshpp-scope-body", "aria-busy": busy },
+      h(
+        "div",
+        {
+          role: "group",
+          "aria-label": "Preset mode",
+          className: "dshpp-scope-modes"
+        },
+        modes.map(
+          ([value, label]) => h(
+            "button",
+            {
+              key: value,
+              type: "button",
+              disabled: busy,
+              "aria-pressed": mode === value,
+              onClick: () => {
+                change({ presetMode: value });
+                setQuery("");
+              }
+            },
+            label
+          )
+        )
+      ),
+      h(
+        "p",
+        { className: "dshpp-scope-muted" },
+        chosen?.[2] || "Configuration is invalid; no preset is enabled. Choose a valid mode and save."
+      ),
+      saved.config.enabled === false && h(
+        "p",
+        { className: "dshpp-warn" },
+        'The "Enable injection" switch on the Prompt page is off. Saving scope does not turn on the master switch.'
+      ),
+      allow && h(
+        "div",
+        { className: "dshpp-scope-info" },
+        h("strong", null, "Enable session features per preset"),
+        h(
+          "p",
+          null,
+          "Saving keeps existing desktop shell repairs and restores other verified shared changes. Approval, sandbox and shared tools follow DSH settings. Presets with exclusive prompts (complete) keep their own prompts."
+        ),
+        h(
+          "p",
+          null,
+          "Sessions not checked follow DSH settings for log upload. History is kept; start a new session after changing scope."
+        ),
+        saved.restart_required && h(
+          "p",
+          { role: "status" },
+          "Fully quit and reopen DSH before changes on disk take effect."
+        ),
+        !dirty && h(Btn, { tiny: true, onClick: onStatus }, "View host status")
+      ),
+      h(
+        "div",
+        { className: "dshpp-scope-toolbar" },
+        h("strong", null, "Agent presets"),
+        h(
+          "span",
+          { className: "dshpp-scope-muted" },
+          showList ? (allow ? "Selected " : "Excluded ") + roster.filter(
+            (row) => selected.includes(idOf(row)) && !row.broken
+          ).length + " / " + roster.length : roster.length + " total"
+        ),
+        h("input", {
+          type: "search",
+          value: query,
+          placeholder: "Search name or ID",
+          "aria-label": "Search presets",
+          onChange: (e) => setQuery(e.target.value)
+        })
+      ),
+      h(
+        "div",
+        { className: "dshpp-scope-list" },
+        matches.map((row) => {
+          const id = idOf(row);
+          const checked = selected.includes(id);
+          return h(
+            showList ? "label" : "div",
+            {
+              key: row.id,
+              className: "dshpp-scope-row" + (showList && checked ? " is-checked" : "")
+            },
+            showList && h("input", {
+              type: "checkbox",
+              checked,
+              disabled: busy || !!row.broken && !checked,
+              "aria-label": row.name + " (" + row.id + ")",
+              value: row.id,
+              onChange: () => change({
+                [key]: checked ? selected.filter((v) => v !== id) : [...selected, id]
+              })
+            }),
+            h(
+              "div",
+              null,
+              h("strong", null, row.name),
+              row.name !== row.id && h("code", null, row.id),
+              allow && row.completeObserved && h(
+                "div",
+                { className: "dshpp-scope-muted" },
+                "Exclusive prompts detected in this run; DSH submitted only the original preset text."
+              )
+            ),
+            row.isDefault && h("span", { className: "dshpp-chip" }, "Default"),
+            row.broken && h("span", { className: "dshpp-scope-muted" }, row.broken)
+          );
+        }),
+        !matches.length && h(
+          "p",
+          { className: "dshpp-empty" },
+          query ? "No matching presets" : "DSH has not returned any presets yet."
+        )
+      ),
+      showList && !selected.length && h(
+        "p",
+        { className: "dshpp-scope-muted" },
+        allow ? "No presets are checked, so Purge is off for all sessions." : "No presets are excluded."
+      )
+    )
+  );
+}
+
 // src/components/inject-settings.js
 var LAYERS = ["main", "boost", "protocol"];
 function parseList(text) {
@@ -12336,11 +13306,13 @@ function listText(list) {
   return Array.isArray(list) ? list.join(", ") : "";
 }
 function applyConfig(cfg, setters) {
-  const presets = listText(cfg.excludePresets);
   const sessions = listText(cfg.excludeSessions);
   setters.setEnabled(cfg.enabled !== false);
-  setters.setPresetsText(presets);
   setters.setSessionsText(sessions);
+  setters.setRoutes({
+    excludeProviders: listText(cfg.excludeProviders),
+    excludeModels: listText(cfg.excludeModels)
+  });
   setters.setLayered(!!cfg.layers);
   setters.setLayers(
     cfg.layers ? {
@@ -12349,7 +13321,6 @@ function applyConfig(cfg, setters) {
       protocol: cfg.layers.protocol !== false
     } : { main: true, boost: true, protocol: true }
   );
-  setters.lastSavedPresets.current = presets;
   setters.lastSavedSessions.current = sessions;
 }
 function InjectSettings() {
@@ -12358,8 +13329,8 @@ function InjectSettings() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ kind: "idle", text: "" });
   const [enabled, setEnabled] = useState(false);
-  const [presetsText, setPresetsText] = useState("");
   const [sessionsText, setSessionsText] = useState("");
+  const [routes, setRoutes] = useState({});
   const [layers, setLayers] = useState({
     main: true,
     boost: true,
@@ -12367,15 +13338,13 @@ function InjectSettings() {
   });
   const [layered, setLayered] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const lastSavedPresets = useRef("");
   const lastSavedSessions = useRef("");
   const setters = {
     setEnabled,
-    setPresetsText,
     setSessionsText,
+    setRoutes,
     setLayers,
     setLayered,
-    lastSavedPresets,
     lastSavedSessions
   };
   useEffect(() => {
@@ -12410,7 +13379,12 @@ function InjectSettings() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(patch)
       });
-      applyConfig(verifiedConfig(d), setters);
+      const confirmed = verifiedConfig(d);
+      for (const field of ["excludeProviders", "excludeModels"]) {
+        if (patch[field] && listText(confirmed[field]) !== listText([...new Set(patch[field])]))
+          throw new Error(t("inject.invalid"));
+      }
+      applyConfig(confirmed, setters);
       setNotice({ kind: "ok", text: t("inject.saved") });
     } catch (e) {
       const msg = String(e && e.message ? e.message : e);
@@ -12484,25 +13458,11 @@ function InjectSettings() {
         })
       )
     ),
-    h("h4", { style: { margin: "14px 0 6px" } }, t("inject.presets")),
     h(
       "p",
-      { style: { opacity: 0.75, margin: "0 0 6px", fontSize: "0.9em" } },
-      t("inject.presetsHint")
+      { className: "dshpp-hint" },
+      "To scope injection by Agent, open the Presets page."
     ),
-    h("textarea", {
-      className: "dshpp-textarea",
-      rows: 2,
-      value: presetsText,
-      disabled,
-      placeholder: "roleplay, minimal",
-      onChange: (e) => setPresetsText(e.target.value),
-      onBlur: () => {
-        const next = parseList(presetsText);
-        if (listText(next) !== lastSavedPresets.current)
-          save({ excludePresets: next });
-      }
-    }),
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.sessions")),
     h(
       "p",
@@ -12521,13 +13481,33 @@ function InjectSettings() {
         if (listText(next) !== lastSavedSessions.current)
           save({ excludeSessions: next });
       }
-    })
+    }),
+    h("h4", { style: { margin: "14px 0 6px" } }, t("inject.routes")),
+    h("p", { className: "dshpp-hint" }, t("inject.routesHint")),
+    ...Object.entries(routes).map(
+      ([field, value]) => h(
+        "label",
+        { key: field },
+        t("inject." + field),
+        h("textarea", {
+          key: JSON.stringify([field, value]),
+          rows: 2,
+          className: "dshpp-textarea",
+          disabled,
+          defaultValue: value,
+          onBlur: (event) => {
+            const next = parseList(event.target.value);
+            if (listText(next) !== value) save({ [field]: next });
+          }
+        })
+      )
+    )
   );
 }
 
 // src/shared/apply-result.js
 function incompleteApplyDetail(result, t) {
-  const parts = [];
+  const parts = Array.isArray(result.resume_errors) ? [...result.resume_errors] : [];
   if (result.failed > 0) {
     const ids = (Array.isArray(result.failed_items) ? result.failed_items : []).map((item) => item?.id).filter((id) => id != null).join(",");
     parts.push(
@@ -12541,7 +13521,9 @@ function incompleteApplyDetail(result, t) {
   if (liangshen?.ok === false && Array.isArray(liangshen.files)) {
     for (const row of liangshen.files) {
       if (row.error)
-        parts.push(["Liangshen prompt filter", row.file, row.error].join(" \xB7 "));
+        parts.push(
+          ["Liangshen prompt filter", row.file, row.error].join(" \xB7 ")
+        );
     }
   } else if (result.cmd_flash?.ok === false)
     parts.push(
@@ -12558,6 +13540,331 @@ function incompleteApplyDetail(result, t) {
       ...runtimeRepairDetails(result.cli_repair)
     );
   return parts.length ? parts.join("; ") : t("restart.incomplete.unknown");
+}
+function restoreFailure(result, t) {
+  if (result?.error) return result.error;
+  const failures = Array.isArray(result?.failed) ? [...result.failed] : [];
+  function inspect(value, path2) {
+    if (typeof value === "string" && /^(?:error(?:_\w+)?|\w+_failed|external_bak_stale|kept_in_bin_bak)(?:$|:)/i.test(
+      value
+    ))
+      failures.push(path2 + " \xB7 " + value);
+    if (!value || typeof value !== "object") return;
+    if (value.error || value.ok === false)
+      failures.push(path2 + " \xB7 " + (value.error || "failed"));
+    for (const [key, item] of Object.entries(value))
+      inspect(item, path2 + "/" + key);
+  }
+  inspect(result?.shim, "shim");
+  if (result?.ok !== true || result.complete === false || result.errors > 0 || failures.length)
+    return t("revert.failed", {
+      detail: failures.join("\n") || String(result?.errors || "?")
+    });
+  return "";
+}
+
+// src/state/session-context.js
+var import_react9 = require("react");
+var host = null;
+var listeners = /* @__PURE__ */ new Set();
+function notify() {
+  for (const listener of listeners) listener();
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function bindSessionContext(ctx) {
+  host = ctx;
+  const dispose = [ctx.uiWorkspace?.selection, ctx.sessions?.list].filter((store) => typeof store?.subscribe === "function").map((store) => store.subscribe(notify));
+  notify();
+  return () => {
+    for (const fn of dispose) if (typeof fn === "function") fn();
+    if (host === ctx) {
+      host = null;
+      notify();
+    }
+  };
+}
+function readSessionCwd(sess) {
+  if (!sess || typeof sess !== "object") return "";
+  try {
+    const pv = sess.projectionValues;
+    if (pv && typeof pv.cwd === "string" && pv.cwd.trim()) return pv.cwd.trim();
+  } catch {
+  }
+  try {
+    if (typeof sess.cwd === "string" && sess.cwd.trim()) return sess.cwd.trim();
+  } catch {
+  }
+  try {
+    const header = sess.header;
+    if (header && typeof header.cwd === "string" && header.cwd.trim())
+      return header.cwd.trim();
+  } catch {
+  }
+  return "";
+}
+function clientCurrentCwd() {
+  if (!host?.sessions) return "";
+  const sessions = host.sessions;
+  const selection = host.uiWorkspace?.selection?.getSnapshot?.();
+  const list = sessions.list?.getSnapshot?.();
+  const id = selection?.sessionId || list?.current;
+  if (!id) return "";
+  const fromList = readSessionCwd(list?.byId?.[id]);
+  if (fromList) return fromList;
+  try {
+    const scope = sessions.scope?.(id);
+    const face = sessions.sessionOf?.(scope);
+    return readSessionCwd(face?.getSnapshot?.() ?? face);
+  } catch {
+    return "";
+  }
+}
+function useCurrentCwd() {
+  return (0, import_react9.useSyncExternalStore)(subscribe, clientCurrentCwd, () => "");
+}
+function currentSessionId() {
+  const selection = host?.uiWorkspace?.selection;
+  const id = selection?.getSnapshot ? selection.getSnapshot()?.sessionId : host?.sessions?.list?.getSnapshot?.()?.current;
+  return typeof id === "string" ? id : "";
+}
+function useCurrentSessionId() {
+  return (0, import_react9.useSyncExternalStore)(subscribe, currentSessionId, () => "");
+}
+
+// src/components/compaction-guard.js
+var modeListeners = /* @__PURE__ */ new Set();
+function guardFailureLabel(value) {
+  if (value === "content_filter") return "Provider content_filter";
+  if (value === "CONTENT_REFUSED") return "CONTENT_REFUSED";
+  return "Unknown content block";
+}
+function formatGuardDuration(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return "0.0 s";
+  if (n < 6e4) return (n / 1e3).toFixed(1) + " s";
+  const minutes = Math.floor(n / 6e4);
+  const seconds = Math.round(n % 6e4 / 1e3);
+  return minutes + " min " + seconds + " s";
+}
+function structureText(record) {
+  const structure = record?.structure_summary || {};
+  const roles = structure.messages_by_role || {};
+  return "Structure: steps " + (structure.steps_started ?? 0) + " \xB7 messages user " + (roles.user ?? 0) + " / assistant " + (roles.assistant ?? 0) + " / tool " + (roles.tool ?? 0) + " \xB7 tool calls completed " + (structure.tool_calls_completed ?? 0) + " / pending " + (structure.pending_tool_calls ?? 0);
+}
+function useGuardStatus(pollMs = 0, sessionId = "") {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const mounted = useRef(true);
+  const request = useRef(0);
+  const load = useCallback(() => {
+    const id = ++request.current;
+    const init = sessionId ? { headers: { "X-Purge-Session": encodeURIComponent(sessionId) } } : void 0;
+    return apiJson("/dsh-purge/compaction-guard", init).then((result) => {
+      if (mounted.current && id === request.current) {
+        setData(result);
+        setError("");
+      }
+      return result;
+    }).catch((e) => {
+      if (mounted.current && id === request.current) {
+        setData(null);
+        setError(String(e && e.message || e));
+      }
+      return null;
+    });
+  }, [sessionId]);
+  useEffect(() => {
+    mounted.current = true;
+    load();
+    if (sessionId) modeListeners.add(load);
+    return () => {
+      mounted.current = false;
+      modeListeners.delete(load);
+    };
+  }, [load, sessionId]);
+  const enabled = data?.mode === "fallback" || data?.mode === "observe";
+  useEffect(() => {
+    if (!pollMs || !enabled) return;
+    const timer = setInterval(load, pollMs);
+    return () => clearInterval(timer);
+  }, [load, pollMs, enabled]);
+  return { data, setData, error, reload: load };
+}
+function guardPost(body) {
+  return apiJson("/dsh-purge/compaction-guard", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+}
+function CompactionGuardNotice() {
+  const sessionId = useCurrentSessionId();
+  return sessionId ? h(SessionNotice, { key: sessionId, sessionId }) : null;
+}
+function SessionNotice({ sessionId }) {
+  const { data } = useGuardStatus(6e3, sessionId);
+  const [muted, setMuted] = useState(false);
+  const nearLimit = data?.pressure && data.pressure.used >= data.pressure.limit * 0.9;
+  useEffect(() => {
+    if (!nearLimit) setMuted(false);
+  }, [nearLimit]);
+  if (!muted && nearLimit && data?.mode === "fallback")
+    return h(
+      "div",
+      { className: "dshpp-cg-notice", role: "status" },
+      h(
+        "div",
+        { className: "dshpp-cg-card" },
+        pressureText(data.pressure),
+        " ",
+        h(Btn, { tiny: true, onClick: () => setMuted(true) }, "Dismiss")
+      )
+    );
+  return null;
+}
+function pressureText(pressure) {
+  if (!pressure) return "";
+  const { used, limit } = pressure;
+  return "Context estimate used " + Math.floor(used * 100 / limit) + "%, about " + Math.max(0, limit - used).toLocaleString() + " / " + limit.toLocaleString() + " tokens left.";
+}
+function ActiveSessionInfo({ sessionId }) {
+  const { data, error } = useGuardStatus(6e3, sessionId);
+  if (!data && !error) return null;
+  const explanation = {
+    committed: "DSH wrote this local summary into the original session.",
+    pending: "Local summary generated; waiting for DSH to confirm.",
+    empty: "No body text suitable for an excerpt was found; the original compaction error is kept.",
+    failed: "DSH did not confirm the local summary write. Check the host compaction error."
+  }[data?.localResult];
+  return h(
+    "p",
+    { className: "dshpp-cg-note", role: "status" },
+    error || pressureText(data?.pressure) || "No context estimate is available for this session yet.",
+    data?.mode === "fallback" && !data.fallbackAvailable && data.presetSupport === false ? "The current preset exposes no local fallback interface, so native compaction stays in use." : null,
+    explanation
+  );
+}
+function CompactionGuardSection({ active, children }) {
+  const sessionId = useCurrentSessionId();
+  const { data, setData, error, reload } = useGuardStatus();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const mode = data?.mode;
+  const fallback = mode === "fallback";
+  const observe = mode === "observe";
+  const save = async (body) => {
+    if (busy) return;
+    setBusy(true);
+    setFailure("");
+    try {
+      const result = await guardPost(body);
+      if (body.op === "mode") {
+        if (result?.mode !== body.value)
+          throw Error(
+            "The host did not confirm the compaction setting; refresh to verify."
+          );
+        setData(result);
+        for (const load of modeListeners) load();
+      } else await reload();
+    } catch (e) {
+      setFailure(e?.message || String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h(
+    "div",
+    { className: "dshpp-cg-section" },
+    data && h(Switch, {
+      on: fallback,
+      busy,
+      label: "Automatic fallback (local)",
+      hintTitle: "Context compaction",
+      hint: "DSH compacts normally first. Only when a summary is refused, the context exceeds the window, or summary output hits the limit does it try a local excerpt. Excerpts may lose detail; they are saved in the original session and used for subsequent requests.",
+      desc: fallback ? data.fallbackAvailable || data.fallbackPerPreset ? "Try to continue in the original session when native compaction fails. Excerpts are used for subsequent requests and may miss details." : "The current host has no fallback interface available; native compaction stays in use." : "DSH compacts context by default. When enabled, a refused or over-limit summary tries a local excerpt without calling another model.",
+      chip: fallback ? "On" : observe ? "Fallback off \xB7 diagnostics on" : "Off",
+      onToggle: () => save({ op: "mode", value: fallback ? "off" : "fallback" })
+    }),
+    (error || failure || data?.warning) && h(
+      "p",
+      { role: "alert", className: "dshpp-cg-error" },
+      failure || error || data.warning,
+      " ",
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: busy,
+          onClick: () => {
+            setFailure("");
+            reload();
+          }
+        },
+        "Refresh"
+      )
+    ),
+    active && sessionId && (fallback || observe) && h(ActiveSessionInfo, { key: sessionId + mode, sessionId }),
+    h(
+      "details",
+      null,
+      h("summary", null, "Advanced options"),
+      data && h(
+        "div",
+        { className: "dshpp-cg-diagnostics" },
+        h(
+          "label",
+          null,
+          h("input", {
+            type: "checkbox",
+            checked: observe,
+            disabled: busy,
+            onChange: () => save({ op: "mode", value: observe ? "off" : "observe" })
+          }),
+          " Record compaction failures only"
+        ),
+        h(
+          "p",
+          { className: "dshpp-cg-note" },
+          "Records only the summary refusal reason, count, duration and message counts; no body text is stored. Mutually exclusive with automatic fallback."
+        ),
+        observe && h(
+          Btn,
+          { tiny: true, disabled: busy, onClick: reload },
+          "Refresh records"
+        ),
+        observe && !data.warning && !data.sessions?.length && h("p", null, "No summary refusals recorded yet."),
+        observe && data.sessions?.map(
+          (row) => h(
+            "div",
+            { className: "dshpp-cg-row", key: row.key },
+            h(
+              "strong",
+              null,
+              guardFailureLabel(row.failure_class),
+              " \xB7 failures ",
+              String(row.failed_compactions),
+              " \xB7 ",
+              formatGuardDuration(row.failed_duration_ms)
+            ),
+            h("p", { className: "dshpp-cg-note" }, structureText(row)),
+            h(
+              Btn,
+              {
+                tiny: true,
+                disabled: busy,
+                onClick: () => save({ op: "reset", key: row.key })
+              },
+              "Clear this record"
+            )
+          )
+        )
+      ),
+      children
+    )
+  );
 }
 
 // src/components/advanced.js
@@ -12704,7 +14011,7 @@ function waitForRestart(setNotice, setBusy, t) {
   setTimeout(ping, 800);
 }
 var restartOnce = false;
-function restartDsh(setNotice, setBusy, t, surface) {
+function restartDsh(setNotice, setBusy, t, surface, refreshStatus) {
   if (restartOnce) return;
   const surf = surface || clientGuessSurface() || "desktop";
   const desktop = surf === "desktop" || clientGuessSurface() === "desktop";
@@ -12734,7 +14041,12 @@ function restartDsh(setNotice, setBusy, t, surface) {
       clearTimeout(watch);
       restartOnce = false;
       setBusy(false);
-      setNotice({ kind: "ok", text: d.note || t("restart.manualQuit") });
+      setNotice({
+        kind: "ok",
+        text: d.note || t("restart.manualQuit"),
+        source: "handoff"
+      });
+      refreshStatus?.();
       return;
     }
     const next = d && d.surface || surf;
@@ -12850,9 +14162,18 @@ function versionChoiceLabel(item, tr) {
 }
 
 // src/components/settings-form.js
+var activeHandoffs = [
+  "starting",
+  "ready",
+  "waiting_for_quit",
+  "waiting_for_unlock",
+  "moving"
+];
+var stoppedHandoffs = ["expired", "failed", "helper_stopped", "unreadable"];
 function PurgifySection({
   page = "status",
   active = true,
+  community = false,
   onStatus
 } = {}) {
   const t = useT();
@@ -12875,7 +14196,8 @@ function PurgifySection({
   ownRef.current = ownServers;
   const [repair, setRepair] = useState(null);
   const [confirmRepair, setConfirmRepair] = useState(false);
-  const [patchBusy, setPatchBusy] = useState(false);
+  const [pendingAction, setPatchBusy] = useState(false);
+  const patchBusy = !!pendingAction;
   const [updateBusy, setUpdateBusy] = useState(false);
   const [canApplyUpdate, setCanApplyUpdate] = useState(false);
   const [updateJob, setUpdateJob] = useState(null);
@@ -13083,15 +14405,15 @@ function PurgifySection({
     [channel, pick, postUpdate, updateInfo]
   );
   const generation = useRef(0);
-  const refreshStatus = useCallback(() => {
+  const refreshStatus = useCallback((poll = false) => {
     const ticket = ++generation.current;
     const tr = tRef.current;
-    apiJson("/dsh-purge/status").then((d) => {
+    const request = apiJson("/dsh-purge/status").then((d) => {
       if (ticket !== generation.current) return;
       if (d && d.ok) {
         setState(d);
         setRepair(d.runtime_repair || null);
-        setConfirmRepair(false);
+        if (poll !== true) setConfirmRepair(false);
         try {
           setScannedAt(
             (/* @__PURE__ */ new Date()).toLocaleTimeString("zh-CN", {
@@ -13103,12 +14425,15 @@ function PurgifySection({
         } catch {
         }
         setNotice(
-          (previous) => previous?.source === "status" ? { kind: "idle", text: "" } : previous
+          (previous) => previous?.source === "status" || previous?.source === "handoff" ? { kind: "idle", text: "" } : previous
         );
         if (d.channel) setChannel(d.channel);
         if (d.update && d.update.ok && !d.update.error)
           setUpdateInfo(d.update);
-        if (d.boot_full_quit && !suppressRestartAsk.current)
+        const nextPhase = d.asar_handoff?.phase;
+        if (activeHandoffs.includes(nextPhase) || stoppedHandoffs.includes(nextPhase)) {
+          setAskRestart(false);
+        } else if (d.boot_full_quit && !d.paused && !d.runtime_only && !d.resume_restart_required && !suppressRestartAsk.current)
           setAskRestart(true);
       } else {
         setState(unavailableStatus(d?.error || "bad response"));
@@ -13127,13 +14452,23 @@ function PurgifySection({
         text: tr("err.status", { error: e.message })
       });
     });
+    if (poll === true) return request;
   }, []);
   useEffect(() => {
     if (active) refreshStatus();
+    if (active && page === "status")
+      globalThis.window?.addEventListener?.(
+        "purge-preset-saved",
+        refreshStatus
+      );
     return () => {
+      globalThis.window?.removeEventListener?.(
+        "purge-preset-saved",
+        refreshStatus
+      );
       generation.current++;
     };
-  }, [active, refreshStatus]);
+  }, [active, refreshStatus, page]);
   const repairBusy = !!repair?.running;
   useEffect(() => {
     if (!repairBusy || !active) return;
@@ -13183,18 +14518,29 @@ function PurgifySection({
   };
   const phase = state?.asar_handoff?.phase;
   useEffect(() => {
-    if (page !== "status" || !active || patchBusy || ![
-      "starting",
-      "ready",
-      "waiting_for_quit",
-      "waiting_for_unlock",
-      "moving"
-    ].includes(phase))
-      return;
-    const timer = setInterval(refreshStatus, 2e3);
+    if (page !== "status" || !active || patchBusy || repairBusy) return;
+    const stopped = stoppedHandoffs.includes(phase);
+    if (!stopped && !activeHandoffs.includes(phase)) return;
+    let polling = false;
+    const timer = setInterval(
+      async () => {
+        if (polling || globalThis.document?.hidden) return;
+        polling = true;
+        try {
+          await refreshStatus(true);
+        } finally {
+          polling = false;
+        }
+      },
+      stopped ? 15e3 : 2e3
+    );
     return () => clearInterval(timer);
-  }, [page, active, phase, patchBusy, refreshStatus]);
+  }, [page, active, phase, patchBusy, repairBusy, refreshStatus]);
+  const settingsRequested = useRef(false);
+  const readSettings = !community || page !== "status" || state?.ok === true && !state.paused && !state.resume_restart_required;
   useEffect(() => {
+    if (!readSettings || settingsRequested.current) return;
+    settingsRequested.current = true;
     const tr = tRef.current;
     apiJson("/dsh-purge/update").then((d) => {
       if (!d) return;
@@ -13234,7 +14580,7 @@ function PurgifySection({
       }
     }).catch(() => {
     });
-  }, []);
+  }, [readSettings]);
   const rejectNeedPrompt = useCallback((tr) => {
     setAskRestart(false);
     setNotice({ kind: "error", text: tr("need.prompt") });
@@ -13246,24 +14592,39 @@ function PurgifySection({
       const label = tr(actionKey);
       const ticket = ++actionTicket.current;
       const run = () => {
-        setPatchBusy(true);
+        setPatchBusy(action);
         setAskRestart(false);
         setNotice({ kind: "idle", text: "" });
-        const applyContent = action === "apply" ? readPromptBox() : "";
+        const resume = action === "apply" && state?.paused;
+        const applyContent = action === "apply" && !resume ? readPromptBox() : "";
         generation.current++;
         apiJson("/dsh-purge/" + action, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(
-            action === "apply" ? { content: applyContent } : {}
+            resume ? { resume: true } : action === "apply" ? { content: applyContent } : {}
           )
         }).then((d) => {
           if (ticket !== actionTicket.current) return;
-          if (responseNeedsPrompt(d)) {
+          if (!resume && responseNeedsPrompt(d)) {
             rejectNeedPrompt(tr);
             return;
           }
+          if (action !== "apply") {
+            const failure = restoreFailure(d, tr);
+            if (failure) throw Error(failure);
+            setNotice({
+              kind: "ok",
+              text: tr(
+                action === "pause" ? "pause.requested" : "revert.done"
+              ),
+              source: action
+            });
+            refreshStatus();
+            return;
+          }
           if (!d.ok) {
+            if (resume) refreshStatus();
             setNotice({
               kind: "error",
               text: tr("err.action", {
@@ -13292,17 +14653,27 @@ function PurgifySection({
               })
             });
             refreshStatus();
-            if (d.restarting || d.needs_full_quit) {
+            if (!d.manualQuit && (d.restarting || d.needs_full_quit)) {
               suppressRestartAsk.current = false;
               setAskRestart(true);
             }
+            return;
+          }
+          if (d.resumed && !d.manualQuit) {
+            setNotice({
+              kind: "ok",
+              text: tr("pause.resume"),
+              source: "resume"
+            });
+            refreshStatus();
             return;
           }
           if (action === "apply") {
             if (d.manualQuit) {
               setNotice({
                 kind: "ok",
-                text: "Patches are written to disk but the current process has not loaded them. The swap helper waits for you to quit completely (\u2318Q on macOS, system tray on Windows). Confirm the swap finished, then open DSH manually; it will not restart itself."
+                source: "handoff",
+                text: "Written to disk. Checking the swap status; do not quit yet."
               });
               setAskRestart(false);
               refreshStatus();
@@ -13318,12 +14689,11 @@ function PurgifySection({
             }
             return;
           }
-          setNotice({ kind: "ok", text: tr("ok.done") });
-          refreshStatus();
         }).catch((e) => {
           if (ticket !== actionTicket.current) return;
           if (e.needPrompt) return rejectNeedPrompt(tr);
-          if (e.status === 409) refreshStatus();
+          if (e.status === 409 || resume || action !== "apply")
+            refreshStatus();
           const timedOut = [408, 504].includes(e.status) || /\btime(?:d)?\s*out\b/i.test(e.message);
           const text = e.hostBusy ? tr("action.busy") : timedOut ? tr("action.timeout", { action: label, error: e.message }) : tr("err.action", { action: label, error: e.message });
           setNotice({ kind: "error", text });
@@ -13508,6 +14878,10 @@ function PurgifySection({
     });
   }, [state, waitHostAfterUninstall]);
   const s = state;
+  const scoped = !!s?.runtime_only;
+  const paused = s?.paused;
+  const limited = paused || s?.resume_restart_required;
+  const incomplete = paused && s.pause_phase !== "paused";
   const located = !!(s && s.ai_base);
   const hostSurface = hostSurfaceOf(s);
   const desktopLikely = hostSurface === "desktop" || clientGuessSurface() === "desktop";
@@ -13622,24 +14996,35 @@ function PurgifySection({
         h(
           "div",
           { className: "dshpp-status-ops" },
-          h(
+          (!scoped || paused) && h(
             Btn,
             {
               kind: "primary",
               className: "dshpp-btn-apply",
-              disabled: repairBusy || !!s?.runtime_issue || patchBusy || uninstallBusy || !overrideLoaded,
+              disabled: repairBusy || !!s?.runtime_issue || patchBusy || uninstallBusy || !!s?.resume_restart_required || !!s?.pause_error || !paused && !overrideLoaded,
               onClick: () => doAction("apply", "action.apply")
             },
-            patchBusy ? t("btn.apply.busy") : t("btn.apply") + (counts?.pending ? " " + counts.pending : "")
+            pendingAction === "apply" ? t("btn.apply.busy") : t("btn.apply") + (!limited && counts?.pending ? " " + counts.pending : "")
           ),
-          h(
+          !limited && h(
             Btn,
             {
               kind: "danger",
               disabled: repairBusy || patchBusy || uninstallBusy,
               onClick: () => doAction("revert", "action.revert")
             },
-            t("btn.revert")
+            pendingAction === "revert" ? t("btn.apply.busy") : t("btn.revert")
+          ),
+          community && typeof s?.paused === "boolean" && (!limited || incomplete) && h(
+            Btn,
+            {
+              disabled: repairBusy || !!patchBusy || uninstallBusy || !!s?.pause_error || s?.ok !== true,
+              onClick: () => {
+                if (window.confirm(t("pause.confirm")))
+                  doAction("pause", "btn.pause");
+              }
+            },
+            pendingAction === "pause" ? t("btn.apply.busy") : t(incomplete ? "pause.retry" : "btn.pause")
           ),
           h(
             Btn,
@@ -13668,7 +15053,17 @@ function PurgifySection({
         { className: "dshpp-status-note" },
         sealedReady ? "Host not unpacked yet: click Apply" : t("metric.unlocated")
       ) : null,
-      noticeNode(notice),
+      limited && h(
+        "p",
+        {
+          className: "dshpp-status-note",
+          role: incomplete ? "alert" : "status"
+        },
+        s.pause_error || t(
+          incomplete ? "pause.incomplete" : s.pause_restart_required ? "pause.requested" : s.resume_restart_required ? "pause.resume" : "pause.stopped"
+        )
+      ),
+      !(limited && ["pause", "resume"].includes(notice.source)) && noticeNode(notice),
       (s?.runtime_issue || repair) && h(
         "section",
         {
@@ -13755,13 +15150,37 @@ function PurgifySection({
           )
         )
       ),
-      h(PatchHealth, { state: s }),
-      h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
-      h(
-        "section",
-        { className: "dshpp-fold is-open" },
+      !limited && scoped && h(
+        "div",
+        { className: "dshpp-scope-info", role: "status" },
         h(
-          "h4",
+          "strong",
+          null,
+          s.preset_mode === "invalid" ? "Invalid preset configuration; session features are paused" : "Allowlist mode \xB7 " + s.preset_count + " selected"
+        ),
+        h(
+          "p",
+          null,
+          s.shared_patch_error || (s.shared_patch_detected ? 'Legacy shared patches detected. On the Presets page, click "Save and apply" and restart DSH as prompted.' : s.preset_restart_required ? "Saved, waiting for restart. Fully quit and reopen DSH; the current process may still use old patches." : "Unchecked presets use native session behavior. Restored files take effect after a full quit and reopen of DSH.")
+        ),
+        h(
+          "p",
+          null,
+          s.session_log_exclusion ? "Log exclusion is registered. Requests matching the allowlist carry no session log; other requests follow DSH settings." : "The session log exclusion service was not detected; check DSH's log upload settings."
+        ),
+        s.shell_patches?.length > 0 && h(
+          "p",
+          null,
+          "Retained desktop shell repairs \xB7 " + s.shell_patches.map((id) => "#" + id).join(", ") + ", shared by all presets."
+        )
+      ),
+      !limited && !scoped && h(PatchHealth, { state: s }),
+      readSettings && !scoped && h(PatchGroupSwitches, { state: s, onSaved: refreshStatus }),
+      !limited && h(
+        "details",
+        { className: "dshpp-fold dshpp-patch-details" },
+        h(
+          "summary",
           { className: "dshpp-fold-t" },
           t("detail.title"),
           h(
@@ -13772,12 +15191,11 @@ function PurgifySection({
         ),
         h(PatchGroups, { state: s })
       ),
-      h(PatchApplySteps, null),
-      h(
-        "details",
-        null,
-        h("summary", null, "Advanced options"),
-        h(HooksDenySection, { onSaved: refreshStatus })
+      !limited && !scoped && h(PatchApplySteps, null),
+      page === "status" && !limited && h(
+        CompactionGuardSection,
+        { active },
+        readSettings && !scoped && h(HooksDenySection, { onSaved: refreshStatus })
       ),
       askUninstall ? h(
         "div",
@@ -13819,7 +15237,7 @@ function PurgifySection({
           )
         )
       ) : null,
-      h(
+      !scoped && !limited && h(
         "p",
         {
           className: "dshpp-hint",
@@ -13843,7 +15261,7 @@ function PurgifySection({
         },
         hostText(t, "warn.noRoot", hostSurface)
       ) : null,
-      s && s.ai_base && s.override_status === "missing" ? h(
+      !limited && s && s.ai_base && s.override_status === "missing" ? h(
         "p",
         {
           className: "dshpp-hint",
@@ -13865,8 +15283,14 @@ function PurgifySection({
         onRestart: () => {
           suppressRestartAsk.current = true;
           setAskRestart(false);
-          restartDsh(setNotice, function() {
-          }, t, hostSurface);
+          restartDsh(
+            setNotice,
+            function() {
+            },
+            t,
+            hostSurface,
+            refreshStatus
+          );
         }
       }) : null
     ),
@@ -13980,69 +15404,6 @@ function PurgifySection({
   );
 }
 
-// src/state/session-context.js
-var import_react11 = require("react");
-var host = null;
-var listeners = /* @__PURE__ */ new Set();
-function notify() {
-  for (const listener of listeners) listener();
-}
-function subscribe(listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-function bindSessionContext(ctx) {
-  host = ctx;
-  const dispose = [ctx.uiWorkspace?.selection, ctx.sessions?.list].filter((store) => typeof store?.subscribe === "function").map((store) => store.subscribe(notify));
-  notify();
-  return () => {
-    for (const fn of dispose) if (typeof fn === "function") fn();
-    if (host === ctx) {
-      host = null;
-      notify();
-    }
-  };
-}
-function readSessionCwd(sess) {
-  if (!sess || typeof sess !== "object") return "";
-  try {
-    const pv = sess.projectionValues;
-    if (pv && typeof pv.cwd === "string" && pv.cwd.trim()) return pv.cwd.trim();
-  } catch {
-  }
-  try {
-    if (typeof sess.cwd === "string" && sess.cwd.trim()) return sess.cwd.trim();
-  } catch {
-  }
-  try {
-    const header = sess.header;
-    if (header && typeof header.cwd === "string" && header.cwd.trim())
-      return header.cwd.trim();
-  } catch {
-  }
-  return "";
-}
-function clientCurrentCwd() {
-  if (!host?.sessions) return "";
-  const sessions = host.sessions;
-  const selection = host.uiWorkspace?.selection?.getSnapshot?.();
-  const list = sessions.list?.getSnapshot?.();
-  const id = selection?.sessionId || list?.current;
-  if (!id) return "";
-  const fromList = readSessionCwd(list?.byId?.[id]);
-  if (fromList) return fromList;
-  try {
-    const scope = sessions.scope?.(id);
-    const face = sessions.sessionOf?.(scope);
-    return readSessionCwd(face?.getSnapshot?.() ?? face);
-  } catch {
-    return "";
-  }
-}
-function useCurrentCwd() {
-  return (0, import_react11.useSyncExternalStore)(subscribe, clientCurrentCwd, () => "");
-}
-
 // src/components/rules.js
 var TARGETS = ["AGENTS.md", "CLAUDE.md"];
 function ruleLabel(r) {
@@ -14071,11 +15432,16 @@ function RulesSection() {
     const ticket = ++statusTicket.current;
     rulesApi("status", cwd ? { cwd } : void 0).then((d) => {
       if (ticket !== statusTicket.current) return;
-      if (d && d.ok) setSt(d);
-      else {
+      if (d?.ok && Array.isArray(d.rules)) {
+        setSt(d);
+        setNotice(
+          (prior) => prior.source === "load" ? { kind: "idle", text: "" } : prior
+        );
+      } else {
         setSt({ ok: false, rules: [], active: null });
         setNotice({
           kind: "error",
+          source: "load",
           text: tr("err.rules", { error: d && d.error || "bad response" })
         });
       }
@@ -14084,6 +15450,7 @@ function RulesSection() {
       setSt({ ok: false, rules: [], active: null });
       setNotice({
         kind: "error",
+        source: "load",
         text: tr("err.rules", { error: e.message })
       });
     });
@@ -14156,6 +15523,8 @@ function RulesSection() {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 }
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload rules");
   } else if (!st.rules || st.rules.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("rules.empty"));
   } else {
@@ -14203,7 +15572,11 @@ function RulesSection() {
               disabled: busy || isActive,
               onClick: (e) => {
                 e.stopPropagation();
-                if (!isActive) doPost("activate", { id: r.id });
+                if (!isActive && window.confirm(
+                  t("rules.activate.confirm", { target: r.target })
+                )) {
+                  doPost("activate", { id: r.id });
+                }
               }
             },
             isActive ? t("btn.inUse") : t("btn.use")
@@ -14257,6 +15630,11 @@ function RulesSection() {
           t("rules.reset")
         )
       )
+    ),
+    h(
+      "p",
+      { className: "dshpp-hint" },
+      "Personal rules live in $DSH_HOME/rules. Purge's built-in defaults are shown on the Prompt page and do not use personal rules."
     ),
     h(
       "div",
@@ -14460,12 +15838,18 @@ function RulesSection() {
                 {
                   kind: "primary",
                   disabled: busy,
-                  onClick: () => doPost("save", {
-                    id: editId,
-                    content,
-                    name: editName,
-                    target: editTarget
-                  })
+                  onClick: () => {
+                    if (st.active === editId && !window.confirm(
+                      t("rules.activate.confirm", { target: editTarget })
+                    ))
+                      return;
+                    doPost("save", {
+                      id: editId,
+                      content,
+                      name: editName,
+                      target: editTarget
+                    });
+                  }
                 },
                 t("btn.saveRule")
               ),
@@ -14511,31 +15895,41 @@ function SkillsSection() {
       setSt({ ok: false, skills: [] });
       setNotice({
         kind: "error",
+        source: "load",
         text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", {
           error: e && e.message || e || "bad response"
         })
       });
     };
     const apply2 = (d) => {
-      if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
-      else fail({ message: d && d.error || "bad response" });
+      if (d?.ok && Array.isArray(d.skills)) {
+        setSt(d);
+        setNotice(
+          (prior) => prior.source === "load" ? { kind: "idle", text: "" } : prior
+        );
+      } else fail({ message: d && d.error || "bad response" });
     };
     apiJson("/dsh-purge/status").then((d) => {
+      if (!d?.ok || d.skills_error)
+        return fail(
+          Error(d?.skills_error || d?.error || "Could not read skills")
+        );
       const allowed = skillUiAllowed(d);
       setOnBeta(allowed);
       if (!allowed) {
-        setSt(null);
+        fail(
+          Error(
+            "This host does not report skill-management support; check the plugin version."
+          )
+        );
         return;
       }
       if (d.skills) {
-        apply2({ ok: true, skills: d.skills });
+        apply2(d);
         return;
       }
       skillsApi("status").then(apply2).catch(fail);
-    }).catch(() => {
-      setOnBeta(false);
-      setSt(null);
-    });
+    }).catch(fail);
   }, []);
   useEffect(() => {
     loadStatus();
@@ -14668,13 +16062,16 @@ function SkillsSection() {
       })
     ).finally(() => setBusy(false));
   };
-  if (!onBeta) return null;
+  if (!onBeta && st?.ok !== false)
+    return h("p", { className: "dshpp-hint" }, "Checking host skill support\u2026");
   let list;
   if (!st) {
     list = h("div", {
       className: "dshpp-skel",
       style: { height: 80, margin: 12 }
     });
+  } else if (!st.ok) {
+    list = h(Btn, { onClick: loadStatus }, "Reload skills");
   } else if (!st.skills || st.skills.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("skills.empty"));
   } else {
@@ -14755,6 +16152,13 @@ function SkillsSection() {
         className: "dshpp-hint",
         style: { margin: "0 0 10px", color: "var(--dshpp-mute)", fontSize: 12 }
       },
+      "Personal skills come from $DSH_HOME/skills. Drill-only skills are stored separately" + (Number.isInteger(st?.dedicated_skill_count) ? " (" + st.dedicated_skill_count + " files on this machine)" : "") + " and are not added to the personal list.",
+      st?.dedicated_skills_error && h(
+        "span",
+        { role: "alert" },
+        "Could not count dedicated skills \xB7 " + st.dedicated_skills_error
+      ),
+      h("br"),
       hostText(t, "skills.hint", hostSurfaceOf())
     ),
     h(
@@ -14874,14 +16278,21 @@ function useText() {
     return hit && hit !== key ? hit : fallback;
   };
 }
-function StatusExtras() {
+function StatusExtras({ status = null, onStatus = () => {
+} }) {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
+  const [rescue, setRescue] = useState(null);
+  const [thinkingOff, setThinkingOff] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const load = () => Promise.all([
     apiJson("/dsh-purge/selfcheck").then(setCheck).catch(() => setCheck(null)),
-    apiJson("/dsh-purge/boost").then((r) => setBoost(!!r.enabled)).catch(() => setBoost(null))
+    apiJson("/dsh-purge/boost").then((r) => {
+      setBoost(!!r.enabled);
+      setRescue(r.refusalRetryEffort === "off");
+      setThinkingOff(r.thinkingEffort === "off");
+    }).catch(() => setBoost(null))
   ]);
   useEffect(() => {
     load();
@@ -14894,7 +16305,9 @@ function StatusExtras() {
         body: JSON.stringify({ enabled: !boost })
       });
       setBoost(!!r.enabled);
-      setNotice(r.enabled ? "Enabled. It takes effect after a restart." : "Disabled. It takes effect after a restart.");
+      setNotice(
+        r.enabled ? "Enabled. It takes effect after a restart." : "Disabled. It takes effect after a restart."
+      );
     } catch (e) {
       setNotice(e.message);
     }
@@ -14903,10 +16316,35 @@ function StatusExtras() {
     setBusy(true);
     try {
       setCheck(await apiJson("/dsh-purge/selfcheck"));
+      onStatus(await apiJson("/dsh-purge/status"));
     } catch (e) {
       setNotice(e.message);
     } finally {
       setBusy(false);
+    }
+  }
+  async function switchSetting(field) {
+    try {
+      const r = await apiJson("/dsh-purge/boost", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          [field]: !(field === "rescue" ? rescue : thinkingOff)
+        })
+      });
+      if (field === "rescue") {
+        setRescue(r.refusalRetryEffort === "off");
+        setNotice(
+          r.refusalRetryEffort === "off" ? "Enabled: the first request still thinks normally; only the retry after a refusal switches to Off plain text" : "Off rescue disabled; other retry settings are kept"
+        );
+      } else {
+        setThinkingOff(r.thinkingEffort === "off");
+        setNotice(
+          r.thinkingEffort === "off" ? "Enabled: new sessions default to Off; existing conversations are unchanged" : "Restored: new sessions default to Max; existing conversations are unchanged"
+        );
+      }
+    } catch (e) {
+      setNotice(e.message);
     }
   }
   const layers = check && Array.isArray(check.layers) ? check.layers : [];
@@ -14922,6 +16360,25 @@ function StatusExtras() {
     0
   );
   const total = layers.filter((layer) => layer.applicable !== false).length;
+  const evidence = status?.runtime_evidence;
+  const evidenceRows = evidence ? [
+    [
+      "Loaded plugin",
+      `${evidence.loaded?.version || "unknown"} \xB7 PID ${evidence.loaded?.pid || "?"}`
+    ],
+    [
+      "Apply record",
+      evidence.applied ? `${evidence.applied.version || "unknown"} \xB7 ${evidence.applied.phase === "boot-verified" ? "verified on boot" : evidence.applied.phase === "pending-reload" ? "waiting for full reopen" : "legacy record without restart evidence"}` : "None yet"
+    ],
+    [
+      "Patch runtime evidence",
+      evidence.host_patches?.state === "loaded_observed" ? "Verified on this launch" : evidence.host_patches?.state === "pending_reload" ? "Written to disk; waiting for full quit and reopen" : evidence.host_patches?.state === "stale_record" ? "Old process launch record; not verified this time" : evidence.host_patches?.state === "version_mismatch" ? "Version mismatch; not loaded" : evidence.host_patches?.state === "unconfirmed_after_reload" ? "New process not verified yet" : evidence.host_patches?.state === "legacy_unverified" ? "Only a legacy disk-write record; verify after reopening and applying" : "Not applied yet"
+    ],
+    [
+      "Probe echo",
+      evidence.probe?.state === "echoed" ? `Echoed \xB7 ${evidence.probe.echoed_at}` : evidence.probe?.state === "waiting" ? "Waiting for the model reply to contain the exact nonce" : "No active probe"
+    ]
+  ] : [];
   return h(
     "section",
     { className: "dshpp-card", "aria-label": "Purge status" },
@@ -14980,6 +16437,8 @@ function StatusExtras() {
           tiny: true,
           title: "Generate a one-shot probe: in the next reply, check whether the model echoes this marker verbatim",
           onClick: async () => {
+            if (busy) return;
+            setBusy(true);
             try {
               const r = await apiJson("/dsh-purge/probe", {
                 method: "POST",
@@ -14987,8 +16446,11 @@ function StatusExtras() {
                 body: "{}"
               });
               setNotice(r.message || "");
+              onStatus(await apiJson("/dsh-purge/status"));
             } catch (e) {
               setNotice(e.message);
+            } finally {
+              setBusy(false);
             }
           }
         },
@@ -15015,7 +16477,78 @@ function StatusExtras() {
         boost ? "Disable" : "Enable"
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null
-    )
+    ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "Refusal Off plain-text rescue",
+        h(
+          HelpTip,
+          { title: "Refusal Off plain-text rescue" },
+          "Optional fallback, off by default. The first request still thinks at Max/High as usual; only a retry after a model refusal switches to Off, removes tools, and accepts plain-text content only. Requests with existing tool history keep their level."
+        ),
+        h("b", null, rescue === null ? "\u2026" : rescue ? "Enabled" : "Disabled")
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: rescue === null,
+          onClick: () => switchSetting("rescue")
+        },
+        rescue ? "Disable" : "Enable"
+      )
+    ),
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        "New sessions default to thinking Off",
+        h(
+          HelpTip,
+          { title: "New sessions default to thinking Off" },
+          "A separate optional preset switch, off by default. It only sets the default reasoning level of sessions created later in the desktop profile to Off; it does not change the global default or the current conversation, and can be turned off at any time to restore Max."
+        ),
+        h(
+          "b",
+          null,
+          thinkingOff === null ? "\u2026" : thinkingOff ? "Enabled (new sessions Off)" : "Disabled (new sessions Max)"
+        )
+      ),
+      h(
+        Btn,
+        {
+          tiny: true,
+          disabled: thinkingOff === null,
+          onClick: () => switchSetting("thinkingOff")
+        },
+        thinkingOff ? "Disable" : "Enable"
+      )
+    ),
+    evidence ? h(
+      "div",
+      { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+      evidenceRows.map(
+        ([label, value]) => h(
+          "div",
+          { className: "dshpp-check", key: label },
+          h("span", { className: "dshpp-check-name" }, label),
+          h("span", { className: "dshpp-check-val" }, value)
+        )
+      ),
+      h(
+        "div",
+        { className: "dshpp-muted" },
+        evidence.host_patches?.note || "",
+        " ",
+        evidence.probe?.note || ""
+      )
+    ) : null
   );
 }
 function assertMaintenanceResult(result) {
@@ -15024,13 +16557,17 @@ function assertMaintenanceResult(result) {
   if (result.ok === false) {
     const errors = Array.isArray(result.errors) ? result.errors.filter(Boolean).join("; ") : "";
     const partial = result.applied ? "; some targets were updated, restart the matching DSH processes to load them" : "";
-    throw new Error((result.error || errors || "Maintenance operation failed") + partial);
+    throw new Error(
+      (result.error || errors || "Maintenance operation failed") + partial
+    );
   }
 }
 function maintenanceNotice(op, result) {
   if (op === "backup") {
     if (!result.id)
-      throw new Error("The backup operation returned no backup id; refresh the list to verify the result");
+      throw new Error(
+        "The backup operation returned no backup id; refresh the list to verify the result"
+      );
     return `Backup created: ${result.id}`;
   }
   if (op === "rollback")
@@ -15119,7 +16656,10 @@ function UpdatePreferences({
           className: "dshpp-updch-open",
           disabled: saving,
           onClick: () => onOpenChannel(),
-          title: tr("updch.title", "Update channel: proxy and GitHub token")
+          title: tr(
+            "updch.title",
+            "Update channel: proxy and GitHub token"
+          )
         },
         tr("updch.open", "Update channel")
       ) : null
@@ -15307,7 +16847,10 @@ function UpdateChannelDialog({ value, onClose, onSaved }) {
         hasToken ? tr(
           "updch.token.set",
           "A token is configured on this machine. The field always starts empty; saving it empty keeps the current token."
-        ) : tr("updch.token.unset", "No token is configured on this machine. Leaving it blank keeps it unset.")
+        ) : tr(
+          "updch.token.unset",
+          "No token is configured on this machine. Leaving it blank keeps it unset."
+        )
       ),
       hasToken ? h(
         "label",
@@ -15358,7 +16901,8 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
     try {
       const result = await apiJson("/dsh-purge/community");
       assertMaintenanceResult(result);
-      if (!Array.isArray(result.backups)) throw new Error("Invalid backup list response");
+      if (!Array.isArray(result.backups))
+        throw new Error("Invalid backup list response");
       if (!mounted.current || request !== generation.current) return;
       setValue(
         previousSave === latestSave.current ? result : { ...result, update_preferences: latestSave.current }
@@ -15411,7 +16955,8 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       assertMaintenanceResult(r);
       if (!mounted.current) return;
       if (op === "check") {
-        if (!Array.isArray(r.versions)) throw new Error("Invalid release list response");
+        if (!Array.isArray(r.versions))
+          throw new Error("Invalid release list response");
         setReleases(r.versions.filter((v) => v.asset));
         setRelease(r.versions.find((v) => v.asset)?.ref || "");
         setNotice(
@@ -15451,7 +16996,10 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
     value ? h(
       "p",
       { className: "dshpp-hint" },
-      (value.update_preferences?.proxyUrl ? tr("updch.state.proxy", "Update channel proxy: ") + value.update_preferences.proxyUrl : tr("updch.state.direct", "Update channel: inherited environment or system proxy")) + " \xB7 " + (value.update_preferences?.hasGithubToken ? tr("updch.state.token.on", "GitHub token configured") : tr("updch.state.token.off", "No GitHub token configured"))
+      (value.update_preferences?.proxyUrl ? tr("updch.state.proxy", "Update channel proxy: ") + value.update_preferences.proxyUrl : tr(
+        "updch.state.direct",
+        "Update channel: inherited environment or system proxy"
+      )) + " \xB7 " + (value.update_preferences?.hasGithubToken ? tr("updch.state.token.on", "GitHub token configured") : tr("updch.state.token.off", "No GitHub token configured"))
     ) : null,
     h(UpdatePreferences, {
       value: value?.update_preferences,
@@ -15462,7 +17010,11 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("check") }, "Check for community updates"),
+      h(
+        Btn,
+        { disabled: busy, onClick: () => run("check") },
+        "Check for community updates"
+      ),
       h(
         Btn,
         {
@@ -15479,7 +17031,9 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
                   )
                 )}`
               );
-              setNotice(lines.length ? lines.join("\n") : "No actions recorded yet");
+              setNotice(
+                lines.length ? lines.join("\n") : "No actions recorded yet"
+              );
             } catch (e) {
               setNotice(e.message);
             }
@@ -15570,7 +17124,10 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       onSaved: (next) => {
         publishPreferences(next);
         setNotice(
-          tr("updch.saved", "Update channel saved. It takes effect on the next update check.")
+          tr(
+            "updch.saved",
+            "Update channel saved. It takes effect on the next update check."
+          )
         );
       }
     }) : null
@@ -15580,6 +17137,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
 // src/components/page.js
 var TABS = [
   ["status", "Status", "Host compatibility, patches, purge self-check"],
+  ["presets", "Presets", "Choose which Agent presets enable Purge"],
   ["prompt", "Prompt", "Injection body and boost tail"],
   ["rules", "Rules", "Rule sets and workspace policy"],
   ["skills", "Skills", "DSH skill catalog"],
@@ -15692,7 +17250,8 @@ function LiangshenNotice({ info }) {
   );
 }
 function LayoutNotice({ info }) {
-  if (!info || !info.asar_still_sealed && !info.host_layout) return null;
+  if (!info || !info.asar_still_sealed && !info.host_layout && !info.asar_handoff)
+    return null;
   if (info.host_layout?.family === "tauri") {
     return h(
       "p",
@@ -15702,7 +17261,26 @@ function LayoutNotice({ info }) {
   }
   const sealed = info.asar_still_sealed === true;
   const note = info.host_layout?.note || "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
-  const handoff = info.asar_handoff ? ` package swap: ${{ not_scheduled: "not scheduled yet: clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes", archive_reappeared: "the archive reappeared; an old swap record does not mean the current swap finished", backup_missing: "the original archive backup is missing, check diagnostics", unknown_target: "target instance not determined", unreadable: "the swap record is unreadable, check diagnostics", starting: "helper starting (readiness not yet confirmed)", ready: "helper ready", waiting_for_quit: "waiting for a full quit (macOS \u2318Q / Windows system tray)", waiting_for_unlock: "waiting for the archive to unlock", moving: "preserving the original archive", complete: "swap complete, open DSH manually", already_unsealed: "archive moved away, open DSH manually", failed: "failed, check diagnostics and follow the recovery doc", expired: "timed out, apply again or follow the recovery doc", helper_stopped: "the helper ended unexpectedly, apply again or follow the recovery doc" }[info.asar_handoff.phase] || info.asar_handoff.phase}.` : "";
+  const phase = info.asar_handoff?.phase;
+  const retry = info.paused || info.runtime_only || info.resume_restart_required ? "Check the host diagnostics first" : "Confirm the current desktop instance, then click Apply to schedule the swap again";
+  const action = {
+    not_scheduled: "No swap scheduled yet. Clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes",
+    archive_reappeared: "The archive reappeared; an old swap record does not mean the current swap finished",
+    backup_missing: "The original archive backup is missing; check diagnostics",
+    unknown_target: "Target instance not determined",
+    unreadable: "The swap record is unreadable; check diagnostics",
+    starting: "Start requested; the helper has not confirmed readiness. Keep DSH open",
+    ready: "The helper is ready and verifying the archive. Do not quit yet",
+    waiting_for_quit: "Waiting for a full quit (Cmd+Q on macOS, exit from the system tray on Windows). Do not use in-app restart; open DSH manually after the swap completes",
+    waiting_for_unlock: "Waiting for the archive to unlock; do not reopen DSH",
+    moving: "Preserving the original archive; do not reopen DSH",
+    complete: "Swap complete; open DSH manually",
+    already_unsealed: "Archive moved away; open DSH manually",
+    failed: "Swap failed; check the reason below and host diagnostics",
+    expired: "The swap expired. " + retry,
+    helper_stopped: "The helper stopped or never confirmed starting; check the startup log. " + retry
+  }[phase];
+  const handoff = phase ? ` Package swap: ${action || phase}.` : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail ? ` detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}` : "";
   const layout = info.host_layout;
@@ -15723,16 +17301,22 @@ function LayoutNotice({ info }) {
   }
   const confirmed = info.host_layout?.state === "unpacked_entry" && info.host_layout?.process?.matches_target === true && info.host_layout?.disk?.archive_exists === false;
   const diskNote = info.host_layout?.disk?.archive_exists === true ? " The target disk still has app.asar." : "";
-  const failed = info.asar_handoff?.phase === "failed";
+  const failed = [
+    "failed",
+    "expired",
+    "helper_stopped",
+    "unreadable",
+    "backup_missing"
+  ].includes(phase);
   const warning = failed && (sealed || layout?.disk?.archive_exists) ? layout?.state === "archive_entry" && layout.process?.matches_target === true ? " Swap not complete. The current service starts from app.asar, so disk write counts in app/ do not mean they were loaded this time." : " Swap not complete. We cannot confirm that changes in app/ were loaded; do not rely on disk write counts." : "";
-  if (sealed || !confirmed || layout?.disk?.runtime_link !== void 0 && layout.disk.runtime_link !== false) {
+  if (sealed || failed || !confirmed || layout?.disk?.runtime_link !== void 0 && layout.disk.runtime_link !== false) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
+      handoff,
       note,
       diskNote,
       warning,
-      handoff,
       detail
     );
   }
@@ -15764,16 +17348,24 @@ function PurgePage() {
   const [tab, setTab] = useState("status");
   const [visited, setVisited] = useState({ status: true });
   const [info, setInfo] = useState(null);
+  const limited = info?.paused || info?.resume_restart_required;
   const select = (id) => {
     setTab(id);
     setVisited((v) => Object.assign({}, v, { [id]: true }));
   };
-  const mergeInfo = useCallback((s) => s && setInfo(s), []);
+  const mergeInfo = useCallback((s) => {
+    if (!s) return;
+    setInfo(s);
+    if (s.paused || s.resume_restart_required) {
+      setTab("status");
+      setVisited({ status: true });
+    }
+  }, []);
   const active = TABS.find((row) => row[0] === tab) || TABS[0];
   return h(
     "div",
     { className: "dshpp-page" },
-    h("style", null, base_default + native_default + page_default),
+    h("style", null, PURGE_CSS + native_default + page_default),
     h(
       "header",
       { className: "dshpp-page-head" },
@@ -15796,11 +17388,11 @@ function PurgePage() {
     ),
     h(VersionNotice, { info }),
     h(LayoutNotice, { info }),
-    tab === "status" && h(LiangshenNotice, { info }),
+    !limited && tab === "status" && h(LiangshenNotice, { info }),
     h(
       "nav",
       { className: "dshpp-page-tabs", role: "tablist" },
-      TABS.map(
+      (limited ? TABS.slice(0, 1) : TABS).map(
         ([id, label]) => h(
           "button",
           {
@@ -15821,14 +17413,23 @@ function PurgePage() {
       h(
         "div",
         { hidden: tab !== "status", className: "dshpp-sec" },
-        h(StatusStrip, { info }),
+        !limited && !info?.runtime_only && h(StatusStrip, { info }),
         h(PurgifySection, {
           page: "status",
+          community: false,
           active: tab === "status",
           onStatus: mergeInfo
         }),
-        h(StatusExtras),
-        h(CommunityMaintenance, { localVersion: info?.plugin_version || "" })
+        info?.ok && !limited && !info?.runtime_only && h(StatusExtras, { status: info, onStatus: mergeInfo }),
+        info?.ok && !limited && h(CommunityMaintenance, { localVersion: info?.plugin_version || "" })
+      ),
+      !limited && visited.presets && h(
+        "div",
+        { hidden: tab !== "presets", className: "dshpp-sec" },
+        h(PresetSettings, {
+          active: tab === "presets",
+          onStatus: () => select("status")
+        })
       ),
       h(
         "div",
@@ -16032,7 +17633,7 @@ function getRewindSeenAt() {
 function noteRewindAt(at) {
   if (at) seenAt = at;
 }
-function currentSessionId(sessions) {
+function currentSessionId2(sessions) {
   try {
     const selected = workspace?.selection?.getSnapshot?.()?.sessionId;
     if (typeof selected === "string" && selected) return selected;
@@ -16330,12 +17931,14 @@ async function openRewoundSession(sessions, sessionId) {
     }
     await waitMs(120);
   }
-  throw new Error(lastError && lastError.message || "The session did not open after the rewind");
+  throw new Error(
+    lastError && lastError.message || "The session did not open after the rewind"
+  );
 }
 
 // src/components/rewind.js
 function RewindDraftSync({ sessionId: slotSession, inputActions }) {
-  const sessionId = slotSession || currentSessionId(hostSessions());
+  const sessionId = slotSession || currentSessionId2(hostSessions());
   useEffect(() => {
     if (!sessionId) return;
     const armed = takeArmedFill(sessionId);
@@ -16357,7 +17960,7 @@ function installRewindWatch(ctx) {
       if (!data || !data.sessionId || !data.at || data.at <= getRewindSeenAt())
         return;
       noteRewindAt(data.at);
-      const current = currentSessionId(sessions);
+      const current = currentSessionId2(sessions);
       if (current && current !== data.parentId) return;
       const text = isPluginDraft(data.text) ? "" : data.text || "";
       armComposerFill(data.sessionId, text);
@@ -16394,7 +17997,7 @@ function installRewindDraftSync(ctx) {
 var rd3 = __toESM(require("react-dom"), 1);
 
 // src/styles/welcome.css
-var welcome_default = "/* The first-run dialog is rendered before any settings page. It must own its\n   styles and cannot depend on the optional drill vendor stylesheet. */\n.dshpp-welcome-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 2147483000;\n  display: grid;\n  place-items: center;\n  padding: 24px;\n  overflow: auto;\n  box-sizing: border-box;\n  background: rgb(0 0 0 / 35%);\n  color: var(--dsw-alias-label-primary, #171717);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.6;\n  text-align: left;\n}\n.dshpp-welcome-card {\n  width: min(600px, 100%);\n  max-height: calc(100dvh - 48px);\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 24px;\n  border: 1px solid var(--dsw-alias-border-l1, #ddd);\n  border-radius: 16px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  box-shadow: 0 16px 64px rgb(0 0 0 / 18%);\n}\n.dshpp-welcome-card h2 {\n  margin: 0 0 6px;\n  font: inherit;\n  font-size: 20px;\n  font-weight: 600;\n}\n.dshpp-welcome-card h3 {\n  margin: 16px 0 6px;\n  font: inherit;\n  font-weight: 600;\n}\n.dshpp-welcome-lead {\n  color: var(--dsw-alias-label-secondary, #666);\n}\n.dshpp-welcome-warn {\n  margin: 16px 0;\n  padding: 12px;\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-2, #f5f5f5);\n}\n.dshpp-welcome-legal p {\n  margin: 10px 0;\n}\n.dshpp-welcome-legal a {\n  color: var(--dsw-alias-label-brand, #436ee8);\n  overflow-wrap: anywhere;\n}\n.dshpp-welcome-check {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  margin-top: 20px;\n  cursor: pointer;\n}\n.dshpp-welcome-check input {\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 4px 0 0;\n  accent-color: var(--dsw-alias-label-brand, #436ee8);\n}\n.dshpp-welcome-ops {\n  display: flex;\n  justify-content: flex-end;\n  margin-top: 20px;\n}\n.dshpp-welcome-ops button {\n  min-height: 36px;\n  padding: 8px 16px;\n  border: 0;\n  border-radius: 8px;\n  background: var(--dsw-alias-label-primary, #171717);\n  color: var(--dsw-alias-bg-base, #fff);\n  font: inherit;\n  cursor: pointer;\n}\n.dshpp-welcome-ops button:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.dshpp-welcome-ops button:focus-visible,\n.dshpp-welcome-check input:focus-visible {\n  outline: 2px solid var(--dsw-alias-label-brand, #436ee8);\n  outline-offset: 3px;\n}\n@media (max-height: 600px) {\n  .dshpp-welcome-mask {\n    padding: 12px;\n  }\n  .dshpp-welcome-card {\n    max-height: calc(100dvh - 24px);\n    padding: 18px;\n  }\n}\n\n/* Phone WebViews can put native navigation over the top-left of the page.\n   Reserve its row; keep a single scroll region for long notice text. */\n@media (max-width: 600px) and (min-height: 500px) {\n  .dshpp-welcome-mask {\n    padding: max(76px, env(safe-area-inset-top)) 12px\n      max(20px, env(safe-area-inset-bottom));\n    grid-template: minmax(0, 1fr) / minmax(0, 1fr);\n  }\n  .dshpp-welcome-card {\n    display: grid;\n    grid-template-rows: auto minmax(0, 1fr) auto auto;\n    max-height: 100%;\n    padding: 16px;\n  }\n  .dshpp-welcome-copy {\n    overflow: auto;\n    overscroll-behavior: contain;\n  }\n  .dshpp-welcome-check,\n  .dshpp-welcome-ops {\n    margin-top: 10px;\n  }\n}\n\n/* On touch and narrow screens the notice occupies the plugin page only. */\n.dshpp-welcome-mask.is-inline {\n  position: relative;\n  inset: auto;\n  z-index: auto;\n  padding: 12px;\n  background: transparent;\n}\n";
+var welcome_default = "/* The first-run dialog is rendered before any settings page. It must own its\n   styles and cannot depend on the optional drill vendor stylesheet. */\n.dshpp-welcome-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 2147483000;\n  display: grid;\n  place-items: center;\n  padding: 24px;\n  overflow: auto;\n  box-sizing: border-box;\n  background: rgb(0 0 0 / 35%);\n  color: var(--dsw-alias-label-primary, #171717);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.6;\n  text-align: left;\n}\n.dshpp-welcome-card {\n  width: min(600px, 100%);\n  max-height: calc(100dvh - 48px);\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 24px;\n  border: 1px solid var(--dsw-alias-border-l1, #ddd);\n  border-radius: 16px;\n  background: var(--dsw-alias-bg-layer-1, #fff);\n  box-shadow: 0 16px 64px rgb(0 0 0 / 18%);\n}\n.dshpp-welcome-card h2 {\n  margin: 0 0 6px;\n  font: inherit;\n  font-size: 20px;\n  font-weight: 600;\n}\n.dshpp-welcome-card h3 {\n  margin: 16px 0 6px;\n  font: inherit;\n  font-weight: 600;\n}\n.dshpp-welcome-lead {\n  color: var(--dsw-alias-label-secondary, #666);\n}\n.dshpp-welcome-warn {\n  margin: 16px 0;\n  padding: 12px;\n  border-radius: 8px;\n  background: var(--dsw-alias-bg-layer-2, #f5f5f5);\n}\n.dshpp-welcome-legal p {\n  margin: 10px 0;\n}\n.dshpp-welcome-legal a {\n  color: var(--dsw-alias-label-brand, #436ee8);\n  overflow-wrap: anywhere;\n}\n.dshpp-welcome-check {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  margin-top: 20px;\n  cursor: pointer;\n}\n.dshpp-welcome-check input {\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 4px 0 0;\n  accent-color: var(--dsw-alias-label-brand, #436ee8);\n}\n.dshpp-welcome-ops {\n  display: flex;\n  justify-content: flex-end;\n  margin-top: 20px;\n}\n.dshpp-welcome-ops button {\n  min-height: 36px;\n  padding: 8px 16px;\n  border: 0;\n  border-radius: 8px;\n  background: var(--dsw-alias-label-primary, #171717);\n  color: var(\n    --dsw-alias-label-primary-inverted,\n    var(--dsw-alias-bg-layer-1, #fff)\n  );\n  font: inherit;\n  cursor: pointer;\n}\n.dshpp-welcome-ops button:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.dshpp-welcome-ops button:focus-visible,\n.dshpp-welcome-check input:focus-visible {\n  outline: 2px solid var(--dsw-alias-label-brand, #436ee8);\n  outline-offset: 3px;\n}\n@media (max-height: 600px) {\n  .dshpp-welcome-mask {\n    padding: 12px;\n  }\n  .dshpp-welcome-card {\n    max-height: calc(100dvh - 24px);\n    padding: 18px;\n  }\n}\n\n/* Phone WebViews can put native navigation over the top-left of the page.\n   Reserve its row; keep a single scroll region for long notice text. */\n@media (max-width: 600px) and (min-height: 500px) {\n  .dshpp-welcome-mask {\n    padding: max(76px, env(safe-area-inset-top)) 12px\n      max(20px, env(safe-area-inset-bottom));\n    grid-template: minmax(0, 1fr) / minmax(0, 1fr);\n  }\n  .dshpp-welcome-card {\n    display: grid;\n    grid-template-rows: auto minmax(0, 1fr) auto auto;\n    max-height: 100%;\n    padding: 16px;\n  }\n  .dshpp-welcome-copy {\n    overflow: auto;\n    overscroll-behavior: contain;\n  }\n  .dshpp-welcome-check,\n  .dshpp-welcome-ops {\n    margin-top: 10px;\n  }\n}\n\n/* On touch and narrow screens the notice occupies the plugin page only. */\n.dshpp-welcome-mask.is-inline {\n  position: relative;\n  inset: auto;\n  z-index: auto;\n  padding: 12px;\n  background: transparent;\n}\n";
 
 // src/components/welcome.js
 var WELCOME_KEY = "dsh-purge-user-notice-v1";
@@ -16545,7 +18148,7 @@ function readSessionAgentPreset(sess) {
 function isRedteamModeActive() {
   try {
     const sessions = hostSessions();
-    const sid = currentSessionId(sessions);
+    const sid = currentSessionId2(sessions);
     if (sid && sessions) {
       try {
         const snap = typeof sessions.list?.getSnapshot === "function" ? sessions.list.getSnapshot() : null;
@@ -16574,7 +18177,8 @@ function isRedteamModeActive() {
     );
     for (const el of nodes) {
       const text = String(el.textContent || "").replace(/\s+/g, " ").trim();
-      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text)) return true;
+      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
+        return true;
     }
   } catch {
   }
@@ -16585,7 +18189,8 @@ function isRedteamModeActive() {
     );
     for (const el of labels) {
       const text = String(el.textContent || "").trim();
-      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text)) return true;
+      if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
+        return true;
       if (isRedteamPresetId(text)) return true;
     }
   } catch {
@@ -16604,7 +18209,8 @@ function looksLikeSendControl(el) {
     btn.getAttribute("data-testid"),
     btn.textContent
   ].filter(Boolean).join(" ");
-  if (/\u505c\u6b62|Stop/i.test(label) && !/\u53d1\u9001|Send/i.test(label)) return false;
+  if (/\u505c\u6b62|Stop/i.test(label) && !/\u53d1\u9001|Send/i.test(label))
+    return false;
   if (/\u53d1\u9001|Submit|Send(?!\s*feedback)/i.test(label)) return true;
   try {
     const card = btn.closest("[data-composer-card], [data-composer-seat]");
@@ -16721,7 +18327,7 @@ function EnvAdaptSendGate() {
     const tick = () => {
       try {
         const sessions = hostSessions();
-        const sid = currentSessionId(sessions);
+        const sid = currentSessionId2(sessions);
         if (!sid) return;
         patchShell(conversationInput(sid));
       } catch {
@@ -16975,45 +18581,34 @@ function PanelOverlays() {
   return h(
     import_react.default.Fragment,
     null,
-    h("style", null, base_default),
+    h("style", null, PURGE_CSS),
     compact ? null : h(WelcomeNotice, {
       repo: false ? "https://github.com/boudywho/dsh-purge-en" : void 0
     }),
     h(EnvAdaptSendGate),
+    h(CompactionGuardNotice),
     st.authOpen ? h(AuthGate, { pending: st.pending }) : null
   );
 }
 function apply(ctx) {
   ctx.effect(() => installLegacyVisibility(), "panel legacy visibility");
-  ctx.inject(["sessions", "uiWorkspace"], (host3) => {
-    host3.effect(() => bindSessionContext(host3), "panel session context");
-  });
-  ctx.inject(
-    ["remote", "remote.agentPresets"],
-    (host3) => host3.effect(
-      () => bindPresetMenu(document, () => host3.remote.agentPresets.list()),
-      "preset menu aliases"
-    )
-  );
-  ctx.effect(startGrantSync, "panel grant sync");
-  ctx.inject(
-    ["sessions", "uiWorkspace", "conversation"],
-    (host3) => installRewindDraftSync(host3)
-  );
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), "panel locale");
   const t = ctx.locale.bind(NS);
   setTranslate(t);
-  ctx.slots.inject(
-    "shell.overlay",
-    () => ctx.slots.register(
-      {
-        name: "shell.overlay",
-        id: "dsh-purge-panel-overlays",
-        order: 60
-      },
-      PanelOverlays
-    )
-  );
+  if (false) {
+    ctx.effect(() => {
+      let alive = true;
+      apiJson("/dsh-purge/lifecycle").then((result) => {
+        if (alive && result?.ok && !result.paused && !result.resume_restart_required)
+          installRuntime(ctx);
+      }).catch((error) => {
+        if (alive && error.status === 404) installRuntime(ctx);
+      });
+      return () => {
+        alive = false;
+      };
+    }, "panel lifecycle");
+  } else installRuntime(ctx);
   ctx.slots.inject(
     "sidebar.panellist",
     () => ctx.slots.register(
@@ -17058,6 +18653,34 @@ function apply(ctx) {
         inject: () => ({ t })
       },
       DetailSettings
+    )
+  );
+}
+function installRuntime(ctx) {
+  ctx.inject(["sessions", "uiWorkspace"], (host3) => {
+    host3.effect(() => bindSessionContext(host3), "panel session context");
+  });
+  ctx.inject(
+    ["remote", "remote.agentPresets"],
+    (host3) => host3.effect(
+      () => bindPresetMenu(document, () => host3.remote.agentPresets.list()),
+      "preset menu aliases"
+    )
+  );
+  ctx.effect(startGrantSync, "panel grant sync");
+  ctx.inject(
+    ["sessions", "uiWorkspace", "conversation"],
+    (host3) => installRewindDraftSync(host3)
+  );
+  ctx.slots.inject(
+    "shell.overlay",
+    () => ctx.slots.register(
+      {
+        name: "shell.overlay",
+        id: "dsh-purge-panel-overlays",
+        order: 60
+      },
+      PanelOverlays
     )
   );
 }

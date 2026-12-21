@@ -87,9 +87,14 @@ export function apiTimeoutMs(p, init) {
   if (path.indexOf("/dsh-purge/skill") !== -1)
     return method === "POST" ? 120000 : 20000;
   // status is blocked by the backend's synchronous disk write during Apply, so the default 20s would always abort it and the UI would only show "read failed: timeout".
+  if (path.includes("/dsh-purge/presets") && method === "POST") return 120000;
   if (path.indexOf("/dsh-purge/status") !== -1) return 60000;
   if (path.indexOf("/dsh-purge/apply") !== -1) return 240000;
-  if (path.indexOf("/dsh-purge/revert") !== -1) return 120000;
+  if (
+    path.indexOf("/dsh-purge/revert") !== -1 ||
+    path.indexOf("/dsh-purge/pause") !== -1
+  )
+    return 120000;
   if (path.indexOf("/dsh-purge/restart") !== -1) return 60000;
   return 20000;
 }
@@ -161,7 +166,9 @@ async function requestJson(p, init) {
     if (isAbortError(e)) throw new Error("timeout");
     const msg = String((e && e.message) || e || "");
     if (!e?.status && /failed to fetch|networkerror|load failed/i.test(msg)) {
-      throw new Error("Cannot reach the endpoint; make sure DSH is still running, then press Ctrl+F5");
+      throw new Error(
+        "Cannot reach the endpoint; make sure DSH is still running, then press Ctrl+F5",
+      );
     }
     throw e;
   } finally {

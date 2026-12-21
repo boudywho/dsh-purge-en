@@ -1,6 +1,6 @@
 # Maintenance, Migration, and Recovery
 
-Current version **1.8.3**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
+Current version **1.8.18**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
 
 ## Release Version Numbers
 
@@ -14,7 +14,7 @@ The release process uses `docs/releases/<version>.md`. The first line is `# <ver
 
 ## Compatibility and Operational Boundaries
 
-The verified host target is Desktop 0.2.1-rc.1 / rc.2. Writing stops when the host layout is missing; other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
+The verified host target follows the [compatibility matrix](compatibility.md) and is currently Desktop 0.3.0-rc.4; a later 0.3 release only enters the layout probe after its component names, paired versions and actual implementation have all been checked, and writing stops when the evidence does not match. Other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
 
 Install/update, applying host patches, and restarting are separate actions. Back up before installing, and back up before applying host patches as well; applying or restarting never follows automatically from a successful install. Update checking and automatic installation are configured separately — checking is on by default, installation is off, and existing preferences are kept.
 
@@ -111,3 +111,7 @@ Proxy probing, network transport, HTTP authentication/rate limiting, and credent
 ## 1.6.75 Install Layout, Mirrors, and Marketplace
 
 1.6.75 was approved for release after the maintainer learned of the Windows real-machine limitation. Fix scope, real runtime evidence, and the Windows Defender block are in the [#130/#132/#137 acceptance record](update-layout-130-132-137.md). Passing component tests or a pnpm version query must not substitute for a complete Windows install, migration, and rollback pass. Do not restart automatically, clear caches, or modify protection.
+
+### Compatibility behavior when a request omits the tool list
+
+By default, tool calls returned by an older host that does not declare a tool list are kept. Only once you have confirmed that the adapter in use treats an omitted list as "no tools" should you set the boolean `"strictOmittedTools": true` in `$DSH_HOME/dsh-purge/continue-retry.json`, keeping the other settings in that file. It takes effect the next time the plugin loads. The option only affects requests that carry a session ID. When neither the request nor the request headers provide a tool list, the plugin filters the tool-call blocks and keeps the body text and usage. When only an empty reply remains it reports `EMPTY_RESPONSE`. An explicit empty list always means no tools, and a non-empty list always allows tool calls.
