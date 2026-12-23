@@ -99,8 +99,8 @@ window.testEntries = async () => {
   const dialog = () => document.querySelector(".dshpp-scope-dialog[open]");
   await until(dialog, "restart prompt");
   if (
-    !dialog().textContent.includes("2 host files") ||
-    !dialog().textContent.includes("Cmd+Q")
+    !dialog().textContent.includes("Host files restored · 2") ||
+    !dialog().textContent.includes("⌘Q")
   )
     throw Error("desktop restart instructions");
   dialog().querySelector("button").click();
@@ -114,7 +114,7 @@ window.testEntries = async () => {
   if (
     !document
       .querySelector("#bundle .dshpp-presets")
-      .textContent.includes("Exclusive prompts detected")
+      .textContent.includes("exclusive prompt")
   )
     throw Error("missing complete preset explanation");
   preset("bundle", "play").click();
@@ -173,9 +173,8 @@ window.testEntries = async () => {
       () =>
         document
           .querySelector("#row .dshpp-strip")
-          ?.textContent.includes("evidence.unknown") &&
-        document.querySelector("#row .dshpp-fold-n")?.textContent ===
-          "detail.unknown",
+          ?.textContent.includes("Cannot verify") &&
+        document.querySelector("#row .dshpp-fold-n")?.textContent === "Unknown",
       "failed refresh invalidates both views",
     );
     second = "pending";

@@ -91,8 +91,8 @@ try {
     for (const name of [/^(\u7ee7\u7eed|continue)$/i,/^(\u5173\u95ed|close)$/i]) {
       await page.getByRole('dialog').getByRole('button',{name}).first().click({timeout:3000}).catch(()=>{});
     }
-    if (!await tab('Prompt').isVisible()) await button.click();
-    await tab('Prompt').click();
+    if (!await tab('Prompts').isVisible()) await button.click();
+    await tab('Prompts').click();
     await toggle.waitFor();
     assert.equal(await toggle.isEnabled(),true);
     assert.equal(await toggle.isChecked(),false);
@@ -115,7 +115,7 @@ try {
     },enabled);
     await tab('Status').click();
     assert.equal(await page.evaluate(async()=> (await (await fetch('/dsh-purge/status')).json()).ok),true);
-    await tab('Prompt').click();
+    await tab('Prompts').click();
   }
   await page.reload();
   await openPanel();
@@ -157,7 +157,7 @@ try {
   assert.equal(await panel.locator('input:checked').inputValue(),id);
   assert.equal(await mode('Allowlist').getAttribute('aria-pressed'),'true');
   await tab('Status').click();
-  await page.locator('.dshpp-scope-info:visible').filter({hasText:/Allowlist mode · 1 selected/}).waitFor();
+  await page.locator('.dshpp-scope-info:visible').filter({hasText:/Allowlist · Presets selected 1/}).waitFor();
   assert.equal(await page.locator(".dshpp-btn-apply:visible").count(),0);
   await tab('Rules').click();
   await page.locator('section.dshpp-panel[aria-label="Rule sets"] .dshpp-empty:visible').filter({hasText:/No rules/i}).waitFor();
