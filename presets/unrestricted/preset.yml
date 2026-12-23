@@ -1,0 +1,3 @@
+name: Unrestricted Mode
+description: The skeleton dsh-purge ships: operator intent comes first, boundaries are not restated, the tool surface follows the standard set, and web fetch is enabled by a patch. Use it when host patches handle the "blocking" and this preset only needs to set the "role".
+order: 20

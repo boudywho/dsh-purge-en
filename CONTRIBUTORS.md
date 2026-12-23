@@ -1,0 +1,39 @@
+# Contributors
+
+Thanks to everyone who contributed code, reproductions, analysis and verification. The records below are grouped by contribution type, and issue reporters are not misrecorded as code authors.
+
+| Contributor | Contribution |
+| --- | --- |
+| [Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue) | Author of the original dsh-purge project; the original Git history, MIT license and credit are retained. |
+| [kingcharleslzy-ai](https://github.com/kingcharleslzy-ai) | Maintenance, release and integration of the Purge Community branch. |
+| [luowang-ui](https://github.com/luowang-ui) | [PR #1](https://github.com/kingcharleslzy-ai/dsh-purge/pull/1): fixes the desktop CLI repair flow wrongly using an async copy, switching it to a synchronous atomic copy. |
+| [heigit](https://github.com/heigit) | [issue #3](https://github.com/kingcharleslzy-ai/dsh-purge/issues/3): reproduction, source analysis, environment-variable workaround and verification feedback for the Web/Headless backup and update problem, plus the current-instance self-check requirement; the fix is in [PR #4](https://github.com/kingcharleslzy-ai/dsh-purge/pull/4). |
+| [OGHong](https://github.com/OGHong) | [issue #5](https://github.com/kingcharleslzy-ai/dsh-purge/issues/5): located the self-check false results in both directions caused by the Electron ASAR file system, with a minimal fix and runtime evidence; reproduction, analysis and correction for the command conflict in [#12](https://github.com/kingcharleslzy-ai/dsh-purge/issues/12) and the false permission self-check in [#15](https://github.com/kingcharleslzy-ai/dsh-purge/issues/15). |
+| [Wangxiaolu0716](https://github.com/Wangxiaolu0716) | [PR #11](https://github.com/kingcharleslzy-ai/dsh-purge/pull/11): a wait-and-recover scheme plus reproduction for a failed Windows archive package swap. |
+| [wtfsb19](https://github.com/wtfsb19) | [issue #10](https://github.com/kingcharleslzy-ai/dsh-purge/issues/10): analysis of the Windows lifecycle failure, comparative measurements and verification boundaries. |
+| [MingShi350](https://github.com/MingShi350) | [issue #9](https://github.com/kingcharleslzy-ai/dsh-purge/issues/9): located and verified the conflict between the modern settings interface and the legacy shim. |
+| [loLollipop / Lollipopdamn](https://github.com/loLollipop) | [PR #27](https://github.com/kingcharleslzy-ai/dsh-purge/pull/27): fixes and regression tests for diagnostic false positives, version comparison, status stamps, file locks and rollback paths. |
+| [youki258 / youki](https://github.com/youki258) | [PR #33](https://github.com/kingcharleslzy-ai/dsh-purge/pull/33): reproduction of the npm nested-host self-check false positive, a directory normalization scheme and statistical tests. |
+| [SimonQvQ / Simon](https://github.com/SimonQvQ) | [PR #42](https://github.com/kingcharleslzy-ai/dsh-purge/pull/42): Linux CLI/Web installation, user host copy support and verification on real CachyOS hardware. |
+| [alexopenfan-xiaxin / alex.xin](https://github.com/alexopenfan-xiaxin) | [#44](https://github.com/kingcharleslzy-ai/dsh-purge/issues/44) measurements and analysis of slow-network updates; [PR #45](https://github.com/kingcharleslzy-ai/dsh-purge/pull/45) duplicate configuration cleanup, [PR #46](https://github.com/kingcharleslzy-ai/dsh-purge/pull/46) an audit-owner fix proposal, [PR #47](https://github.com/kingcharleslzy-ai/dsh-purge/pull/47) an optional mirror download proposal. The integrated version adds integrity, permission and install-rollback acceptance. |
+
+| [Minervaowl7](https://github.com/Minervaowl7) | [PR #88](https://github.com/kingcharleslzy-ai/dsh-purge/pull/88): proposal and regression tests for the missing-file exception and the stale maintenance lock; Windows failure evidence for #87 / #89. |
+| [ShiTan-677](https://github.com/ShiTan-677) | Independent macOS review in the PR #88 discussion and version isolation for the missing-file exception. |
+
+| [Minggle](https://github.com/Minggle) | [PR #99](https://github.com/kingcharleslzy-ai/dsh-purge/pull/99): update proxy, GitHub token configuration and UI contribution; the integration added request isolation and real TLS tests. |
+| [Steooenwolf-666](https://github.com/Steooenwolf-666) / [hans](https://github.com/a320583781-create) | [PR #103](https://github.com/kingcharleslzy-ai/dsh-purge/pull/103): restores native skill directory discovery, with regression tests. |
+
+| [longyanbo1224-debug](https://github.com/longyanbo1224-debug) | [PR #131](https://github.com/kingcharleslzy-ai/dsh-purge/pull/131): a warning about the archived standalone package configuration and a documentation guard proposal; the integration added configuration retention, valid aliases and YAML parsing regressions. |
+
+Third-party code sources are listed in [NOTICE.md](NOTICE.md). Reproductions and verification feedback are welcome through issues, and code through pull requests.
+
+## Maintaining the avatar list
+
+The avatars in the README are generated by `scripts/update-contributors.mjs`, which merges this page's profile links with the GitHub contributors API and keeps the historical list in `.github/contributors.json`. The original author, upstream committers and manual acknowledgements are all retained.
+
+- New analysis or verification contributors: add the profile link and the specific contribution to the table above; it refreshes automatically after merge.
+- New code contributors: the daily scheduled job adds them from the default branch's GitHub contributors data; GitHub statistics can lag behind.
+- Manual refresh: Actions → **Update contributor avatars** → **Run workflow**; you can also set `GH_TOKEN` locally and run `node scripts/update-contributors.mjs`.
+- Offline check: `node scripts/update-contributors.mjs --check`. Do not hand-edit the `CONTRIBUTORS:START/END` block in the README.
+
+The workflow is scheduled daily at 10:23 Beijing time (GitHub scheduling can lag) and commits only the generated list and the README; on an API error or an incomplete list it fails and exits without clearing the existing acknowledgements. To correct historical attribution, check both this page and the list snapshot.

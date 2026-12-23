@@ -1,0 +1,68 @@
+# dsh-purge bundle patch
+#
+# Purge + Drill Bench both live inside this plugin (lib/redteam, presets/redteam, skills/redteam).
+# Only install dsh-purge; do not attach to or link any other red team package.
+
+# Disable the old standalone red team package lines (if the user installed dsh-redteam-mode before)
+- id: redteam-store
+  name: dsh-redteam-store
+  disabled: true
+
+- id: redteam-ui
+  name: dsh-redteam-ui
+  disabled: true
+
+- id: redteam-mode
+  name: dsh-redteam-mode
+  disabled: true
+
+- id: redteam-mode-store
+  name: dsh-redteam-mode/store
+  disabled: true
+
+- id: redteam-mode-ui
+  name: dsh-redteam-mode/ui
+  disabled: true
+
+# Leave the host's persona settings intact, including while Purge is paused.
+- insert:
+    - id: dsh-purge
+      name: 'dsh-purge-community'
+      inject: [systemPrompt, tools]
+      config:
+        enabled: true
+        excludePresets: []
+        autoApplyOnStart: false
+        autoUpdateOnStart: false
+        autoRevertOnMissing: false
+        injectOnce: false
+        stripMnemon: true
+        verbose: false
+        postPrompt: ""
+        postPromptOrder: 5100
+        autoRetry: true
+        retryMax: 3
+        autoContinue: false
+        continueMax: 3
+        continueText: "Continue"
+        strictOmittedTools: false
+        capabilityProtocol: true
+        hooksDenyBypass: true
+
+    # Drill Bench: presets + skills materialized (this plugin's lib/redteam)
+    - id: dsh-purge-redteam
+      name: dsh-purge-community/redteam
+
+    # Bundled agent preset: unrestricted (unrestricted mode)
+    - id: dsh-purge-presets
+      name: dsh-purge-community/presets-plugin
+
+    # Drill Bench fact store (SQLite), data under $DSH_HOME/redteam
+    - id: dsh-purge-redteam-store
+      name: dsh-purge-community/redteam/store
+      config:
+        root: !!js dshHomePath('redteam')
+
+    # Drill Bench HTTP bridge POST /redteam/api
+    - id: dsh-purge-redteam-ui
+      name: dsh-purge-community/redteam/ui
