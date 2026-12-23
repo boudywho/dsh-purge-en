@@ -127,15 +127,17 @@ if (LEGACY[op]) {
       const next = sub === "enable"
         ? [...new Set([...current, ...ids])].sort((a, b) => a - b)
         : current.filter((id) => !ids.includes(id));
-      const saved = writeTuning({ extraPatches: next }, home);
+      // A panel-only enable has no legacy IDs to remove from the list.
+      const disableGroup = sub === "disable" && ids.includes(18) && ids.includes(19);
+      const saved = writeTuning({ extraPatches: next, ...(disableGroup && {contextManagement: false}) }, home);
       logAudit("patches_setting", { action: sub, ids: ids.join(","), effective: saved.extraPatches.join(",") }, home);
-      result = { ok: true, extraPatches: saved.extraPatches, restart_required: false, hint: sub === "enable" ? "click Apply once to write it into the host, then quit and reopen" : "disabling only affects later Apply runs; to remove it from the host, click Revert once" };
+      result = { ok: true, extraPatches: saved.extraPatches, restart_required: false, hint: sub === "enable" ? "click Apply once to write it into the host, then quit and reopen" : "disabling only affects later Apply runs; to remove it from the host, click Restore once" };
     } else {
       result = {
         ok: true,
         optIn,
         extraPatches: current,
-        hint: "purge-community patches enable 18,19 | disable 18",
+        hint: "purge-community patches enable 18,19 | disable 18,19",
         note: "Off by default: enabling removes the repeat-call reminder and tool-result pruning, so long sessions use more context",
       };
     }
@@ -234,18 +236,35 @@ if (LEGACY[op]) {
     const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
     const layers = Array.isArray(report.layers) ? report.layers : [];
     const pending = layers.filter(x => x.state === "pending").map(x => x.title);
-    const broken = layers.filter(x => x.state === "broken" || x.ok === false).map(x => x.title);
-    const tuning = readTuning(home);
+    const broken = layers.filter(x => x.state === "broken").map(x => x.title);
+    const uncertain = layers.filter(x => ["unknown", "inferred"].includes(x.state)).map(x => x.title);
+    let tuning, tuningError;
+    try {
+      tuning = readTuning(home);
+    } catch (error) {
+      if (error.code !== "TUNING_UNREADABLE") throw error;
+      tuningError = error.message;
+      process.exitCode = 1;
+    }
     const effort = readThinkingEffort(home);
     const reasons = [], actions = [];
-    if (report.state !== "ok") {
-      reasons.push(report.state === "broken" ? "The runtime patches or a self-check layer are broken" : "The plugin files are installed, but the patches/presets are not fully loaded yet");
-      if (pending.length) actions.push("Click \"Apply\" in the Purge panel, then quit DSH completely and reopen it");
-      if (broken.length) actions.push("Run purge-community diagnose to see the broken items");
+    if (broken.length) {
+      reasons.push("Runtime patches or a self-check layer are broken");
+      actions.push("Run purge-community diagnose to see the broken items");
     }
-    if (tuning.refusalRetry !== true) {
+    if (pending.length) {
+      reasons.push("The plugin files are installed, but the patches/presets are not fully loaded yet");
+      if (report.needsApply) actions.push("Click \"Apply\" in the Purge panel, then quit DSH completely and reopen it");
+    }
+    if (uncertain.length || report.support_note) {
+      reasons.push(report.support_note || "Some self-check items lack direct evidence; see the per-layer self-check.");
+      actions.push(report.host ? "Run purge-community selfcheck to see the unconfirmed items" : "Run the self-check inside the target host, or set DSH_BASE to its @deepseek-ai directory");
+    }
+    if (tuningError) {
+      reasons.push(tuningError);
+    } else if (tuning.refusalRetry !== true) {
       reasons.push("Auto-retry after a refusal is off: a straight refusal from the model gets no recovery attempt");
-      actions.push("Turn on \"Refusal Off plain-text rescue\" in the Purge panel, or run purge-community retry on");
+      actions.push("Turn on \"Plain text fallback after refusal\" in the Purge panel, or run purge-community retry on");
     } else if (tuning.refusalRetryEffort !== "off") {
       reasons.push("Auto-retry is on, but the rescue tier is not enabled; at Max several retries may still deliver nothing");
       actions.push("Try purge-community retry rescue on (the first request still thinks at the original tier)");
@@ -254,12 +273,22 @@ if (LEGACY[op]) {
       reasons.push("Thinking is off by default for new conversations: delivery is steadier, but reasoning depth drops on complex tasks");
       actions.push("When you need thinking, run purge-community thinking max or high");
     } else if (!effort) reasons.push("Could not read the new-conversation default reasoning tier; the config may not be on disk, or the profile is not a desktop profile");
+    let verdict = "Not really in effect yet";
+    if (["unknown", "inferred"].includes(report.state)) verdict = "Insufficient evidence to tell whether it is in effect yet";
+    if (report.state === "ok") {
+      verdict = tuningError ? "Self-check passed, but the runtime config could not be read" : (tuning.refusalRetry === true ? "In effect, automatic recovery is on" : "In effect, but there is no automatic recovery after a refusal");
+    }
     result = {
-      ok: report.state === "ok",
+      ok: report.state === "ok" && !tuningError,
       effective: report.state === "ok",
-      verdict: report.state !== "ok" ? "Not really in effect yet" : (tuning.refusalRetry === true ? "In effect, automatic recovery is on" : "In effect, but there is no automatic recovery after a refusal"),
-      selfcheck: { state: report.state, pending, broken, applied: report.patch?.applied, total: report.patch?.total },
-      runtimeSettings: { thinkingEffort: effort || "unknown", refusalRetry: tuning.refusalRetry === true, rescueEffort: tuning.refusalRetryEffort || "off(disabled)" },
+      verdict,
+      selfcheck: { state: report.state, pending, broken, uncertain, applied: report.patch?.applied, total: report.patch?.total },
+      runtimeSettings: {
+        thinkingEffort: effort || "unknown",
+        refusalRetry: tuningError ? null : tuning.refusalRetry === true,
+        rescueEffort: tuningError ? null : tuning.refusalRetryEffort || "off(disabled)",
+        ...(tuningError ? { error: tuningError } : {}),
+      },
       reasons, actions,
       note: "Diagnoses local config/loading/refusal recovery only; if the self-check is fine and rescue is on but delivery is still zero, record the provider, the model, and whether the reply was empty or the API errored — it must not be attributed to the prompt not taking effect.",
     };

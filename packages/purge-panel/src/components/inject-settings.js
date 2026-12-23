@@ -62,6 +62,7 @@ export function InjectSettings() {
   const [attempt, setAttempt] = useState(0);
   // Remember the list values written last, so a blur with no change does not trigger Loader reconciliation.
   const lastSavedSessions = useRef("");
+  const revision = useRef();
 
   const setters = {
     setEnabled,
@@ -96,6 +97,7 @@ export function InjectSettings() {
   function verifiedConfig(result) {
     if (result?.ok !== true || typeof result.config?.enabled !== "boolean")
       throw new Error(result?.error || t("inject.invalid"));
+    revision.current = result.config.revision;
     return result.config;
   }
 
@@ -106,7 +108,7 @@ export function InjectSettings() {
       const d = await apiJson("/dsh-purge/inject-config", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(patch),
+        body: JSON.stringify({ ...patch, expectedRevision: revision.current }),
       });
       const confirmed = verifiedConfig(d);
       for (const field of ["excludeProviders", "excludeModels"]) {
@@ -204,11 +206,7 @@ export function InjectSettings() {
       ),
     ),
 
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "To scope injection by Agent, open the Presets page.",
-    ),
+    h("p", { className: "dshpp-hint" }, t("page.selectScope")),
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.sessions")),
     h(
       "p",

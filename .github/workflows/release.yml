@@ -22,7 +22,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build-installer:
+    if: github.repository == 'boudywho/dsh-purge-en'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build verified Windows update helper
+        run: node scripts/build-official-installer.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-installer
+          if-no-files-found: error
+          path: |
+            lib/official-installer.exe
+            lib/official-installer.json
+
   release:
+    needs: build-installer
     if: github.repository == 'boudywho/dsh-purge-en'
     runs-on: ubuntu-latest
     env:
@@ -31,7 +55,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-installer
+          path: lib
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -95,14 +124,54 @@ jobs:
           test -n "$(tail -n +2 "$notes" | tr -d '[:space:]')"
           test "$(node -p "require('./package.json').name")" = "dsh-purge-community"
           test "$(node -p "require('./package.json').repository.url")" = "git+https://github.com/boudywho/dsh-purge-en.git"
+          expected="$(node -p "require('./lib/official-installer.json').sha256")"
+          test "$expected" = "$(sha256sum lib/official-installer.exe | cut -d ' ' -f1)"
           rm -f dsh-purge-community-*.tgz dsh-purge-community.tgz SHA256SUMS.txt
           npm pack --ignore-scripts
           tar -tzf "dsh-purge-community-$version.tgz" > "$RUNNER_TEMP/purge-release-files.txt"
-          for rel in package/client.js package/lib/asset-table.js package/packages/purge-panel/client.js; do
+          for rel in package/client.js package/lib/asset-table.js package/packages/purge-panel/client.js package/lib/official-installer.exe package/lib/official-installer.json; do
             grep -qx "$rel" "$RUNNER_TEMP/purge-release-files.txt"
           done
+          for file in lib/official-installer.exe lib/official-installer.json; do
+            tar -xOzf "dsh-purge-community-$version.tgz" "package/$file" | cmp - "$file"
+          done
+          node scripts/smoke.mjs --release
           cp "dsh-purge-community-$version.tgz" dsh-purge-community.tgz
           sha256sum "dsh-purge-community-$version.tgz" dsh-purge-community.tgz > SHA256SUMS.txt
+      - name: Snapshot verified market package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          test "$TAG" = "v$version"
+          sha256sum --check --strict SHA256SUMS.txt
+          cmp "dsh-purge-community-$version.tgz" dsh-purge-community.tgz
+          # DSH installs a Git tree. Publish the very same verified package
+          # as an append-only snapshot, without staging files from checkout.
+          package="$RUNNER_TEMP/market-package"
+          rm -rf "$package" "$RUNNER_TEMP/market-package.index"
+          mkdir -p "$package"
+          tar -xzf dsh-purge-community.tgz --strip-components=1 -C "$package"
+          digest="sha256:$(sha256sum dsh-purge-community.tgz | cut -d ' ' -f1)"
+          (
+            export GIT_INDEX_FILE="$RUNNER_TEMP/market-package.index"
+            git read-tree --empty
+            git --work-tree="$package" ls-files --others -z | git --work-tree="$package" update-index --add -z --stdin
+            tree="$(git write-tree)"
+            ref=refs/heads/market-packages
+            auth=(-c credential.helper= -c 'credential.helper=!gh auth git-credential')
+            parent=
+            remote="$(git "${auth[@]}" ls-remote origin "$ref")"
+            if [[ -n "$remote" ]]; then
+              git "${auth[@]}" fetch --no-tags --depth=1 origin "$ref"
+              parent=FETCH_HEAD
+            fi
+            snapshot="$(git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" ${parent:+-p "$parent"} -m "$TAG $digest")"
+            git "${auth[@]}" push origin "$snapshot:$ref"
+          )
       - name: Publish community release
         shell: bash
         env:

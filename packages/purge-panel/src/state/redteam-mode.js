@@ -91,7 +91,7 @@ export function isRedteamModeActive() {
         .replace(/\s+/g, " ")
         .trim();
       if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
-        return true; // i18n: escaped host-language matcher
+        return true; // i18n: escaped host-language matcher (behavior unchanged)
     }
   } catch {
     /* ignore */
@@ -103,7 +103,7 @@ export function isRedteamModeActive() {
     for (const el of labels) {
       const text = String(el.textContent || "").trim();
       if (/\u7ea2\u961f\u6a21\u5f0f/.test(text) || /^RedTeam\b/i.test(text))
-        return true; // i18n: escaped host-language matcher
+        return true; // i18n: escaped host-language matcher (behavior unchanged)
       if (isRedteamPresetId(text)) return true;
     }
   } catch {
@@ -127,8 +127,8 @@ export function looksLikeSendControl(el) {
     .filter(Boolean)
     .join(" ");
   if (/\u505c\u6b62|Stop/i.test(label) && !/\u53d1\u9001|Send/i.test(label))
-    return false; // i18n: escaped host-language matcher
-  if (/\u53d1\u9001|Submit|Send(?!\s*feedback)/i.test(label)) return true; // i18n: escaped host-language matcher
+    return false; // i18n: escaped host-language matcher (behavior unchanged)
+  if (/\u53d1\u9001|Submit|Send(?!\s*feedback)/i.test(label)) return true; // i18n: escaped host-language matcher (behavior unchanged)
   /* composer primary button: the primary inside data-composer-card */
   try {
     const card = btn.closest("[data-composer-card], [data-composer-seat]");

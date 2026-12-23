@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-community",
-  "version": "1.8.18",
+  "version": "1.8.23",
   "description": "Helping AI stay focused on your learning and hands-on experiments: a DSH add-on with status self-checks, prompt and rule management, and local backup and rollback.",
   "type": "module",
   "main": "lib/index.js",
@@ -103,7 +103,8 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.18/dsh-purge-community-1.8.18.tgz",
+      "marketSource": "release",
+      "tarball": "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz",
       "git": "https://github.com/boudywho/dsh-purge-en.git"
     },
     "compatibility": {
@@ -125,7 +126,8 @@
         "0.3.0-rc.1": "compatible",
         "0.3.0-rc.2": "compatible",
         "0.3.0-rc.3": "compatible",
-        "0.3.0-rc.4": "compatible"
+        "0.3.0-rc.4": "compatible",
+        "0.3.0-rc.5": "compatible"
       }
     }
   },

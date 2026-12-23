@@ -6,6 +6,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { create, act } = require("react-test-renderer");
 const { buildSync } = require("esbuild");
+// i18n: escaped host-language matcher (behavior unchanged) — legacy DSH layer captions.
 const code = buildSync({
   stdin: {
     contents:
@@ -235,7 +236,7 @@ test("failed status can retry and does not fabricate zero patch counts or a miss
     renderToStaticMarkup(
       React.createElement(h.VersionNotice, { info: failure }),
     );
-  assert.match(markup, /Status read failed/);
+  assert.match(markup, /Could not read status/);
   assert.match(markup, /timeout/);
   assert.match(markup, /Cannot verify/);
   assert.doesNotMatch(markup, /0\/0|host not located/);
@@ -267,7 +268,7 @@ test("a confirmed missing host remains a visible diagnostic, not a read failure"
     }),
   );
   assert.match(markup, /host not located/);
-  assert.doesNotMatch(markup, /Status read failed/);
+  assert.doesNotMatch(markup, /Could not read status/);
 });
 
 test("the compatibility strip distinguishes archived, kernel-only and unknown future levels", () => {

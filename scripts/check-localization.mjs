@@ -23,7 +23,7 @@ const CHINESE_DIRECTIVE =
   /\b(?:reply|respond|answer|write|output|speak|think|reason)\b(?:\s+(?:to|in|using))?\s+(?:simplified\s+)?chinese\b/gi;
 const TEXT_EXT = new Set([
   "", ".md", ".markdown", ".txt", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".jsw",
-  ".json", ".jsonl", ".yml", ".yaml", ".sh", ".ps1", ".wscript", ".html", ".css",
+  ".json", ".jsonl", ".yml", ".yaml", ".sh", ".ps1", ".wscript", ".cs", ".html", ".css",
   ".svg", ".xml", ".toml", ".gitignore", ".npmignore",
 ]);
 const SKIP = new Set([".git", "node_modules"]);

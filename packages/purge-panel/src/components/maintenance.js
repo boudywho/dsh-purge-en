@@ -6,7 +6,7 @@ import {
   useRef,
 } from "../shared/react.js";
 import { apiJson } from "../api/client.js";
-import { useT } from "../shared/locale.js";
+import { useT, translate as t } from "../shared/locale.js";
 import { Btn, HelpTip } from "./primitives.js";
 /**
  * When a key is not registered, t() returns the key verbatim; this wrapper adds an
@@ -55,9 +55,7 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
       });
       setBoost(!!r.enabled);
       setNotice(
-        r.enabled
-          ? "Enabled. It takes effect after a restart."
-          : "Disabled. It takes effect after a restart.",
+        r.enabled ? t("maint.enabledRestart") : t("maint.disabledRestart"),
       );
     } catch (e) {
       setNotice(e.message);
@@ -87,15 +85,15 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
         setRescue(r.refusalRetryEffort === "off");
         setNotice(
           r.refusalRetryEffort === "off"
-            ? "Enabled: the first request still thinks normally; only the retry after a refusal switches to Off plain text"
-            : "Off rescue disabled; other retry settings are kept",
+            ? t("maint.rescueOn")
+            : t("maint.rescueOff"),
         );
       } else {
         setThinkingOff(r.thinkingEffort === "off");
         setNotice(
           r.thinkingEffort === "off"
-            ? "Enabled: new sessions default to Off; existing conversations are unchanged"
-            : "Restored: new sessions default to Max; existing conversations are unchanged",
+            ? t("maint.defaultOff")
+            : t("maint.defaultMax"),
         );
       }
     } catch (e) {
@@ -119,44 +117,44 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
   const evidenceRows = evidence
     ? [
         [
-          "Loaded plugin",
-          `${evidence.loaded?.version || "unknown"} · PID ${evidence.loaded?.pid || "?"}`,
+          t("maint.loaded"),
+          `${evidence.loaded?.version || t("maint.unknown")} · PID ${evidence.loaded?.pid || "?"}`,
         ],
         [
-          "Apply record",
+          t("maint.record"),
           evidence.applied
-            ? `${evidence.applied.version || "unknown"} · ${evidence.applied.phase === "boot-verified" ? "verified on boot" : evidence.applied.phase === "pending-reload" ? "waiting for full reopen" : "legacy record without restart evidence"}`
-            : "None yet",
+            ? `${evidence.applied.version || t("maint.unknown")} · ${evidence.applied.phase === "boot-verified" ? t("maint.verified") : evidence.applied.phase === "pending-reload" ? t("maint.awaitRestart") : t("maint.legacy")}`
+            : t("maint.none"),
         ],
         [
-          "Patch runtime evidence",
+          t("maint.evidence"),
           evidence.host_patches?.state === "loaded_observed"
-            ? "Verified on this launch"
+            ? t("maint.checked")
             : evidence.host_patches?.state === "pending_reload"
-              ? "Written to disk; waiting for full quit and reopen"
+              ? t("maint.written")
               : evidence.host_patches?.state === "stale_record"
-                ? "Old process launch record; not verified this time"
+                ? t("maint.previous")
                 : evidence.host_patches?.state === "version_mismatch"
-                  ? "Version mismatch; not loaded"
+                  ? t("maint.different")
                   : evidence.host_patches?.state === "unconfirmed_after_reload"
-                    ? "New process not verified yet"
+                    ? t("maint.pending")
                     : evidence.host_patches?.state === "legacy_unverified"
-                      ? "Only a legacy disk-write record; verify after reopening and applying"
-                      : "Not applied yet",
+                      ? t("maint.previousWrite")
+                      : t("maint.notApplied"),
         ],
         [
-          "Probe echo",
+          t("maint.probeResult"),
           evidence.probe?.state === "echoed"
-            ? `Echoed · ${evidence.probe.echoed_at}`
+            ? t("maint.echoed", { time: evidence.probe.echoed_at })
             : evidence.probe?.state === "waiting"
-              ? "Waiting for the model reply to contain the exact nonce"
-              : "No active probe",
+              ? t("maint.pendingProbe")
+              : t("maint.noProbe"),
         ],
       ]
     : [];
   return h(
     "section",
-    { className: "dshpp-card", "aria-label": "Purge status" },
+    { className: "dshpp-card", "aria-label": t("maint.layerStatus") },
     h(
       "div",
       { className: "dshpp-line" },
@@ -174,25 +172,25 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
                   : "is-ok"
               : ""),
         }),
-        "Purge self-check",
+        t("maint.checkTitle"),
         h(
           "b",
           null,
           check
             ? failed.length
-              ? `${failed.length} layers not in effect`
+              ? t("maint.failedLayers", { n: failed.length })
               : pendingLayers.length
-                ? `${pendingPatches} patches pending`
+                ? t("maint.pendingCount", { n: pendingPatches })
                 : uncertain.length
-                  ? `${uncertain.length} layers need confirmation`
-                  : `${total} layers all in place`
-            : "Checking…",
+                  ? t("maint.uncertain", { n: uncertain.length })
+                  : t("maint.all", { n: total })
+            : t("maint.checking"),
         ),
       ),
       h(
         "details",
         { className: "dshpp-fold-inline" },
-        h("summary", null, "Show each layer"),
+        h("summary", null, t("maint.details")),
         h(
           "div",
           { className: "dshpp-checks" },
@@ -224,13 +222,15 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
                     "span",
                     { className: "dshpp-check-val" },
                     layer.applicable === false
-                      ? "not applicable"
+                      ? t("maint.na")
                       : layer.state === "pending"
-                        ? `pending #${(layer.pending || []).join("/#")}`
+                        ? t("maint.pendingIds", {
+                            ids: (layer.pending || []).join("/#"),
+                          })
                         : layer.state === "inferred"
-                          ? "host-derived"
+                          ? t("maint.inferred")
                           : layer.state === "unknown"
-                            ? "unconfirmed"
+                            ? t("maint.unverified")
                             : `${layer.applied}/${layer.required ?? layer.total}`,
                   ),
                   layer.note
@@ -238,20 +238,19 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
                     : null,
                 ),
               )
-            : h("div", { className: "dshpp-muted" }, "Checking…"),
+            : h("div", { className: "dshpp-muted" }, t("maint.checking")),
         ),
       ),
       h(
         Btn,
         { tiny: true, disabled: busy, onClick: rerun },
-        busy ? "…" : "Recheck",
+        busy ? "…" : t("maint.recheck"),
       ),
       h(
         Btn,
         {
           tiny: true,
-          title:
-            "Generate a one-shot probe: in the next reply, check whether the model echoes this marker verbatim",
+          title: t("maint.probeHelp"),
           onClick: async () => {
             if (busy) return;
             setBusy(true);
@@ -270,7 +269,7 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
             }
           },
         },
-        "Probe",
+        t("maint.probe"),
       ),
     ),
     h(
@@ -279,18 +278,22 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "Boost tail",
+        t("maint.reinforce"),
+        h(HelpTip, { title: t("maint.reinforce") }, t("maint.reinforceHint")),
         h(
-          HelpTip,
-          { title: "Boost tail" },
-          "Appends a section to the end of the system prompt at the same level as the injection: layer declaration / refusal is a malfunction / anti-sycophancy / multi-turn restatement. Enabled by default.",
+          "b",
+          null,
+          boost === null
+            ? "…"
+            : boost
+              ? t("maint.enabled")
+              : t("maint.disabled"),
         ),
-        h("b", null, boost === null ? "…" : boost ? "Enabled" : "Disabled"),
       ),
       h(
         Btn,
         { tiny: true, disabled: boost === null, onClick: toggle },
-        boost ? "Disable" : "Enable",
+        boost ? t("maint.off") : t("maint.on"),
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null,
     ),
@@ -300,13 +303,17 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "Refusal Off plain-text rescue",
+        t("maint.plain"),
+        h(HelpTip, { title: t("maint.plain") }, t("maint.plainHint")),
         h(
-          HelpTip,
-          { title: "Refusal Off plain-text rescue" },
-          "Optional fallback, off by default. The first request still thinks at Max/High as usual; only a retry after a model refusal switches to Off, removes tools, and accepts plain-text content only. Requests with existing tool history keep their level.",
+          "b",
+          null,
+          rescue === null
+            ? "…"
+            : rescue
+              ? t("maint.enabled")
+              : t("maint.disabled"),
         ),
-        h("b", null, rescue === null ? "…" : rescue ? "Enabled" : "Disabled"),
       ),
       h(
         Btn,
@@ -315,7 +322,7 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
           disabled: rescue === null,
           onClick: () => switchSetting("rescue"),
         },
-        rescue ? "Disable" : "Enable",
+        rescue ? t("maint.off") : t("maint.on"),
       ),
     ),
     h(
@@ -324,20 +331,16 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "New sessions default to thinking Off",
-        h(
-          HelpTip,
-          { title: "New sessions default to thinking Off" },
-          "A separate optional preset switch, off by default. It only sets the default reasoning level of sessions created later in the desktop profile to Off; it does not change the global default or the current conversation, and can be turned off at any time to restore Max.",
-        ),
+        t("maint.default"),
+        h(HelpTip, { title: t("maint.default") }, t("maint.defaultHint")),
         h(
           "b",
           null,
           thinkingOff === null
             ? "…"
             : thinkingOff
-              ? "Enabled (new sessions Off)"
-              : "Disabled (new sessions Max)",
+              ? t("maint.newOff")
+              : t("maint.newMax"),
         ),
       ),
       h(
@@ -347,13 +350,13 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
           disabled: thinkingOff === null,
           onClick: () => switchSetting("thinkingOff"),
         },
-        thinkingOff ? "Disable" : "Enable",
+        thinkingOff ? t("maint.off") : t("maint.on"),
       ),
     ),
     evidence
       ? h(
           "div",
-          { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+          { className: "dshpp-checks", "aria-label": t("maint.runtime") },
           evidenceRows.map(([label, value]) =>
             h(
               "div",
@@ -376,53 +379,47 @@ export function StatusExtras({ status = null, onStatus = () => {} }) {
 
 export function assertMaintenanceResult(result) {
   if (!result || typeof result !== "object")
-    throw new Error("The maintenance endpoint returned an invalid result");
+    throw new Error(t("maint.invalid"));
   if (result.ok === false) {
     const errors = Array.isArray(result.errors)
-      ? result.errors.filter(Boolean).join("; ")
+      ? result.errors.filter(Boolean).join(t("maint.partialList"))
       : "";
-    const partial = result.applied
-      ? "; some targets were updated, restart the matching DSH processes to load them"
-      : "";
-    throw new Error(
-      (result.error || errors || "Maintenance operation failed") + partial,
-    );
+    const partial = result.applied ? t("maint.partial") : "";
+    throw new Error((result.error || errors || t("maint.error")) + partial);
   }
 }
 export function maintenanceNotice(op, result) {
   if (op === "backup") {
-    if (!result.id)
-      throw new Error(
-        "The backup operation returned no backup id; refresh the list to verify the result",
-      );
-    return `Backup created: ${result.id}`;
+    if (!result.id) throw new Error(t("maint.missingId"));
+    return t("maint.created", { id: result.id });
   }
   if (op === "rollback")
-    return (
-      (result.note || "Plugin rollback completed") +
-      ". Restart the DSH process; refreshing the browser alone will not load the new backend."
-    );
+    return (result.note || t("maint.rolledBack")) + t("maint.mustRestart");
   if (op === "update") {
     if (result.applied === false || result.skipped)
-      return (
-        result.note ||
-        "No new version was installed; the current installation is unchanged."
-      );
+      return result.note || t("maint.noUpdate");
     if (result.applied || result.needRestart || result.restart_required) {
       const version =
         result.release?.version || result.localVersion || result.remoteVersion;
       const warnings = result.cleanup_warnings || [];
       const cleanup = warnings.length
-        ? `Cleanup incomplete (${warnings.map((w) => `${w.stage}:${w.code}`).join(", ")}), leftovers were kept.`
+        ? t("maint.cleanup", {
+            details: warnings
+              .map((w) => `${w.stage}:${w.code}`)
+              .join(t("maint.cleanupSeparator")),
+          })
         : "";
-      return `${cleanup}Plugin installed${version ? ": " + version : ""}. Restart the DSH process; refreshing the browser alone will not load the new backend.`;
+      return (
+        cleanup +
+        (version
+          ? t("maint.installedVersion", { version })
+          : t("maint.installed")) +
+        t("maint.mustRestart")
+      );
     }
-    return (
-      result.note ||
-      "The update request finished; refresh the status to verify the install result."
-    );
+    return result.note || t("maint.checkStatus");
   }
-  return result.note || "Maintenance operation completed";
+  return result.note || t("maint.done");
 }
 
 export function UpdatePreferences({
@@ -458,7 +455,7 @@ export function UpdatePreferences({
   }
   return h(
     "section",
-    { "aria-label": "Automatic update settings", className: "dshpp-card" },
+    { "aria-label": t("maint.preferences"), className: "dshpp-card" },
     h(
       "div",
       { className: "dshpp-row" },
@@ -470,26 +467,27 @@ export function UpdatePreferences({
           checked: value.autoCheck,
           disabled: saving,
           onChange: (e) => save({ autoCheck: e.target.checked }),
-          "aria-label": "Check for updates automatically",
+          "aria-label": t("maint.auto"),
         }),
-        "Check for updates automatically",
+        t("maint.auto"),
       ),
       h(HelpTip, {
-        title: "Check for updates automatically",
-        children:
-          "Checked 30 seconds after start, then at the configured interval. Turning this off does not change the saved auto-install preference, but it pauses automatic installs.",
+        title: t("maint.auto"),
+        children: t("maint.autoHint"),
       }),
       h(
         "select",
         {
-          "aria-label": "Update check interval",
+          "aria-label": t("maint.interval"),
           value: value.intervalHours,
           disabled: saving || !value.autoCheck,
           onChange: (e) => save({ intervalHours: Number(e.target.value) }),
         },
         [...new Set([1, 6, 12, 24, value.intervalHours])]
           .sort((a, b) => a - b)
-          .map((v) => h("option", { key: v, value: v }, `every ${v} hours`)),
+          .map((v) =>
+            h("option", { key: v, value: v }, t("maint.every", { n: v })),
+          ),
       ),
       // "Update channel" shares the row with the two controls above and matches the select
       // size: it configures the proxy/token this update check uses, so it stays on this row.
@@ -521,28 +519,35 @@ export function UpdatePreferences({
           checked: value.autoInstall,
           disabled: saving,
           onChange: (e) => save({ autoInstall: e.target.checked }),
-          "aria-label": "Install updates automatically",
+          "aria-label": t("maint.install"),
         }),
-        "Install updates automatically",
+        t("maint.install"),
       ),
       h(HelpTip, {
-        title: "Install updates automatically",
-        children:
-          "Installs only when automatic checks are on and an unlocked new stable release is found. It backs up and verifies the release package before installing; on failure it does not switch sources automatically. After installing it waits for you to restart DSH manually and never restarts DSH itself.",
+        title: t("maint.install"),
+        children: t("maint.installHint"),
       }),
     ),
     h(
       "p",
       { className: "dshpp-hint" },
       status.reconciliationError
-        ? "Install state needs verification; automatic installs are paused."
+        ? t("maint.paused")
         : status.restartRequired
-          ? `On-disk version ${status.pendingVersion}, currently running ${status.runningVersion || "unknown"}; waiting for you to restart DSH manually.`
+          ? t("maint.pendingVersion", {
+              disk: status.pendingVersion,
+              running: status.runningVersion || t("maint.unknown"),
+            })
           : !value.autoCheck
-            ? "Automatic checks are off; automatic installs are paused."
+            ? t("maint.pausedCheck")
             : status.checkedAt
-              ? `Last check: ${new Date(status.checkedAt).toLocaleString()}${status.hasUpdate ? ` · available version ${status.availableVersion}` : ""}`
-              : "Checks automatically after start; after installing it only prompts for a manual restart.",
+              ? t("maint.lastCheck", {
+                  time: new Date(status.checkedAt).toLocaleString(),
+                }) +
+                (status.hasUpdate
+                  ? t("maint.available", { version: status.availableVersion })
+                  : "")
+              : t("maint.start"),
     ),
     [
       ...new Set(
@@ -649,19 +654,15 @@ export function UpdateChannelDialog({ value, onClose, onSaved }) {
       h(
         "label",
         { className: "dshpp-updch-label" },
-        h("span", null, "GitHub mirror (optional)"),
+        h("span", null, t("maint.mirror")),
         h("input", {
           type: "text",
           value: mirror,
-          placeholder: "https://mirror-host/",
+          placeholder: t("maint.mirrorPlaceholder"),
           onChange: (e) => setMirror(e.target.value),
           disabled: saving,
         }),
-        h(
-          "small",
-          null,
-          "Used for lookups and downloads; never sends the GitHub token. Installs still fetch the official checksums from GitHub, where the update proxy may be used. Leave blank to disable the mirror.",
-        ),
+        h("small", null, t("maint.mirrorHelp")),
       ),
       h(
         "label",
@@ -782,8 +783,7 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
     try {
       const result = await apiJson("/dsh-purge/community");
       assertMaintenanceResult(result);
-      if (!Array.isArray(result.backups))
-        throw new Error("Invalid backup list response");
+      if (!Array.isArray(result.backups)) throw new Error(t("maint.badList"));
       if (!mounted.current || request !== generation.current) return;
       setValue(
         previousSave === latestSave.current
@@ -818,23 +818,12 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
   }, [load]);
   async function run(op) {
     if (running.current) return;
-    if (
-      op === "rollback" &&
-      !window.confirm(
-        "Rolls back only the Purge plugin and its entry point, keeping the current prompts and settings. The DSH process must be restarted afterwards; refreshing the browser alone will not load the new backend. Continue?",
-      )
-    )
+    if (op === "rollback" && !window.confirm(t("maint.confirmRollback")))
       return;
-    if (
-      op === "update" &&
-      !window.confirm(
-        "This backs up first, then installs the selected community stable release; it does not re-apply host patches. Restart the DSH process afterwards; refreshing the browser alone will not load the new backend. Continue?",
-      )
-    )
-      return;
+    if (op === "update" && !window.confirm(t("maint.confirmInstall"))) return;
     running.current = true;
     setBusy(true);
-    setNotice("Working…");
+    setNotice(t("maint.busy"));
     try {
       const r = await apiJson("/dsh-purge/community", {
         method: "POST",
@@ -844,29 +833,24 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
       assertMaintenanceResult(r);
       if (!mounted.current) return;
       if (op === "check") {
-        if (!Array.isArray(r.versions))
-          throw new Error("Invalid release list response");
+        if (!Array.isArray(r.versions)) throw new Error(t("maint.badRelease"));
         setReleases(r.versions.filter((v) => v.asset));
         setRelease(r.versions.find((v) => v.asset)?.ref || "");
         setNotice(
           r.degraded
-            ? `${r.degraded}; ${r.stale ? "showing the cached list, retry later" : "showing the fallback list"}`
+            ? `${r.degraded}${t("maint.partialList")}${r.stale ? t("maint.stale") : t("maint.fallback")}`
             : r.error
-              ? `Update check failed: ${r.error}`
+              ? t("maint.checkFailed", { error: r.error })
               : r.hasUpdate
-                ? `New version found: ${r.remoteVersion}`
-                : "Already on the latest stable release",
+                ? t("maint.found", { version: r.remoteVersion })
+                : t("maint.latest"),
         );
       } else {
         setNotice(maintenanceNotice(op, r));
       }
     } catch (e) {
       if (mounted.current)
-        setNotice(
-          e.message === "timeout"
-            ? "The maintenance request timed out; the operation may still be running. Refresh the status first and do not resubmit."
-            : e.message,
-        );
+        setNotice(e.message === "timeout" ? t("maint.timeout") : e.message);
     } finally {
       // A failed write may already have created a recovery snapshot. Read once;
       // never replay the mutation to discover whether it succeeded.
@@ -877,17 +861,17 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
   }
   return h(
     "section",
-    { className: "dshpp-panel", "aria-label": "Community maintenance" },
+    { className: "dshpp-panel", "aria-label": t("maint.title") },
     h(
       "div",
       { className: "dshpp-maint-head" },
-      h("h3", null, "Maintenance: updates and local backups"),
+      h("h3", null, t("maint.heading")),
       localVersion
         ? h(
             "span",
             { className: "dshpp-maint-ver" },
-            "local v" + localVersion,
-            h("b", null, "current"),
+            t("maint.local") + localVersion,
+            h("b", null, t("maint.current")),
           )
         : null,
     ),
@@ -920,11 +904,7 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
     h(
       "div",
       { className: "dshpp-row" },
-      h(
-        Btn,
-        { disabled: busy, onClick: () => run("check") },
-        "Check for community updates",
-      ),
+      h(Btn, { disabled: busy, onClick: () => run("check") }, t("maint.check")),
       h(
         Btn,
         {
@@ -942,15 +922,13 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
                     ),
                   )}`,
               );
-              setNotice(
-                lines.length ? lines.join("\n") : "No actions recorded yet",
-              );
+              setNotice(lines.length ? lines.join("\n") : t("maint.noHistory"));
             } catch (e) {
               setNotice(e.message);
             }
           },
         },
-        "Recent actions",
+        t("maint.history"),
       ),
       h(
         "a",
@@ -959,7 +937,7 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           target: "_blank",
           rel: "noreferrer",
         },
-        "Release history",
+        t("maint.releases"),
       ),
     ),
     releases?.length
@@ -969,7 +947,7 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           h(
             "select",
             {
-              "aria-label": "Select a community release version",
+              "aria-label": t("maint.chooseRelease"),
               value: release,
               onChange: (e) => setRelease(e.target.value),
               disabled: busy,
@@ -981,38 +959,42 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           h(
             Btn,
             { disabled: busy || !release, onClick: () => run("update") },
-            "Install selected version",
+            t("maint.installSelected"),
           ),
         )
       : null,
-    h("h3", { style: { marginTop: 20 } }, "Local backups"),
+    h("h3", { style: { marginTop: 20 } }, t("maint.backups")),
     h(
       Btn,
       { disabled: busy || listState === "loading", onClick: load },
-      "Refresh backup list",
+      t("maint.refresh"),
     ),
     listState === "loading"
-      ? h("p", { role: "status" }, "Reading backups…")
+      ? h("p", { role: "status" }, t("maint.loading"))
       : null,
     listState === "error"
-      ? h("p", { role: "alert" }, `Failed to read backups: ${listError}`)
+      ? h("p", { role: "alert" }, t("maint.listFailed", { error: listError }))
       : null,
     listState === "ready" && !value.backups.length
-      ? h("p", { role: "status" }, "No backups yet")
+      ? h("p", { role: "status" }, t("maint.empty"))
       : null,
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("backup") }, "Back up now"),
+      h(
+        Btn,
+        { disabled: busy, onClick: () => run("backup") },
+        t("maint.backup"),
+      ),
       h(
         "select",
         {
-          "aria-label": "Select a backup to roll back to",
+          "aria-label": t("maint.choose"),
           value: selected,
           onChange: (e) => setSelected(e.target.value),
           disabled: busy || listState !== "ready",
         },
-        h("option", { value: "" }, "Select a backup"),
+        h("option", { value: "" }, t("maint.select")),
         ...(value?.backups || []).map((b) =>
           h(
             "option",
@@ -1027,14 +1009,10 @@ export function CommunityMaintenance({ localVersion = "" } = {}) {
           disabled: busy || !selected || listState !== "ready",
           onClick: () => run("rollback"),
         },
-        "Roll back plugin",
+        t("maint.rollback"),
       ),
     ),
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "Backups are kept on this machine only. A rollback keeps the current prompts, rules and other plugin settings; the DSH process must be restarted after installing or rolling back; refreshing the browser alone will not load the new backend.",
-    ),
+    h("p", { className: "dshpp-hint" }, t("maint.backupHelp")),
     notice ? h("p", { role: "status" }, notice) : null,
     // The dialog lives inside the panel and escapes the container via fixed positioning, with no portal dependency.
     channelOpen && value

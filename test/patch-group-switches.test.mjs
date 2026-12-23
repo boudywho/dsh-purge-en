@@ -90,3 +90,34 @@ test("permissionPatches is readable and writable as a compatibility field, but n
     h.close();
   }
 });
+
+test("disabling extraPatches #18/#19 from the CLI and disabling contextManagement from the panel both really turn them off", () => {
+  const h1 = home();
+  try {
+    writeTuning({ extraPatches: [18, 19] }, h1.root);
+    assert.equal(readTuning(h1.root).contextManagement, true);
+
+    const afterCliDisable = writeTuning({ extraPatches: [] }, h1.root);
+    assert.equal(afterCliDisable.contextManagement, false);
+    assert.deepEqual(afterCliDisable.extraPatches, []);
+    assert.equal(patchEnabled(patch(18), afterCliDisable), false);
+    assert.equal(patchEnabled(patch(19), afterCliDisable), false);
+  } finally {
+    h1.close();
+  }
+
+  const h2 = home();
+  try {
+    fs.writeFileSync(
+      path.join(h2.root, "dsh-purge", "tuning.json"),
+      JSON.stringify({ refusalRetry: true, extraPatches: [18, 19, 99] }),
+    );
+    const afterUiOff = writeTuning({ contextManagement: false }, h2.root);
+    assert.equal(afterUiOff.contextManagement, false);
+    assert.deepEqual(afterUiOff.extraPatches, [99], "strip only #18/#19 and keep other opt-in ids");
+    assert.equal(patchEnabled(patch(18), afterUiOff), false);
+    assert.equal(patchEnabled(patch(19), afterUiOff), false);
+  } finally {
+    h2.close();
+  }
+});

@@ -11,9 +11,9 @@ A self-hosted prompt and configuration management add-on for DeepSeek Harness ·
 [![GitHub Stars](https://img.shields.io/github/stars/boudywho/dsh-purge-en?style=flat&logo=github&label=Stars)](https://github.com/boudywho/dsh-purge-en/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/boudywho/dsh-purge-en?style=flat&logo=github&label=Forks)](https://github.com/boudywho/dsh-purge-en/forks)
 
-Current version **1.8.18** · targets **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 compatibility scope](docs/compatibility.md) · [English](docs/README.en.md)
+Current version **1.8.23** · targets **DSH Desktop 0.3.0-rc.5** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 / rc.5 compatibility scope](docs/compatibility.md) · [Compact guide](docs/README.en.md) · [Upstream (Chinese)](https://github.com/kingcharleslzy-ai/dsh-purge)
 
-1.8.18 fixes missed update notifications in older update checks, illegible button labels on transparent backgrounds, and other plugins failing to read system command output. The drill panel adds "Manage targets", where you can archive, restore, or permanently delete an archived target after typing its name to confirm. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.18).
+1.8.23 supports the stable DSH Desktop 0.3.0-rc.5 build, fixes market installations that are missing the Windows package-swap helper, and prevents the two settings surfaces from overwriting each other. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.23).
 
 **English fork and credits**: this repository (`boudywho/dsh-purge-en`) is the standalone English localization maintained by boudywho. It is based on the community edition by [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) and the original [dsh-purge by Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). All upstream copyrights and the MIT license are retained; a historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
 
@@ -26,39 +26,6 @@ Current version **1.8.18** · targets **DSH Desktop 0.3.0-rc.4** · [0.3.0-rc.1 
 </div>
 
 ---
-
-## Deepfall — Open-Source macOS Skydive, Built for DeepSeek
-
-**A slim bar at the top of your screen. Press `⌥ Space`, say or type what you need, and it works your Mac for you.**
-
-<table width="100%">
-<tr>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/09-hero-workspace.png" width="100%" alt="Deepfall at work: the bar at the top of the screen shows it running with a red Stop button while the browser below searches on its own"><br><sub>Sits up top, gets work done</sub></td>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v014-onboarding-welcome.png" width="100%" alt="First-launch welcome screen: the whale icon, the Deepfall name and three key points, with the five setup steps along the top"><br><sub>Five-step guided setup</sub></td>
-<td width="33%" align="center" valign="top"><img src="https://raw.githubusercontent.com/kingcharleslzy-ai/deepfall/v0.16.0/assets/v016-settings-permissions.png" width="100%" alt="Settings, System Permissions: the two grants needed for computer control and the optional microphone, Calendar and Reminders all show as allowed; Desktop, Downloads and Documents are asked for only when needed"><br><sub>Native settings, clear permissions</sub></td>
-</tr>
-</table>
-
-- **Works in the background, never fights you for the mouse** — Find a picture and set it as your wallpaper, build a three-slide deck in WPS, fill in a sheet, add events to Apple Calendar and Reminders. Keep chatting and browsing in other apps; it only stops, and hands control back, when you touch the app it is using.
-- **Installs like any Mac app** — About 2.3 MB and notarized by Apple. Drag it into Applications, open it and click through a five-step guided setup. No Terminal, and no Node or DSH needed first.
-- **Stays out of your Purge setup** — It runs on its own and loads none of your plugins. Put private apps on the block list and it leaves them alone; it never force-quits your apps, and one click in Settings removes it completely.
-- **Free, open source, straight to DeepSeek** — Use your own DeepSeek account or API key, and switch between voice and typing any time.
-
-<p align="center">
-<a href="https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/Deepfall-0.16.0.dmg"><strong>⬇ Download Deepfall 0.16.0 (.dmg)</strong></a>&nbsp;&nbsp;<a href="https://github.com/kingcharleslzy-ai/deepfall"><strong>See the full demo and setup guide →</strong></a><br>
-<sub>v0.16.0 · notarized by Apple · Apple silicon and Intel · macOS 15.4 or later</sub>
-</p>
-
-<details>
-<summary>Prefer Terminal? One line installs it too</summary>
-
-```sh
-curl -fsSL https://github.com/kingcharleslzy-ai/deepfall/releases/download/v0.16.0/install.sh | sh
-```
-
-</details>
-
-<sub>The interface is mostly Chinese; instructions in English are understood. Start in windows that hold nothing private and let it stop before important actions. DeepSeek usage is billed to your own account.</sub>
 
 ## What it is
 
@@ -75,7 +42,7 @@ It lowers interaction friction so the agent can keep working. It does not change
 
 ### Getting `fetch failed` when downloading?
 
-Since 1.6.39 the standalone installer reports the failing stage and error code, retries a bounded number of times and can fall back to the system curl; both paths keep source, certificate and SHA256 verification. Re-download the install script first and run dry-run again; if it still fails, file the redacted diagnostic lines. See [download troubleshooting](docs/maintenance-issue-52.md). It does not change the proxy or restart DSH automatically.
+Since 1.6.39 the standalone installer reports the failing stage and error code, retries a bounded number of times and can fall back to the system curl; both paths keep source, certificate and SHA256 verification. Re-download the install script first and run dry-run again; if it still fails, file the redacted diagnostic lines. See the [release notes](docs/releases/1.6.39.md) and [download troubleshooting](docs/maintenance-issue-52.md). It does not change the proxy or restart DSH automatically.
 
 ### Letting different presets keep their own prompts
 
@@ -100,10 +67,6 @@ Sessions that are not ticked follow DSH settings for log upload. Existing histor
 
 Local learning, personal projects, automation experiments and maintenance work. Use it in environments you own or are authorized to work in; when someone else's systems are involved, get permission first.
 
-## 1.6.39 update
-
-Fixes the standalone installer only showing `fetch failed`: staged diagnostics, bounded retries and a system curl fallback download, still strictly verifying the official source, the certificate and the SHA256. A failed download does not touch the existing installation. [Release notes](docs/releases/1.6.48.md) · [Configuration and acceptance](docs/maintenance-issue-52.md)
-
 ## Install
 
 **Have an agent install it**: send the sentence below to an agent that can operate this machine:
@@ -114,30 +77,47 @@ Fixes the standalone installer only showing `fetch failed`: staged diagnostics, 
 
 ### Option 1: the DSH official UI (first install)
 
-1. Open "Plugins → Discover → Add index source" in DSH. If "Discover" is missing, first enable "Custom plugin market" under "Plugins → Experimental plugins → More".
-2. Paste this line into "Add index source", save, then find **dsh-purge Community**.
+There are two official UI paths; both install this fork directly.
+
+**Direct install (simplest — no experimental flags required)**
+
+1. Open "Plugins → Add plugin" in DSH.
+2. Paste this GitHub Release archive URL into the package field:
 
    ```text
-   https://boudywho.github.io/dsh-purge-en/index.json
+   https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz
    ```
 
-3. Check that the repository is `boudywho/dsh-purge-en` and click "Install". When it finishes, look in the installed plugin list for the version of `dsh-purge-community`.
+   You can also grab the latest `.tgz` from [the latest release](https://github.com/boudywho/dsh-purge-en/releases/latest) instead of pinning a version.
+3. Keep "Install source" on the official npm registry (or your private registry) for npm dependencies such as `yaml`, then click "Install".
+
+**Custom plugin market ("Plugins → Discover → Add index source")**
+
+1. If "Discover" is missing, enable "Custom plugin market" under "Plugins → Experimental plugins → More".
+2. Open "Plugins → Discover → Add index source" and paste this line:
+
+   ```text
+   https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json
+   ```
+
+   On DSH 0.3.0+, you can use the Git form instead: `git+https://github.com/boudywho/dsh-purge-en.git?ref=market-index`.
+3. Save, find **dsh-purge Community**, verify the repository is `boudywho/dsh-purge-en`, and click "Install".
 
 **The "install source" usually stays at its current value.** This field downloads npm dependencies such as `yaml`. If the details show a 404 for `GET https://github.com/…/yaml`, choose "official npm registry" or the private npm registry you normally use under "Plugins → Add plugin → install source", then retry. [Where each of the three addresses goes](docs/INSTALLATION.md#install-addresses)
 
 **Already running an older Purge or the standalone panel?** Use option 3 below to back up and migrate in place. Users who downloaded a source ZIP by hand should read [installing from a source directory](docs/INSTALLATION.md#selecting-the-plugin-source-directory-manually).
 
-Marketplace maintainers can sync stable releases following [the index and install-button integration notes](docs/MARKET-MIGRATION.md).
+Marketplace maintainers can sync stable releases following [the index and install-button integration notes](docs/MARKET-MIGRATION.md). The canonical community index is `https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json`, served from the `market-index` branch of `boudywho/dsh-purge-en`.
 
 ### Option 2: the DSH official CLI (first install)
 
 The commands below are for **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, run in a macOS/Linux terminal or in Windows PowerShell. Desktop users should prefer the UI above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.18/dsh-purge-community-1.8.18.tgz"
+dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz"
 ```
 
-`web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
+`web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
 
 ### Option 3: the community installer (backup, legacy migration, recovery)
 
@@ -202,6 +182,10 @@ Once verification passes, run `sh "$PURGE_INSTALL_DIR/install.sh"` in the same t
 
 Full instance selection, rollback and failure-recovery steps are in the [installation guide](docs/INSTALLATION.md); agents must read [AGENTS.md §12](AGENTS.md#installation) first.
 
+### DSH Store listing information
+
+A DSH Store application must fill in **Plugin path: `.`**, the install root `dsh-purge-community`; do not leave it empty or pick the standalone panel package. Per-release compatibility statements are already in the manifest, and unverified versions stay `unknown`. A metadata correction is not the same as the marketplace having approved the install; [paths, compatibility evidence and listing boundaries](docs/DSH-STORE.md).
+
 ## Panel
 
 A full page in the left sidebar, no floating button:
@@ -214,6 +198,14 @@ A full page in the left sidebar, no floating button:
 The Web panel accepts loopback addresses and the listen address configured on the host by default. When you go through your own reverse proxy, you can list the accepted hostnames, comma-separated, in `PURGE_TRUSTED_HOSTS` in the environment that starts the Web service. The existing Origin and cross-site checks still apply.
 
 Skill archives support ZIP (stored or Deflate), TAR and TGZ. Import accepts only regular files and directories, checks paths, entry count and extracted size, and installs the skill only after verification passes.
+
+### Per-session exclusion and per-layer switches
+
+Since 1.7.20 there is `excludeSessions` (exclude injection by session id) and `layers` (turn main/boost/protocol off per layer), with matching UI on the "Prompts" page of the panel; both are optional, and leaving them unwritten keeps the previous behavior word for word. See [per-session exclusion and per-layer switches](docs/granular-injection.md).
+
+### Context compaction
+
+[Context compaction](docs/compaction-guard.md) is handled by DSH by default. When you need to continue in the original session, turn on "Automatic fallback (local)" under "Status". When the native summary is rejected or the limit is exceeded, the local excerpt is written into the current session after DSH validates it, and details may be lost. To investigate a problem, choose "Record compaction failures only" under "Status → Advanced options". Allowlist mode only handles the ticked presets.
 
 ### Temporarily disabling and re-enabling
 
@@ -269,8 +261,10 @@ The maintenance page sets "check automatically" and "install automatically" sepa
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.18 |
-| Verified hosts | DSH Desktop [0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.8.23 |
+| Verified hosts | DSH Desktop [0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.3.0-rc.5 | Supported since 1.8.23. Official stable macOS arm64 and Windows x64 builds verified 3 signed native files, replacement rejection, apply, repeat apply with no rewrites and restoration of 65 files; Web settings bidirectional save/reload was verified per #589. Unverified versions still require separate checks. |
+| 0.3.0-rc.4 | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three signed native modules were checked, replacement rejection, patch application, repeat application and restoration were verified; Windows stable/develop checked hosted signatures, runtime and restore record; npm Web replay 56/56, repeat application made zero rewrites, 64 files restored. The stable release is not inferred from this. |
 | 0.2.2-rc.2 | Historical macOS release patch regression shows zero drift; Windows only verified preset cards and startup diagnostics, patches were not retested. |
 | Other hosts | Installing is allowed, and the self-check marks them "unverified"; run `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); red team tools need ≥22.5 (`node:sqlite`) |
@@ -340,33 +334,38 @@ Thanks to the original author, to the code contributors, and to everyone who pro
     <td align="center" width="120"><a href="https://github.com/ankepoipoi"><img src="https://avatars.githubusercontent.com/u/314255825?s=112" width="56" height="56" alt="ankepoipoi" /><br /><sub>ankepoipoi</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/BiaoQingshua1-st4ck"><img src="https://avatars.githubusercontent.com/u/371778133?s=112" width="56" height="56" alt="BiaoQingshua1-st4ck" /><br /><sub>BiaoQingshua1-st4ck</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/boudywho"><img src="https://avatars.githubusercontent.com/u/113399517?s=112" width="56" height="56" alt="boudywho" /><br /><sub>boudywho</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/brixtonpham"><img src="https://avatars.githubusercontent.com/u/117471232?s=112" width="56" height="56" alt="brixtonpham" /><br /><sub>brixtonpham</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/cracer4869"><img src="https://avatars.githubusercontent.com/u/46320829?s=112" width="56" height="56" alt="cracer4869" /><br /><sub>cracer4869</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/djs11eee-png"><img src="https://avatars.githubusercontent.com/u/357155267?s=112" width="56" height="56" alt="djs11eee-png" /><br /><sub>djs11eee-png</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/dropcake333"><img src="https://avatars.githubusercontent.com/u/291205689?s=112" width="56" height="56" alt="dropcake333" /><br /><sub>dropcake333</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/fomaper"><img src="https://avatars.githubusercontent.com/u/38674512?s=112" width="56" height="56" alt="fomaper" /><br /><sub>fomaper</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
+  </tr>
+  <tr>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>
@@ -375,13 +374,3 @@ Thanks to the original author, to the code contributors, and to everyone who pro
 <!-- CONTRIBUTORS:END -->
 
 The list merges GitHub committers with manual acknowledgements, refreshes automatically every day and keeps historical contributors. Avatar order is not a contribution ranking, and issue reporters are not misrecorded as code authors.
-
-### DSH Store listing information
-
-A DSH Store application must fill in **Plugin path: `.`**, the install root `dsh-purge-community`; do not leave it empty or pick the standalone panel package. Per-release compatibility statements are already in the manifest, and unverified versions stay `unknown`. A metadata correction is not the same as the marketplace having approved the install; [paths, compatibility evidence and listing boundaries](docs/DSH-STORE.md).
-
-
-Since 1.7.20 there is `excludeSessions` (exclude injection by session id) and `layers` (turn main/boost/protocol off per layer), with matching UI on the "Prompts" page of the panel; both are optional, and leaving them unwritten keeps the previous behavior word for word. See [per-session exclusion and per-layer switches](docs/granular-injection.md).
-
-
-[Context compaction](docs/compaction-guard.md) is handled by DSH by default. When you need to continue in the original session, turn on "Automatic fallback (local)" under "Status". When the native summary is rejected or the limit is exceeded, the local excerpt is written into the current session after DSH validates it, and details may be lost. To investigate a problem, choose "Record compaction failures only" under "Status → Advanced options". Allowlist mode only handles the ticked presets.

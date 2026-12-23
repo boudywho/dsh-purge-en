@@ -171,16 +171,16 @@ const test = async () => {
     root
       .findAllByType("button")
       .find((x) => String(x.props.className || "").includes("dshpp-scan"));
-  assert.equal(area("prompt content").props.value, "Existing test prompt");
-  await act(async () => btn("Prompt").props.onClick());
+  assert.equal(area("Prompt text").props.value, "Existing test prompt");
+  await act(async () => btn("Prompts").props.onClick());
   await act(async () =>
-    area("prompt content").props.onChange({
+    area("Prompt text").props.onChange({
       target: { value: "UNSAVED prompt" },
     }),
   );
   await act(async () => btn("More").props.onClick());
   await act(async () =>
-    area("server list").props.onChange({
+    area("Server list").props.onChange({
       target: { value: "unsaved.example.test" },
     }),
   );
@@ -189,8 +189,8 @@ const test = async () => {
     scan().props.onClick();
     await new Promise((r) => setTimeout(r, 10));
   });
-  assert.equal(area("prompt content").props.value, "UNSAVED prompt");
-  assert.equal(area("server list").props.value, "unsaved.example.test");
+  assert.equal(area("Prompt text").props.value, "UNSAVED prompt");
+  assert.equal(area("Server list").props.value, "unsaved.example.test");
   responses["/dsh-purge/status"].plugin_version = "2.0.0";
   await act(async () => {
     scan().props.onClick();
@@ -199,7 +199,7 @@ const test = async () => {
   assert(
     root
       .findAll((x) => x.props.role === "status")
-      .some((x) => x.children.join("").includes("Official version 2.0.0")),
+      .some((x) => x.children.join("").includes("Backend 2.0.0")),
     "Compatibility banner must follow refreshed status",
   );
   assert.equal(
@@ -268,7 +268,7 @@ const test = async () => {
     assert(
       tree.root
         .findAll((x) => x.props.role === "status")
-        .some((x) => x.children.join("").includes("Official version 2.0.0")),
+        .some((x) => x.children.join("").includes("Backend 2.0.0")),
     );
     await act(async () => tree.unmount());
     responses["/dsh-purge/status"] = { ok: false, error: "unavailable" };
@@ -280,7 +280,7 @@ const test = async () => {
       tree.root
         .findAll((x) => x.props.role === "status")
         .some((x) =>
-          x.children.join("").includes("Status read failed: unavailable"),
+          x.children.join("").includes("Could not read status. unavailable."),
         ),
     );
     await act(async () => tree.unmount());

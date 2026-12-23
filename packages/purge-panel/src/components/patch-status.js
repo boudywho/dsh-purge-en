@@ -53,9 +53,13 @@ export function shimKind(v) {
 export const LAYER_GROUP = {
   // i18n: escaped host-language matcher (behavior unchanged)
   "\u63d0\u793a\u8bcd": "prompt",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "\u4ee3\u7801": "code",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "\u5de5\u5177": "tools",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "0.1.5 \u517c\u5bb9": "compat",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "0.2.0 \u517c\u5bb9": "dsh20",
   Prompt: "prompt",
   Code: "code",
@@ -320,7 +324,7 @@ export function PatchGroupSwitches({ state, onSaved }) {
     apiJson("/dsh-purge/boost")
       .then((d) => {
         if (!alive) return;
-        if (!d?.ok) throw Error(d?.error || "Could not read context settings");
+        if (!d?.ok) throw Error(d?.error || t("page.contextError"));
         setFlags({
           contextManagement: d.contextManagement === true,
         });

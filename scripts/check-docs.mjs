@@ -25,6 +25,7 @@ if (pkg.bugs?.url !== `https://github.com/${forkRepo}/issues`) problems.push(`pa
 if (pkg.dsh?.install?.tarball !== `${forkReleaseBase}/v${version}/dsh-purge-community-${version}.tgz`)
   problems.push("package.json dsh.install.tarball must use this fork's versioned release asset");
 if (pkg.dsh?.install?.git !== forkGit) problems.push(`package.json dsh.install.git must point at ${forkRepo}`);
+if (pkg.dsh?.install?.marketSource !== "release") problems.push('package.json dsh.install.marketSource must be "release"');
 const releaseSummary = `docs/releases/${version}.md`;
 if (!fs.existsSync(releaseSummary)) {
   problems.push(`${releaseSummary} is missing this release's summary`);
@@ -61,7 +62,7 @@ if (!agents.includes(`Current version: **${version}**`)) {
 if (!agents.includes(`\`dsh-purge-community\` ${version}`)) {
   problems.push(`AGENTS.md §9 version table is not synced to ${version}`);
 }
-const forkIndex = "https://boudywho.github.io/dsh-purge-en/index.json";
+const forkIndex = "https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json";
 for (const [file, needles] of [
   ["README.md", [forkIndex, `https://github.com/${forkRepo}/releases/download/v${version}/dsh-purge-community-${version}.tgz`]],
   ["docs/README.en.md", [forkIndex, `https://github.com/${forkRepo}/releases/download/v${version}/dsh-purge-community-${version}.tgz`]],

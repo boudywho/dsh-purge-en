@@ -1,3 +1,83 @@
+# 1.8.23
+
+Adds support for the stable-channel DSH Desktop 0.3.0-rc.5 release and fixes the missing Windows package-swap helper after installing through this project's market.
+
+## What changed in this release
+
+- **Desktop compatibility.** Applying, repeat application and restoration have been verified on the official stable macOS arm64 and Windows x64 releases. For unlisted archives, macOS verifies the app signature and resource manifest, while Windows requires a same-version official signed installer in the download directory or update cache for comparison. If verification cannot be completed, it stops and states the reason. New versions without full verification still show "unverified".
+- **Market installation.** From this version on, this project's market index points to a fixed commit generated from the official installation package, including the Windows package-swap helper and a SHA-256 manifest. If an older market installation lacks the helper, update the plugin and restart DSH before upgrading the desktop app.
+- **Settings saving.** When editing from the sidebar and the plugin settings page, if the other surface has already saved a new value, the panel prompts you to reload it to avoid overwriting changes. Fixes old settings still taking effect after context management was turned off from the CLI or panel.
+- **Panel display.** Adds English diagnostic hints. When category counts disagree with the actual list, the difference is flagged without inventing a total.
+
+## How to update
+
+Click "Check for community updates" under "Status → Maintenance", or refresh this project's market index under "Plugins → Discover" and then update. When the task is finished, fully quit and reopen DSH and confirm the plugin version is 1.8.23. There is no need to clear personal settings or prompts.
+
+[Changes and acceptance record #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589)
+
+# 1.8.22
+
+Fixes an error before backup that prevented applying patches when DSH was installed with pnpm 10. If you previously hit `path outside allowed roots`, update and restart DSH, then click "Apply" again.
+
+## What changed in this release
+
+- **Backup and restore.** Some dependency directory names are shortened by pnpm. Purge can now recognize such directories while still checking the real path, package name and owning store directory. There is no need to rename directories manually or loosen permissions. [Issue #577](https://github.com/kingcharleslzy-ai/dsh-purge/issues/577)
+- **Self-check.** `purge-community doctor` now shows items that are temporarily unconfirmable separately from actual damage. If reading the configuration file fails, the remaining self-check results are kept and the specific error is returned.
+- **Apply button.** The "Apply" button on the status page now uses a solid background so its text stays readable under some transparent themes.
+
+## How to update
+
+Open "Status → Maintenance → Check for community updates". When the current task is finished, fully quit and reopen DSH and confirm the panel shows 1.8.22. There is no need to uninstall the plugin or clear personal configuration.
+
+[Changes and acceptance record #579](https://github.com/kingcharleslzy-ai/dsh-purge/pull/579)
+
+# 1.8.21
+
+This release updates the Windows desktop package-swap helper and fixes premature package swaps on some installation paths while DSH is still running.
+
+## What changed in this release
+
+- **Launch helper.** Official installation packages reuse a standalone Windows helper verified with SHA-256, so package swaps no longer start two layers of PowerShell. If the helper is missing, fails verification or has a version mismatch, the swap stops and states the specific reason.
+- **Wait for exit.** The helper recognizes both long paths and Windows short paths for the same installation and waits for all processes of that installation to exit. If the official archive or the verified unpack entry changes while it is waiting, the helper stops and preserves the scene. After a normal package swap, it verifies the backup of the original package.
+- **Verify status.** After applying, wait for the panel to say you can quit, then fully quit DSH from the tray. Closing the window may leave background processes running. After reopening, check the patch load status.
+
+## How to update
+
+Open "Status → Maintenance → Check for community updates". After updating, fully quit and reopen DSH when the task at hand is finished, and confirm Purge shows 1.8.21. Users whose previous package swap failed can click "Apply" again. There is no need to uninstall the plugin or clear configuration.
+
+If the helper still fails to launch, report the failure stage and error code shown in the panel in [#366](https://github.com/kingcharleslzy-ai/dsh-purge/issues/366), redacting personal paths. [Fix and acceptance record](https://github.com/kingcharleslzy-ai/dsh-purge/pull/575)
+
+# 1.8.20
+
+This release fixes two kinds of errors during Windows installation and package swap, and fixes custom prompts missing part of their body in sessions.
+
+## What changed in this release
+
+- **Windows installation** ([fix record](https://github.com/kingcharleslzy-ai/dsh-purge/pull/569)) fixes PowerShell 5.1 occasionally failing to read the result of an exited process. If installation fails, the actual error is still shown. If you use a locally saved installer script, download the latest script again.
+- **Desktop package swap** ([issue #570](https://github.com/kingcharleslzy-ai/dsh-purge/issues/570)) fixes DataElement DSH Desktop 0.16.0 Windows x64 canceling the package swap because the lengths of 31 signed files changed. The plugin verifies each complete file; unknown or replaced files still stop the swap.
+- **Custom prompts** ([fix record](https://github.com/kingcharleslzy-ai/dsh-purge/pull/565)) preserve body text that older rules previously dropped by mistake when assembling sessions. The original prompt file does not need to be rewritten.
+
+## How to update
+
+Open "Status → Maintenance → Check for community updates". After upgrading, fully quit and reopen DSH when the task at hand is finished, and confirm Purge shows 1.8.20. If you previously hit the package swap error above, click "Apply" once more, quit and reopen as prompted, then check the status. There is no need to uninstall the plugin or clear configuration.
+
+# 1.8.19
+
+This release focuses on fixing Windows installation, upgrades and package swaps. If you already have the community edition installed, upgrade under "Status → Maintenance → Check for community updates"; there is no need to uninstall it or clear your configuration.
+
+## What changed in this release
+
+- **Installation and upgrade** (#564) verify the selected DSH instance. When an upgrade fails, it restores from this run's backup to avoid repeated rollbacks. Plugins that were previously disabled remain disabled after another upgrade.
+- **Apply and package swap** (#560, #564) reuse the confirmed executable and archive, avoiding apply failures caused by an old installation path. The swap stops when the write is incomplete. If the archive or launcher file changes while waiting for exit, the original archive is kept and the reason is reported.
+- **Status diagnostics** (#557) handle the case where `app.asar` is a directory: they show the abnormal path, preserve the other verifiable status, and stop writing to the abnormal archive.
+- **Interface language** (#561): navigation, status, presets, updates and backups follow the DSH language setting. Some diagnostic and drill console text still remains in its original language.
+
+## After upgrading
+
+When the task at hand is finished, fully quit and reopen DSH, then confirm the plugin version is 1.8.19. If the status page still shows pending, click "Apply", quit and reopen as prompted, then check the load status again. The plugin never restarts DSH automatically.
+
+[Desktop compatibility fix](https://github.com/kingcharleslzy-ai/dsh-purge/pull/562) · [Windows installation and upgrade acceptance](https://github.com/kingcharleslzy-ai/dsh-purge/pull/564)
+
 # 1.8.18
 
 If the update check stays stuck on 1.8.15, run the check again under "Status → Maintenance → Check for community updates". On the stable channel with no version pinned, you can upgrade straight from an older release to 1.8.18.

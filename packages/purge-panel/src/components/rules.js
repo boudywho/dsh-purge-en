@@ -146,7 +146,7 @@ export function RulesSection() {
       style: { height: 80, margin: 12 },
     });
   } else if (!st.ok) {
-    list = h(Btn, { onClick: loadStatus }, "Reload rules");
+    list = h(Btn, { onClick: loadStatus }, t("page.readRules"));
   } else if (!st.rules || st.rules.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("rules.empty"));
   } else {
@@ -266,11 +266,7 @@ export function RulesSection() {
         ),
       ),
     ),
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "Personal rules live in $DSH_HOME/rules. Purge's built-in defaults are shown on the Prompt page and do not use personal rules.",
-    ),
+    h("p", { className: "dshpp-hint" }, t("page.rulesInfo")),
     h(
       "div",
       { className: "dshpp-block" },

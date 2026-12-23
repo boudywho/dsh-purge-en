@@ -70,16 +70,12 @@ export function SkillsSection() {
       .then((d) => {
         if (!d?.ok || d.skills_error)
           return fail(
-            Error(d?.skills_error || d?.error || "Could not read skills"),
+            Error(d?.skills_error || d?.error || t("page.skillError")),
           );
         const allowed = skillUiAllowed(d);
         setOnBeta(allowed);
         if (!allowed) {
-          fail(
-            Error(
-              "This host does not report skill-management support; check the plugin version.",
-            ),
-          );
+          fail(Error(t("page.skillSupport")));
           return;
         }
         if (d.skills) {
@@ -252,7 +248,7 @@ export function SkillsSection() {
   };
 
   if (!onBeta && st?.ok !== false)
-    return h("p", { className: "dshpp-hint" }, "Checking host skill support…");
+    return h("p", { className: "dshpp-hint" }, t("page.skillLoading"));
 
   let list;
   if (!st) {
@@ -261,7 +257,7 @@ export function SkillsSection() {
       style: { height: 80, margin: 12 },
     });
   } else if (!st.ok) {
-    list = h(Btn, { onClick: loadStatus }, "Reload skills");
+    list = h(Btn, { onClick: loadStatus }, t("page.reloadSkills"));
   } else if (!st.skills || st.skills.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("skills.empty"));
   } else {
@@ -351,16 +347,16 @@ export function SkillsSection() {
         className: "dshpp-hint",
         style: { margin: "0 0 10px", color: "var(--dshpp-mute)", fontSize: 12 },
       },
-      "Personal skills come from $DSH_HOME/skills. Drill-only skills are stored separately" +
+      t("page.skillSource") +
         (Number.isInteger(st?.dedicated_skill_count)
-          ? " (" + st.dedicated_skill_count + " files on this machine)"
+          ? t("page.skillFiles", { n: st.dedicated_skill_count })
           : "") +
-        " and are not added to the personal list.",
+        t("page.separate"),
       st?.dedicated_skills_error &&
         h(
           "span",
           { role: "alert" },
-          "Could not count dedicated skills · " + st.dedicated_skills_error,
+          t("page.countError") + st.dedicated_skills_error,
         ),
       h("br"),
       hostText(t, "skills.hint", hostSurfaceOf()),

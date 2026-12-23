@@ -1165,21 +1165,12 @@
   color: var(--dshpp-mute);
 }
 
-/* Buttons: the design's 9px radius / 13px type / inverted primary button */
+/* Primary buttons keep the solid palette above; the host page background may be transparent. */
 .dshpp-page .dshpp-btn {
   font-size: 13px;
   padding: 7px 13px;
   border-radius: 9px;
   line-height: 1.2;
-}
-.dshpp-page .dshpp-btn.dshpp-btn-apply {
-  background: var(--dshpp-fg);
-  border-color: var(--dshpp-fg);
-  color: var(--dshpp-bg, #fff);
-  font-weight: 560;
-}
-.dshpp-page .dshpp-btn.dshpp-btn-apply:not(:disabled):hover {
-  opacity: 0.88;
 }
 
 /* Health: the headline number and the four tiles */

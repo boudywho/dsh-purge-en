@@ -14,7 +14,7 @@ jobs:
     if: github.repository == 'boudywho/dsh-purge-en' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       pages: write
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact_id }}
@@ -23,14 +23,44 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Fetch market package snapshots
+        run: git fetch --no-tags origin +refs/heads/market-packages:refs/remotes/origin/market-packages || true
       - run: npm --prefix market ci --ignore-scripts --legacy-peer-deps
       - run: node scripts/build-market.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - run: node market/validate.mjs market-dist/index.json
+      - name: Publish market index branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          (
+            export GIT_INDEX_FILE="$RUNNER_TEMP/market-index.index"
+            rm -f "$GIT_INDEX_FILE"
+            git read-tree --empty
+            git --work-tree=market-dist ls-files --others -z | git --work-tree=market-dist update-index --add -z --stdin
+            tree="$(git write-tree)"
+            ref=refs/heads/market-index
+            auth=(-c credential.helper= -c 'credential.helper=!gh auth git-credential')
+            parent=
+            remote="$(git "${auth[@]}" ls-remote origin "$ref")"
+            if [[ -n "$remote" ]]; then
+              git "${auth[@]}" fetch --no-tags --depth=1 origin "$ref"
+              parent=FETCH_HEAD
+              if [[ "$(git rev-parse "$parent^{tree}")" == "$tree" ]]; then
+                echo "Market index is unchanged; skipping publish."
+                exit 0
+              fi
+            fi
+            snapshot="$(git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" ${parent:+-p "$parent"} -m "Publish plugin market index")"
+            git "${auth[@]}" push origin "$snapshot:$ref"
+          )
       - name: Check GitHub Pages configuration
         id: pages
         shell: bash
@@ -41,7 +71,7 @@ jobs:
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
           else
             echo 'enabled=false' >> "$GITHUB_OUTPUT"
-            echo "::notice::GitHub Pages is not enabled for $GITHUB_REPOSITORY; the market index was built but not published."
+            echo "::notice::GitHub Pages is not enabled for $GITHUB_REPOSITORY; the market index was published to the market-index branch, but Pages deployment was skipped."
           fi
       - uses: actions/upload-pages-artifact@v3
         id: upload
@@ -51,7 +81,7 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.artifact_id != ''
+    if: needs.build.outputs.pages_enabled == 'true' && needs.build.outputs.artifact_id != ''
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -76,4 +106,5 @@ jobs:
           exit 1
       - name: Deploy index
         id: deployment
+        if: needs.build.outputs.pages_enabled == 'true'
         uses: actions/deploy-pages@v4

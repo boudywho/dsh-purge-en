@@ -78,7 +78,7 @@ window.testEntries = async () => {
     const names = [
       ...document.querySelectorAll("#" + entry + " [role=tab]"),
     ].map((el) => el.textContent);
-    if (names.slice(0, 3).join("/") !== "Status/Presets/Prompt")
+    if (names.slice(0, 3).join("/") !== "Status/Presets/Prompts")
       throw Error("preset tab order");
     tab(entry, "Presets").click();
   }
@@ -118,7 +118,10 @@ window.testEntries = async () => {
   )
     throw Error("missing complete preset explanation");
   preset("bundle", "play").click();
-  await until(() => !button("bundle", "Save and apply").disabled, "save on bundle");
+  await until(
+    () => !button("bundle", "Save and apply").disabled,
+    "save on bundle",
+  );
   button("bundle", "Save and apply").click();
   await until(() => preset("sidebar", "play")?.checked, "bundle → sidebar");
   if (dialog()) throw Error("repeated restart prompt");

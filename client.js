@@ -1447,21 +1447,12 @@ var page_default = `/* Full-page (left sidebar entry) styles: reuse DSH's own fo
   color: var(--dshpp-mute);
 }
 
-/* Buttons: the design's 9px radius / 13px type / inverted primary button */
+/* Primary buttons keep the solid palette above; the host page background may be transparent. */
 .dshpp-page .dshpp-btn {
   font-size: 13px;
   padding: 7px 13px;
   border-radius: 9px;
   line-height: 1.2;
-}
-.dshpp-page .dshpp-btn.dshpp-btn-apply {
-  background: var(--dshpp-fg);
-  border-color: var(--dshpp-fg);
-  color: var(--dshpp-bg, #fff);
-  font-weight: 560;
-}
-.dshpp-page .dshpp-btn.dshpp-btn-apply:not(:disabled):hover {
-  opacity: 0.88;
 }
 
 /* Health: the headline number and the four tiles */
@@ -1760,6 +1751,33 @@ label.dshpp-scope-row {
 
 // src/styles/index.js
 var PURGE_CSS = base_default + "\n" + compaction_guard_default;
+
+// src/shared/category-counts.js
+var validCount = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
+function categoryCounts(files) {
+  const fileCount = validCount(files.total);
+  const rows = Array.isArray(files.byCategory) ? files.byCategory : [];
+  const counts = /* @__PURE__ */ new Map();
+  let conflict = false;
+  for (const row of rows) {
+    if (!row?.code) continue;
+    const n = validCount(row.n);
+    if (fileCount != null && n != null && n > fileCount || counts.has(row.code) && counts.get(row.code) !== n) {
+      conflict = true;
+      counts.set(row.code, null);
+    } else {
+      counts.set(row.code, n);
+    }
+  }
+  const localCount = ({ code }) => counts.has(code) ? counts.get(code) : fileCount === 0 ? 0 : null;
+  const catShown = (category) => {
+    const local = localCount(category);
+    const stored = validCount(category.n);
+    if (local == null || stored == null) return stored ? "KB " + stored : "\u2014";
+    return String(stored + local);
+  };
+  return { fileCount, localCount, catShown, conflict };
+}
 
 // src/vendor/drill.js
 var import_react2 = __toESM(require("react"), 1);
@@ -6959,25 +6977,11 @@ var __dshPurgeDrill = (() => {
     const stats = data?.stats || {};
     const items = Array.isArray(data?.items) ? data.items : [];
     const tpl = data?.templates || {};
-    const count = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
-    const fileCount = count(tpl.total);
+    const { fileCount, localCount, catShown, conflict } = categoryCounts(tpl);
     const tplItems = Array.isArray(tpl.items) ? tpl.items : [];
-    const tplByCat = new Map(
-      (Array.isArray(tpl.byCategory) ? tpl.byCategory : []).map((c) => [
-        c.code,
-        count(c.n)
-      ])
-    );
-    const localCount = (c) => fileCount === 0 ? 0 : tplByCat.get(c.code);
     const categories = Array.isArray(stats.byCategory) ? stats.byCategory : [];
-    const catShown = (c) => {
-      const local = localCount(c);
-      const stored = count(c.n);
-      if (local == null || stored == null) return stored ? "KB " + stored : "\u2014";
-      return String(stored + local);
-    };
-    const tplMatched = count(tpl.matched);
-    const tplStart = count(tpl.offset);
+    const tplMatched = validCount(tpl.matched);
+    const tplStart = validCount(tpl.offset);
     const pageKnown = tplMatched != null && tplStart != null && tplStart + tplItems.length <= tplMatched;
     const turnTpl = (next) => {
       const offset = Math.max(0, next);
@@ -7125,17 +7129,17 @@ var __dshPurgeDrill = (() => {
         h2(
           "span",
           { className: "rt-tag" },
-          "Knowledge base " + (count(stats.total) ?? "\u2014")
+          "Knowledge base " + (validCount(stats.total) ?? "\u2014")
         ),
         h2(
           "span",
           { className: "rt-tag rt-tag-live" },
-          "Verified " + (count(stats.verified) ?? "\u2014")
+          "Verified " + (validCount(stats.verified) ?? "\u2014")
         ),
         h2(
           "span",
           { className: "rt-tag" },
-          "Total reuses " + (count(stats.reused) ?? "\u2014")
+          "Total reuses " + (validCount(stats.reused) ?? "\u2014")
         ),
         (stats.uncategorized || 0) > 0 && (stats.uncategorized || 0) !== stats.total ? h2(
           "span",
@@ -7178,7 +7182,7 @@ var __dshPurgeDrill = (() => {
             {
               key: c.code,
               className: "rt-concl-i" + (category === c.code ? " on" : ""),
-              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (count(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
+              title: (c.hint || POC_CAT_NAME[c.code] || c.code) + " \xB7 local templates " + (localCount(c) ?? "not provided") + " \xB7 knowledge base " + (validCount(c.n) ?? "not provided") + (c.verified ? " (verified " + c.verified + ")" : ""),
               onClick: () => {
                 const next = category === c.code ? "" : c.code;
                 setCategory(next);
@@ -7302,8 +7306,8 @@ var __dshPurgeDrill = (() => {
         "div",
         { className: "rt-foot", role: "status" },
         !Array.isArray(tpl.items) ? "Local file details were not received." : !tplItems.length && fileCount > 0 ? "This machine has " + fileCount + " files, but no local records were returned this time." : "This page returned " + tplItems.length + " local records.",
-        categories.length === 0 ? "Category statistics were not received." : categories.some(
-          (c) => localCount(c) == null || count(c.n) == null
+        conflict ? "Local category counts conflict. Affected categories show only the known KB record count; their total is unknown." : categories.length === 0 ? "Category statistics were not received." : categories.some(
+          (c) => localCount(c) == null || validCount(c.n) == null
         ) ? 'Category statistics are incomplete. "\u2014" means the total is unknown; "KB" counts only knowledge base records.' : null
       ) : null,
       pageError ? h2("div", { className: "rt-err", role: "alert" }, pageError) : null,
@@ -11122,9 +11126,31 @@ var rd = __toESM(require("react-dom"), 1);
 
 // src/shared/locale.js
 var NS = "settings.dsh-purge-panel";
-var translate = (key) => key;
+var bound;
+function translate(key, params) {
+  const errorNotice = typeof params?.error === "string" && Object.hasOwn(zh, key) && zh[key].includes("{error}");
+  if (errorNotice) {
+    let error = diagnosticText(params.error);
+    const punctuation = /\{error\}([.!?])/.exec(zh[key])?.[1];
+    if (punctuation && /[.!?\u3002\uff01\uff1f]$/.test(error))
+      error = error.slice(0, -1);
+    params = { ...params, error };
+  }
+  const hit = bound?.(key, params);
+  const text = hit && hit !== key ? hit : zh[key];
+  if (text == null) return hit ?? key;
+  if (!params || !text.includes("{") || hit && hit !== key && hit !== bound(key))
+    return text;
+  return text.replace(/\{(\w+)\}([.!?])?/g, (match, name2, punctuation) => {
+    if (!Object.hasOwn(params, name2)) return match;
+    const value = String(params[name2]);
+    if (name2 === "error" && punctuation && /[.!?\u3002\uff01\uff1f]$/.test(value))
+      return value;
+    return value + (punctuation || "");
+  });
+}
 function setTranslate(t) {
-  translate = t;
+  bound = t;
 }
 function useT() {
   return translate;
@@ -11134,7 +11160,334 @@ function compatibilityLevelText(t, level) {
   const hit = t(key);
   return hit && hit !== key ? hit : zh[key] || level || t("unknown");
 }
-var zh = {
+var panelEn = {
+  "diagnostic.invalidJson": "Invalid package.json",
+  "diagnostic.readFailed": "Read failed",
+  "diagnostic.network": "Cannot reach the API. Check that DSH is running, then press Ctrl+F5",
+  "diagnostic.changed": "The pause status has changed. Refresh and try again.",
+  "diagnostic.unfinished": "The previous pause did not finish. Retry a full pause first.",
+  "diagnostic.session": "Invalid session ID.",
+  "diagnostic.mode": "Allowed modes are {modes}.",
+  "diagnostic.setting": "Unsupported compaction setting.",
+  "diagnostic.paused": "Purge is paused. Check its status in the panel.",
+  "diagnostic.mixed": "The agent-loop and system-prompt versions differ. The patch list still applies. Check each result and repair the installation.",
+  "diagnostic.missing": "Host directory not found. Check the desktop distribution, entry point and profile in diagnostics. Tauri and Electron use different layouts.",
+  "diagnostic.unknown": "Host component versions are unverified. Check the individual agent-loop and system-prompt versions.",
+  "diagnostic.qualified": "DSH {version} passed regression tests for each patch anchor. You can apply now. A backup is created automatically before writing.",
+  "diagnostic.kernel": "The DSH {version} core passed regression tests. Installation and archive replacement for {family} remain unverified. You can still apply with an automatic backup. Check each diagnostic result.",
+  "diagnostic.untested": "DSH {version} is outside the verified list. You can still apply with an automatic backup. Check each diagnostic for anchor drift afterward.",
+  "diagnostic.cliError": "Could not verify the Web CLI version for DSH {version} ({reason}). Check @deepseek-ai/dsh in the launch directory.",
+  "diagnostic.cliMismatch": "Web CLI {cli} does not match the DSH {version} components. Check @deepseek-ai/dsh in the launch directory.",
+  "diagnostic.wrongPackage": "Package name mismatch",
+  "diagnostic.noVersion": "Missing version number",
+  "diagnostic.incomplete": "Incomplete sibling dsh package",
+  "diagnostic.unknownVersion": "missing or unknown",
+  "diagnostic.sealedMixed": "Found the archived host. Versions differ between agent-loop {agent} and system-prompt {prompt}. The archive must be unpacked before writing. Installing the plugin does not confirm that host changes took effect.",
+  "diagnostic.sealed": "Found the archived host with agent-loop {agent} and system-prompt {prompt}. The archive must be unpacked before writing. Installing the plugin does not confirm that host changes took effect.",
+  "diagnostic.directory": "app.asar is a directory. The desktop shell could not be verified. Check the DSH installation path and package at {path}",
+  "diagnostic.unreadable": "Could not read the disk layout or verify the running version.",
+  "diagnostic.different": "The running service uses a different installation. This process cannot confirm that the selected installation was loaded.",
+  "diagnostic.target": "The service entry point is known, but the selected installation was not found. The instance match is unknown.",
+  "diagnostic.runtime": "The desktop entry point is unknown. Neither archive presence nor disk write counts confirm what was loaded.",
+  "diagnostic.archive": "The service starts from app.asar. This does not confirm that files from the unpacked directory were loaded.",
+  "diagnostic.unpacked": "The service starts from the unpacked directory. This does not confirm that later changes were reloaded.",
+  "diagnostic.junction": "Legacy app/runtime junction detected. Reapply and confirm its removal before upgrading Windows Desktop to avoid losing the new runtime.",
+  "diagnostic.junctionError": "Could not check the app/runtime junction ({detail}).",
+  "diagnostic.notDir": "{dir} is not a directory.",
+  "diagnostic.notFound": "{dir} was not found.",
+  "diagnostic.read": "Cannot read {dir} ({code}).",
+  "diagnostic.tauriCli": "Tauri Desktop: Could not verify the archived DSH CLI. Check diagnostic errors. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriRead": "Tauri Desktop: Could not read the archive. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriMissing": "Tauri Desktop: The archive for this entry point was not found. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriDifferent": "Tauri Desktop: The selected host differs from the current process entry point. This read-only check inspects the current entry point and does not replace the archive.",
+  "diagnostic.tauriVerified": "Tauri Desktop: Verified DSH {version} and the CLI entry point in the managed archive. This read-only check inspects the current entry point and does not replace the archive.",
+  "page.tab.status": "Status",
+  "page.description.status": "Host compatibility, patches and self-checks",
+  "page.tab.presets": "Presets",
+  "page.description.presets": "Choose which Agent presets use Purge",
+  "page.tab.prompt": "Prompts",
+  "page.description.prompt": "Prompt content and reinforcement",
+  "page.tab.rules": "Rules",
+  "page.description.rules": "Rule sets and workspace policies",
+  "page.tab.skills": "Skills",
+  "page.description.skills": "DSH skill library",
+  "page.tab.drill": "Lab",
+  "page.description.drill": "Red team lab and environment",
+  "page.tab.more": "More",
+  "page.description.more": "Chat appearance and server settings",
+  "page.compatibility": "Compatibility ",
+  "page.readError": "Read failed",
+  "page.checking": "Checking\u2026",
+  "page.compatHelp": "Compatibility",
+  "page.compatHint": "Based on the installed host components. Regression verified means the patch targets were checked for this DSH version.",
+  "page.written": "Written to disk ",
+  "page.hostPatches": "Host patches",
+  "page.writtenHint": "Only verified writes count. Partial changes and missing or unreadable files are excluded.",
+  "page.plugin": "Plugin ",
+  "page.filterApplied": "Written to disk. Restart to use it.",
+  "page.filterPending": "Pending. The current filter may discard Purge content.",
+  "page.filterMiss": "Filter mismatch",
+  "page.filterError": "File check failed",
+  "page.filter": "Liangshen prompt filter \xB7 ",
+  "page.archiveUnknown": "The target still contains app.asar. The current process source is unknown.",
+  "page.checkHost": "Check host diagnostics first",
+  "page.retry": "Verify the desktop installation, then select Apply to try again",
+  "page.notScheduled": "Select Apply to verify the extracted files and schedule the archive switch",
+  "page.reappeared": "The archive is back. The previous switch no longer confirms the current state",
+  "page.backupMissing": "The original archive backup is missing. Check diagnostics",
+  "page.unknownTarget": "The target installation is unknown",
+  "page.unreadable": "Cannot read the switch record. Check diagnostics",
+  "page.starting": "Waiting for the helper to start. Keep DSH open",
+  "page.ready": "The helper is checking the archive. Keep DSH open",
+  "page.waiting": "Quit DSH completely (\u2318Q on macOS or exit from the system tray on Windows). Avoid in-app restart. Reopen DSH manually once the switch finishes",
+  "page.locked": "Waiting for the archive to unlock. Keep DSH closed",
+  "page.moving": "Backing up the original archive. Keep DSH closed",
+  "page.complete": "Archive switch complete. Open DSH manually",
+  "page.unsealed": "Archive already moved. Open DSH manually",
+  "page.failed": "Switch failed. Check the details below and host diagnostics",
+  "page.expired": "The switch expired. ",
+  "page.stopped": "The helper stopped or did not confirm startup. Check the startup log. ",
+  "page.web": "Archive switch does not apply to Web hosts",
+  "page.webDetail": "Web hosts do not switch desktop archives. Diagnostic codes ",
+  "page.onDisk": " The target still contains app.asar.",
+  "page.stillArchive": " Switch incomplete. DSH started from app.asar. Writes to app/ do not confirm that the changes are loaded.",
+  "page.unconfirmed": " Switch incomplete. Disk writes cannot confirm that changes in app/ are loaded.",
+  "page.unpacked": "\u2713 Started from the unpacked directory",
+  "page.community": "Community ",
+  "page.authRequired": "Authorize the lab before first use.",
+  "page.auth": "Review authorization",
+  "page.credit": "Independently maintained. Based on YuJunZhiXue/dsh-purge 1.1.71 under MIT, with original attribution.",
+  "page.panelCredit": "Independently maintained UI based on YuJunZhiXue/dsh-purge 1.1.71 (MIT)",
+  "page.notApplicable": " \xB7 {n} not applicable here",
+  "page.handoff": " Archive switch \xB7 {action}. ",
+  "page.windowsError": " (Windows error {code})",
+  "page.detail": " Details \xB7 ",
+  "page.unavailable": "Service unavailable",
+  "page.error": "Could not read status. {error}. Host and patch status are unknown. Select Refresh to retry. If this persists, include your OS, DSH and plugin versions and this error in your report.",
+  "page.mismatch": "Backend {backend} and panel {panel} differ. Settings may not take effect. Update both to the same version and restart DSH.",
+  "panel.switchCheck": "Files written. Checking the archive switch. Keep DSH open.",
+  "panel.saveError": "Save failed",
+  "panel.editsPending": "Saved the submitted version. More recent edits are unsaved.",
+  "panel.resetPending": "Defaults restored. Current edits are unsaved.",
+  "panel.sealed": "Host still packed. Select Apply.",
+  "panel.invalidScope": "Invalid preset settings. Session features paused.",
+  "panel.legacy": "Shared patches detected. Select Save and apply on the Presets tab, then follow the restart instructions.",
+  "panel.restart": "Saved. Quit and reopen DSH. The current process may still use previous patches.",
+  "panel.native": "Unselected presets use native DSH session behavior. Quit and reopen DSH for restored files to take effect.",
+  "panel.logs": "Session logs are excluded for requests on the allowlist. Other requests follow DSH settings.",
+  "panel.noLogs": "The session log exclusion service was not found. Check DSH log upload settings.",
+  "panel.content": "Prompt text",
+  "panel.servers": "Server list",
+  "panel.selected": "Allowlist \xB7 Presets selected {n}",
+  "panel.shell": "Desktop fixes shared by all presets \xB7 {patches}",
+  "scope.all": "All presets",
+  "scope.allHint": "Use Purge for all presets, including new ones.",
+  "scope.allow": "Allowlist",
+  "scope.allowHint": "Only selected presets use Purge. New, unselected and unidentified presets stay off.",
+  "scope.exclude": "Exclude selected",
+  "scope.excludeHint": "Turn off Purge session features for selected presets. New presets are on by default. Shared patches still affect the whole host.",
+  "scope.restartTitle": "Saved. Restart DSH.",
+  "scope.desktop": "Save your work, quit DSH completely and reopen it. Use \u2318Q on macOS or exit from the system tray on Windows.",
+  "scope.web": "Save your work, then stop and restart this DSH service. Refreshing the browser does not reload host files.",
+  "scope.later": "Restart later",
+  "scope.invalidList": "Invalid preset list",
+  "scope.mismatch": "The returned scope differs from your selection. Refresh to verify.",
+  "scope.unconfirmed": "DSH did not confirm the files. Restart DSH and check again.",
+  "scope.waiting": "Saved. Waiting for DSH to restart.",
+  "scope.saved": "Scope saved. No restart needed.",
+  "scope.saveError": "Could not save \xB7 ",
+  "scope.readError": "Could not read \xB7 ",
+  "scope.confirmRefresh": "Refreshing will discard unsaved selections. Continue?",
+  "scope.removed": "No longer listed by DSH",
+  "scope.agents": "Agent presets",
+  "scope.title": "Preset scope",
+  "scope.unsaved": "Unsaved",
+  "scope.refresh": "Refresh presets",
+  "scope.busy": "Working\u2026",
+  "scope.apply": "Save and apply",
+  "scope.save": "Save scope",
+  "scope.loading": "Loading Agent presets from DSH\u2026",
+  "scope.mode": "Preset mode",
+  "scope.invalid": "Invalid settings. All presets are off. Select a valid mode and save.",
+  "scope.disabled": "Injection is off on the Prompts tab. Saving the scope leaves it off.",
+  "scope.enable": "Enable session features by preset",
+  "scope.shared": "Saving keeps existing desktop fixes and restores other verified shared changes. DSH controls approvals, sandboxing and shared tools. Presets with exclusive prompts (complete) keep their own prompts.",
+  "scope.logs": "Log uploads for unselected sessions follow DSH settings. Existing messages are preserved. Start a new session after changing scope.",
+  "scope.disk": "Quit and reopen DSH for changes on disk to take effect.",
+  "scope.status": "View host status",
+  "scope.selected": "Selected ",
+  "scope.excluded": "Excluded ",
+  "scope.search": "Search by name or ID",
+  "scope.searchLabel": "Search presets",
+  "scope.exclusive": "This run used an exclusive prompt. DSH sent only the preset text.",
+  "scope.default": "Default",
+  "scope.noMatch": "No matching presets",
+  "scope.empty": "DSH has not returned any presets.",
+  "scope.noneAllowed": "No presets selected. Purge is off for all sessions.",
+  "scope.noneExcluded": "No presets excluded.",
+  "scope.restored": "Host files restored \xB7 {n}. Allowlist saved. The current process may still use previous patches.",
+  "scope.total": "Total {n}",
+  "page.readRules": "Reload rules",
+  "page.rulesInfo": "Manage personal rules in $DSH_HOME/rules here. Purge defaults are on the Prompts tab and do not take up personal rule entries.",
+  "page.selectScope": "Choose the active Agent presets on the Presets tab.",
+  "page.skillError": "Cannot read skills",
+  "page.skillSupport": "This host did not report skill management support. Check the plugin version.",
+  "page.skillLoading": "Checking host support for skills\u2026",
+  "page.reloadSkills": "Reload skills",
+  "page.skillSource": "Personal skills come from $DSH_HOME/skills. Lab skills are stored separately",
+  "page.separate": " and do not appear in your personal list.",
+  "page.countError": "Cannot count lab skills \xB7",
+  "page.skillFiles": " ({n} files on this device)",
+  "page.help": "Help",
+  "page.showHelp": " (show help)",
+  "maint.enabledRestart": "Enabled. Restart DSH to apply.",
+  "maint.disabledRestart": "Disabled. Restart DSH to apply.",
+  "maint.rescueOn": "Initial requests keep their reasoning setting. Only retries after a refusal use plain text with thinking off.",
+  "maint.rescueOff": "Plain text fallback is off. Other retry settings are unchanged.",
+  "maint.defaultOff": "New sessions default to Off. Existing sessions are unchanged.",
+  "maint.defaultMax": "New sessions default to Max. Existing sessions are unchanged.",
+  "maint.loaded": "Loaded plugin",
+  "maint.unknown": "Unknown",
+  "maint.record": "Last applied",
+  "maint.verified": "Verified at startup",
+  "maint.awaitRestart": "Restart required",
+  "maint.legacy": "No restart evidence in the old record",
+  "maint.none": "None",
+  "maint.evidence": "Patch verification",
+  "maint.checked": "Verified during this startup",
+  "maint.written": "Written to disk. Quit and reopen DSH.",
+  "maint.previous": "Verified in a previous process only",
+  "maint.different": "Version mismatch. Not loaded.",
+  "maint.pending": "Not verified in this process",
+  "maint.previousWrite": "Only a previous write was recorded. Restart and apply to verify.",
+  "maint.notApplied": "Not yet applied",
+  "maint.probeResult": "Probe response",
+  "maint.pendingProbe": "Waiting for the exact probe text in the response",
+  "maint.noProbe": "No active probe",
+  "maint.layerStatus": "Purge status",
+  "maint.checkTitle": "Purge self-check",
+  "maint.checking": "Checking\u2026",
+  "maint.details": "Show details by layer",
+  "maint.na": "Not applicable",
+  "maint.inferred": "Inferred from host",
+  "maint.unverified": "Unconfirmed",
+  "maint.recheck": "Check again",
+  "maint.probeHelp": "Generate a one-time marker and check whether the next response repeats it exactly",
+  "maint.probe": "Probe",
+  "maint.reinforce": "Prompt reinforcement",
+  "maint.reinforceHint": "Adds a reinforcement section at the end of the system prompt. Enabled by default.",
+  "maint.enabled": "Enabled",
+  "maint.disabled": "Disabled",
+  "maint.off": "Turn off",
+  "maint.on": "Turn on",
+  "maint.plain": "Plain text fallback after refusal",
+  "maint.plainHint": "Optional and off by default. Initial requests retain their reasoning level. Only retries after refusal use plain text without tools or thinking. Requests with existing tool history keep their settings.",
+  "maint.default": "Disable thinking for new sessions",
+  "maint.defaultHint": "Optional and off by default. Only new desktop sessions start with thinking off. Global settings and current conversations stay unchanged. Turn this off to restore Max.",
+  "maint.newOff": "Enabled (new sessions use Off)",
+  "maint.newMax": "Disabled (new sessions use Max)",
+  "maint.runtime": "Runtime evidence",
+  "maint.invalid": "Invalid maintenance response",
+  "maint.partial": ". Some targets were updated. Restart the affected DSH processes.",
+  "maint.error": "Maintenance failed",
+  "maint.missingId": "Backup ID missing. Refresh the list to check the result.",
+  "maint.rolledBack": "Plugin rolled back",
+  "maint.mustRestart": ". Restart the DSH process. Refreshing the browser does not load the new backend.",
+  "maint.noUpdate": "No new version installed. The current installation is unchanged.",
+  "maint.checkStatus": "Update request completed. Refresh the status to check the installation.",
+  "maint.done": "Maintenance completed",
+  "maint.preferences": "Automatic updates",
+  "maint.auto": "Check for updates automatically",
+  "maint.autoHint": "Checks 30 seconds after startup, then at the selected interval. Turning this off pauses automatic installation and keeps its saved preference.",
+  "maint.interval": "Update check interval",
+  "maint.install": "Install updates automatically",
+  "maint.installHint": "Requires automatic checks and an unpinned stable update. Backs up and verifies the package before installation. Keeps the selected source on failure. Restart DSH manually after installation.",
+  "maint.paused": "Installation status unverified. Automatic installation paused.",
+  "maint.pausedCheck": "Automatic checks are off. Automatic installation paused.",
+  "maint.start": "Checks after startup. Restart DSH manually after installation.",
+  "maint.mirror": "GitHub mirror (optional)",
+  "maint.mirrorPlaceholder": "https://mirror.example.com/",
+  "maint.mirrorHelp": "For checks and downloads. The mirror never receives your GitHub token. Installation still requires an official checksum from GitHub, optionally via the update proxy. Leave blank to disable.",
+  "maint.badList": "Invalid backup list",
+  "maint.confirmRollback": "Roll back only Purge and its entry points? Current prompts and settings are preserved. Restart DSH afterward. Refreshing the browser is insufficient.",
+  "maint.confirmInstall": "Back up and install the selected community release? Host patches will stay unchanged. Restart DSH afterward. Refreshing the browser is insufficient.",
+  "maint.busy": "Working\u2026",
+  "maint.badRelease": "Invalid release list",
+  "maint.stale": "Showing cached releases. Try again later.",
+  "maint.fallback": "Showing the fallback list",
+  "maint.latest": "You have the latest stable release",
+  "maint.timeout": "The request timed out and could still be running. Refresh the status before trying again.",
+  "maint.title": "Community maintenance",
+  "maint.heading": "Updates and local backups",
+  "maint.local": "Local v",
+  "maint.current": "Current",
+  "maint.check": "Check for community updates",
+  "maint.noHistory": "No recent activity",
+  "maint.history": "Recent activity",
+  "maint.releases": "Release notes",
+  "maint.chooseRelease": "Choose a community release",
+  "maint.installSelected": "Install selected version",
+  "maint.backups": "Local backups",
+  "maint.refresh": "Refresh backups",
+  "maint.loading": "Loading backups\u2026",
+  "maint.empty": "No backups yet",
+  "maint.backup": "Back up now",
+  "maint.choose": "Choose a backup to restore",
+  "maint.select": "Select backup",
+  "maint.rollback": "Roll back plugin",
+  "maint.backupHelp": "Backups stay on this device. Rolling back preserves current prompts, rules and other plugin settings. Restart DSH after installing or rolling back. Refreshing the browser alone does not reload the backend.",
+  "maint.echoed": "Echoed \xB7 {time}",
+  "maint.failedLayers": "Layers not active \xB7 {n}",
+  "maint.pendingCount": "Pending patches \xB7 {n}",
+  "maint.uncertain": "Layers to verify \xB7 {n}",
+  "maint.all": "All {n} layers in place",
+  "maint.pendingIds": "Pending #{ids}",
+  "maint.created": "Backup created \xB7 {id}",
+  "maint.every": "Interval in hours \xB7 {n}",
+  "maint.checkFailed": "Update check failed \xB7 {error}",
+  "maint.found": "New version available \xB7 {version}",
+  "maint.listFailed": "Could not read backups \xB7 {error}",
+  "maint.pendingVersion": "On disk {disk}, running {running}. Restart DSH manually.",
+  "maint.lastCheck": "Last checked \xB7 {time}",
+  "maint.available": " \xB7 Available {version}",
+  "maint.cleanup": "Cleanup incomplete ({details}). Leftover files were retained. ",
+  "maint.installed": "Plugin installed",
+  "page.contextError": "Could not read context settings",
+  "compact.unknown": "Unknown content filter",
+  "compact.collapse": "Collapse",
+  "compact.committed": "DSH saved the local summary in this session.",
+  "compact.pending": "Local summary generated. Waiting for DSH to confirm.",
+  "compact.empty": "No suitable text to include. The original compaction error is preserved.",
+  "compact.failed": "DSH did not confirm the summary was saved. Check the host compaction error.",
+  "compact.noEstimate": "No context estimate is available for this session yet.",
+  "compact.native": "This preset has no local fallback. DSH will continue using native compaction.",
+  "compact.unconfirmed": "DSH did not confirm compaction settings. Refresh to verify.",
+  "compact.fallback": "Automatic local fallback",
+  "compact.context": "Context compaction",
+  "compact.hint": "DSH tries its normal compaction first. Local extraction runs only if summarization is refused or a context or output limit is reached. Extracts may omit details. They are saved to this session and used in later requests.",
+  "compact.detail": "Try to continue in this session if native compaction fails. Later requests use the extract, which may omit details.",
+  "compact.unavailable": "This host has no fallback interface. DSH will use native compaction.",
+  "compact.default": "DSH handles compaction by default. Enable local extraction when a summary is refused or exceeds a limit. No extra model request is made.",
+  "compact.on": "Enabled",
+  "compact.recording": "Fallback off \xB7 Diagnostics on",
+  "compact.off": "Disabled",
+  "compact.refresh": "Refresh",
+  "compact.advanced": "Advanced",
+  "compact.observe": " Log compaction failures only",
+  "compact.privacy": "Records only the reason, count, duration and message count for refused summaries. No message text is saved. Cannot be combined with automatic fallback.",
+  "compact.refreshLog": "Refresh log",
+  "compact.emptyLog": "No refused summaries recorded.",
+  "compact.clear": "Clear this entry",
+  "compact.duration": "{minutes} min {seconds} s",
+  "compact.structure": "Steps {steps} \xB7 Messages by role \xB7 user {user} / assistant {assistant} / tool {tool} \xB7 Tool calls completed {completed} / pending {pending}",
+  "compact.estimate": "Latest estimate \xB7 {percent}% used, about {left} / {limit} tokens available.",
+  "compact.failures": " \xB7 Failures {n} \xB7 ",
+  "maint.installedVersion": "Plugin installed \xB7 {version}",
+  "panel.shellSeparator": ", ",
+  "maint.partialList": " \xB7 ",
+  "maint.cleanupSeparator": ", "
+};
+var forkEn = {
   nav: "Rules",
   "dock.clean": "Clean",
   "dock.drill": "Drill",
@@ -11478,6 +11831,7 @@ var zh = {
   "surface.gui": "GUI",
   "surface.tui": "TUI",
   "restart.incomplete": "Apply did not complete. {detail}",
+  "restart.manualQuit": "Quit and reopen DSH manually to finish applying.",
   "restart.incomplete.patches": "{failed} item(s) failed (#{ids}); inspect the item details",
   "restart.incomplete.flash": "Console-window suppression check failed ({entry})",
   "restart.incomplete.host": "Target host writes are not confirmed; check the client, host version and target path",
@@ -11612,486 +11966,275 @@ var zh = {
   "updch.state.direct": "Update channel: inherited environment or system proxy",
   "updch.state.token.on": "GitHub token configured",
   "updch.state.token.off": "No GitHub token configured"
+};
+var zh = {
+  ...panelEn,
+  ...forkEn
 };
 var en = {
-  nav: "Rules",
-  "dock.clean": "Clean",
-  "dock.drill": "Drill",
-  "dock.toggle": "dsh-purge",
-  "dock.newSession": "dsh-purge",
-  "dock.inSession": "dsh-purge",
-  "dock.redteam": "Red team",
-  "dock.full": "Full view",
-  "dock.close": "Collapse",
-  "dock.unauthorized": "Unauthorized",
-  "welcome.title": "User notice",
-  "welcome.lead": "Please read this on first install. After you confirm, it will not appear again.",
-  "welcome.warn": "This plugin is free and open source. Anyone who sells, resells, or profits from it behind the author's back may face legal action.",
-  "welcome.body": "dsh-purge is a local DeepSeek Harness plugin for security evaluation and cleaning: adjust prompts and patches on a machine you control, and use the drill console only within authorized scope. It is free and non-profit. Repository:",
-  "welcome.repo": "https://github.com/YuJunZhiXue/dsh-purge",
-  "welcome.ban1": "Do not use this project for unauthorized attacks, intrusion, data theft, sabotage, or any illegal activity.",
-  "welcome.ban2": "Do not commercially sell, resell, or profit from gray-market use, or redistribute for profit without the author.",
-  "welcome.ban3": "You must follow local law and platform rules; illegal use is solely your responsibility.",
-  "welcome.bans": "Prohibitions",
-  "welcome.check": "I have read and understand this notice and will use the plugin lawfully.",
-  "welcome.ok": "I understand \u2014 continue",
-  "auth.title": "Drill console authorization",
-  "auth.lead": "Cleaning does not need this step. Opening Drill or Full view the first time requires this dialog.",
-  "auth.warn": "Warning: the drill console is only for hosts you manage, offline targets, or written authorized exercises. Unauthorized intrusion, attack, theft, or sabotage is forbidden.",
-  "auth.hint.wait": "Read the notice. You can check the boxes in {n}s.",
-  "auth.hint.scroll": "Countdown finished. Scroll to the end, then check the boxes.",
-  "auth.hint.check": "Countdown finished. Check all three boxes.",
-  "auth.check.read": "I have read the Safety and Anti-Abuse Notice and accept every clause.",
-  "auth.check.scope": "I will only use authorized local hosts, offline targets, or compliant exercises.",
-  "auth.check.ban": "I will not use this for any illegal purpose. Without this authorization the drill console stays closed.",
-  "auth.no": "Not now",
-  "auth.ok": "Authorize",
-  "auth.ok.tab": "Authorize and open Drill",
-  "auth.ok.full": "Authorize and open Full view",
-  "auth.ok.env": "Authorize and open Env adapt",
-  "envGate.title": "Environment is not ready",
-  "envGate.lead": "Red team mode needs local tools before you send. If none are available, open Env adapt or confirm you will continue without them.",
-  "envGate.kaliHint": "When Kali is detected, local tools are used directly and paths are optional. Otherwise set each tool path in Env adapt, or pick one toolkit folder to assign them.",
-  "envGate.skip": "Skip for now",
-  "envGate.skipConfirm": "You can keep chatting after this. Scan and exploit skills stay unavailable until the tools are installed. You can add paths later under dsh-purge \u2192 Env adapt.",
-  "envGate.skipNo": "Back",
-  "envGate.skipYes": "Continue without tools",
-  "envGate.go": "Open Env adapt",
-  "compat.host": "dsh-purge Community {version} \xB7 host DSH {host} \xB7 compatibility: {level}",
-  "compat.loading": "Reading the host version\u2026",
-  "compat.unavailable": "Host compatibility is unavailable: {error}",
-  "compat.level.qualified": "regression verified",
-  "compat.level.unverified": "unverified version",
-  "compat.level.mixed": "mixed component versions",
-  "compat.level.sealed": "host archive located",
-  "compat.level.kernel-verified": "kernel verified, host unverified",
-  "compat.level.missing": "host not located",
-  "compat.level.no-host": "host not located",
-  "compat.level.unknown": "unknown",
-  "theme.aria": "Appearance",
-  "theme.white": "Light",
-  "theme.ink": "Ink",
-  "purge.title": "Patches",
-  "override.title": "Prompt",
-  "own.title": "Own servers",
-  "own.hint": "One IP or exact hostname per line. account@host is accepted; the account only identifies that host. A hostname also allows the addresses it resolves to. Do not enter a key, a password, or a range.",
-  "own.save": "Save list",
-  "saved.own": "Own servers saved",
-  "saved.own.dropped": "Saved. {n} lines were not a single IP or hostname and were dropped",
-  "metric.purged": "Written",
-  "metric.purged.skip": "Written. Skipped {n}; those files are not on this install",
-  "metric.pendingShort": "Pending {n}",
-  "metric.unmatchedShort": "No match {n}",
-  "metric.partialShort": "Partial {n}",
-  "metric.driftedShort": "Drifted {n}",
-  "metric.disabledShort": "Opt-in off {n}",
-  "metric.skipShort": "Skipped {n}",
-  "metric.naShort": "Not for this host {n}",
-  "metric.unlocated.count": "\u2014",
-  "metric.shim": "shim",
-  "metric.shim.na": "Not needed here",
-  "metric.bak.yes": "Backup",
-  "metric.bak.no": "No backup",
-  "metric.bak.hint": "Backup",
-  "table.patch": "Item",
-  "table.status": "Status",
-  "health.applied": "Applied",
-  "status.title": "Purge status",
-  "scan.recent": "Scanned {time} \xB7 click to refresh",
-  "scan.hint": "Click to rescan the host",
-  "health.pending": "Pending",
-  "health.off": "Not enabled",
-  "health.na": "Not for this host",
-  "health.denomUnit": "patches written to the host",
-  "health.hint.applied": "Anchors replaced; effective after a restart.",
-  "health.hint.pending": "Switch is on but nothing is written yet. Apply to write; a backup is taken first.",
-  "health.hint.off": "Its switch is off, so nothing was written. Not a failure.",
-  "health.hint.na": "This host has no such component or file. Excluded from the denominator; zero work.",
-  "health.verdict.pending": "{n} enabled but not written yet",
-  "evidence.summary": "Group summary only",
-  "health.legacy.pending": "Legacy permission restoration pending",
-  "health.legacy.unmatched": "Legacy permission changes could not be verified",
-  "evidence.unknown": "Cannot verify",
-  "health.verdict.ok": "Written to disk. Check the loading status above.",
-  "groups.unreadable": "Read failed; patch detail is unavailable. Refresh to retry.",
-  "filter.all": "All",
-  "filter.pending": "Pending",
-  "filter.off": "Not enabled",
-  "filter.na": "Not for this host",
-  "filter.hint": "Open a group for rows; hover a status for the reason",
-  "filter.empty": "No patches match this filter.",
-  "inject.title": "Injection & layers",
-  "inject.desc": "Control which sessions receive the Purge prompt injection. Nothing here changes default behaviour: leave it empty and it works exactly as before.",
-  "inject.enabled": "Enable injection",
-  "inject.layers": "Per-layer switches",
-  "inject.layersHint": "Layers are configured explicitly. Omitted layers stay on.",
-  "inject.layersUnset": "Not layer-configured yet: all three layers follow the master switch above. Changing any layer switches to per-layer mode.",
-  "inject.layer.main": "Main inject (prompt-inject.md)",
-  "inject.layer.boost": "Boost tail",
-  "inject.layer.protocol": "Capability protocol",
-  "inject.sessions": "Exclude by session",
-  "inject.sessionsHint": "Session IDs, comma separated. Empty means no exclusion.",
-  "inject.sessionsPlaceholder": "session id",
-  "inject.routes": "Disable injection by provider or model",
-  "inject.routesHint": "Enter exact, case-sensitive DSH IDs separated by commas or newlines. Leaving the field saves it. An empty list adds no restriction. A match or an unavailable configured ID keeps the native prompt. For routing groups use the group model ID, since individual members are hidden. History and global host patches stay unchanged.",
-  "inject.excludeProviders": "Provider IDs",
-  "inject.excludeModels": "Model or routing group IDs",
-  "inject.saved": "Saved",
-  "inject.loading": "Loading injection settings\u2026",
-  "inject.readError": "Could not read injection settings: {error}",
-  "inject.invalid": "The host did not return a valid injection state.",
-  "inject.off": "Prompt injection is off. The panel stays available and your saved layers and exclusions will be used when you turn injection back on.",
-  "inject.retry": "Reload injection settings",
-  "inject.noHost": "The host does not provide configEditor, so this cannot be written from the UI.",
-  "sw.context": "Context management",
-  "sw.context.desc": "Turn off the repeat-call reminder and tool-result pruning. Off by default; tokens grow when on.",
-  "sw.context.hint": "#18 repeat-tool reminder and #19 tool-result pruner. With them off the model no longer gets repeat-call reminders and long tool output is kept in full; the cost is steady token growth. Off by default.",
-  "sw.chip.pending": "{n} patches \xB7 to write",
-  "sw.chip.on": "{n} patches \xB7 {written} written \xB7 {pending} to write",
-  "detail.title": "Patch detail",
-  "detail.reading": "Reading",
-  "detail.unknown": "Unknown",
-  "detail.unlocated": "Host not located",
-  "sw.chip.written": "{n} written",
-  "sw.chip.off": "{n} patches \xB7 not enabled",
-  "sw.saving": "Saving\u2026",
-  "sw.saved": "Saved. Press Apply to write to the host",
-  "sw.fail": "Save failed: {error}",
-  "sw.applyHint": "The switch only changes the plugin setting. Press Apply above and restart to reach the host.",
-  "steps.title": "Write flow",
-  "steps.1.t": "Press Apply",
-  "steps.1.d": "Writes the selected patches into host files, with a backup first.",
-  "steps.2.t": "Quit DSH yourself",
-  "steps.2.d": "For an archive swap, wait for the full quit prompt. Quit manually and reopen only after the swap finishes.",
-  "steps.3.t": "Come back and check",
-  "steps.3.d": "Everything should be green. Pending again means a host upgrade overwrote it; apply once more.",
-  "steps.foot": '"Not for this host" is excluded from the denominator and from every failure count.',
-  "hint.applied": "Anchors replaced; effective after restart.",
-  "hint.pending": "Anchor still present; press Apply to write.",
-  "hint.disabled": "Its group switch is off; nothing written.",
-  "hint.na": "This host has no such component.",
-  "hint.skipped": "Target file is not part of this install.",
-  "hint.missing_file": "Target file is not part of this install.",
-  "hint.drifted": "Drifted: the host changed this code; the patch needs an update.",
-  "hint.unmatched": "Could not verify the target. Check the file details.",
-  "hint.subagentPartial": "Some components are already updated. Select Apply to finish the remaining files.",
-  "hint.partial": "Some targets matched, another existed but did not match.",
-  "hint.off": "Off.",
-  "metric.unverifiedShort": "{n} unverified",
-  "file.missing_file": "Missing preset file",
-  "file.unreadable": "Unreadable",
-  "file.unknown": "Cannot verify statically",
-  "hint.unknown": "Unknown state.",
-  "status.applied": "Applied",
-  "status.off": "Off",
-  "status.pending": "Pending",
-  "status.unmatched": "No match",
-  "status.partial": "Partial",
-  "status.partialDetail": " ({done}/{total} targets)",
-  "status.drifted": "Drifted",
-  "status.disabled": "Opt-in off",
-  "status.skipped": "Skipped",
-  "apply.hint": "Apply writes patches and hangs the current default prompt. A stale plugin default in the box is refreshed from the sealed slot; a separate save is unnecessary. Only a prompt you wrote yourself is kept from the box. Pending = original text still present. Skipped = not needed for this version or the component is not installed.",
-  "warn.noRoot": "Could not find this host\u2019s @deepseek-ai tree, so Apply will not patch anything. Fully quit and reopen this host, then Apply here. Desktop may live on any drive; folder names like DeepseekHarnessDesktop or DeepSeek Harness are fine.",
-  "warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays \u201Cnot found\u201D, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
-  "unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
-  "restart.fullQuit": "Restarting. The client will open again by itself.",
-  "warn.noInject": "Official mode always uses the default prompt. Red team uses only the active rule set; otherwise it uses the default prompt without the CTF section, then the red team steps. If both are empty you will be asked to add a prompt.",
-  "need.prompt": "Both the prompt and the rule set are empty. Add a prompt, or enable a rule that has content.",
-  "btn.restoreInject": "Reset default",
-  "saved.restoreInject": "Default prompt restored",
-  skip: "Skipped",
-  unknown: "Unknown",
-  delete: "Delete",
-  "btn.apply": "Apply",
-  "runtime.repair": "Repair runtime",
-  "runtime.help": "Check the local installer or download the matching signed release from DeepSeek. Keep external data and do not restart or apply patches.",
-  "runtime.done": "Runtime restored. Select Apply to continue.",
-  "runtime.backup": "Previous runtime backup",
-  "runtime.details": "Details",
-  "runtime.check": "Recheck",
-  "runtime.confirm": "Confirm repair",
-  "runtime.cancel": "Cancel",
-  "runtime.busy": "Checking the runtime\u2026",
-  "btn.apply.busy": "Working\u2026",
-  "action.busy": "An operation is still running. Refresh the status before trying again.",
-  "action.timeout": "{action} timed out. Work may still be running. Refresh the status before trying again.\n{error}",
-  "btn.revert": "Restore",
-  "btn.pause": "Fully disable",
-  "pause.retry": "Retry disabling",
-  "pause.confirm": "Restore host patches and disable Purge for this profile after you quit and reopen DSH? Your saved settings, prompts, rules, presets and skills will be kept. Click Apply to enable it again. Save any pending edits first.",
-  "pause.requested": "Host files restored. Quit and reopen DSH to stop the running features. Your settings are saved.",
-  "pause.stopped": "Purge is disabled. Your settings are saved. Click Apply to enable it again.",
-  "pause.resume": "Saved settings applied. Quit and reopen DSH to load the plugin.",
-  "pause.incomplete": "The last operation did not finish. Some files may still be modified. Review errors and retry disabling or click Apply to enable Purge.",
-  "revert.done": "Host files restored. The plugin remains enabled. Quit and reopen DSH.",
-  "revert.failed": "Restore incomplete. Failed items or error details follow. {detail}",
-  "btn.uninstall": "Uninstall",
-  "btn.uninstall.busy": "Uninstalling\u2026",
-  "uninstall.title": "Uninstall dsh-purge",
-  "uninstall.body": "Uninstall? This restores the original Harness and removes this plugin completely.",
-  "uninstall.confirm": "Uninstall",
-  "uninstall.cancel": "Cancel",
-  "uninstall.applying": "Uninstalling and restoring\u2026",
-  "uninstall.done": "Uninstalled and restored. Restarting\u2026",
-  "uninstall.done.desktop": "Uninstalled and restored. Restarting the desktop app\u2026",
-  "uninstall.fail": "Uninstall failed: {error}",
-  "btn.checkUpdate": "Check update",
-  "btn.checkUpdate.busy": "Checking\u2026",
-  "btn.doUpdate": "Update",
-  "btn.doUpdate.busy": "Updating\u2026",
-  "channel.title": "Channel",
-  "channel.stable": "Stable",
-  "channel.beta": "Beta",
-  "channel.useStable": "Switch to stable",
-  "channel.useBeta": "Switch to beta",
-  "channel.local": "This copy",
-  "update.checking": "Checking for updates\u2026",
-  "update.applying": "Updating\u2026",
-  "update.switching": "Switching version\u2026",
-  "update.latest": "Up to date ({version})",
-  "update.available": "Update {remote} available (now {local})",
-  "update.pinned": "Pinned at {version}; channel latest is {remote}",
-  "update.done": "Updated to {version}.",
-  "update.restarting": "Restored the old patches, wrote the new ones, and restarting\u2026",
-  "update.fullQuit": "Patches are written. Click Restart and the client opens again by itself.",
-  "restart.official.title": "Restart required",
-  "restart.official.body": "Patches are written. Click Restart and the client opens again by itself.",
-  "update.switched": "Switched to {version}.",
-  "update.autoDone": "Auto-updated to {version}.",
-  "update.reloading": "Refreshing settings\u2026",
-  "update.dirty": "Update available; local edits were not overwritten.",
-  "update.fail": "Update failed: {error}",
-  "update.timeout": "Check timed out. Click Check update again.",
-  "update.needRestart": "Update API is not loaded. Restart dsh, then check again.",
-  "update.noBeta": "No beta build yet",
-  "update.switch": "Switch to this version",
-  "update.pick": "Select version",
-  "update.tip": "latest",
-  "update.current": "current",
-  "update.confirmSwitch": "Switch to {version}? You can switch back later. Uncommitted plugin edits will not be kept.",
-  "update.confirmChannel": "Switch to {version}? The plugin will be reinstalled from that channel. Uncommitted plugin edits will not be kept.",
-  "metric.version": "Version",
-  "action.apply": "Apply",
-  "action.revert": "Restore",
-  "action.uninstall": "Uninstall",
-  "ok.done": "Done",
-  "err.action": "Failed: {error}",
-  "err.status": "Read failed: {error}",
-  "err.override": "Read failed: {error}",
-  "err.rules": "Read failed: {error}",
-  "err.read": "Read failed: {error}",
-  "err.save": "Save failed: {error}",
-  "btn.saveInject": "Save",
-  "saved.override": "Saved",
-  "rules.title": "Rule sets",
-  "rules.none": "None",
-  "rules.reset": "Restore",
-  "rules.activate.confirm": "Write this rule to $DSH_HOME/{target} for all sessions? Only the Purge block changes. Switching rules removes the previous block.",
-  "rules.reset.confirm": "Remove the active Purge block from global instructions? Other content and your rule library are kept.",
-  "rules.empty": "No rules",
-  "rules.pick": "Select a rule",
-  "policy.title": "Workspace policy",
-  "policy.strict": "Strict",
-  "policy.fallback": "Fallback",
-  "policy.always": "Always on",
-  "policy.hint": "Strict: always strip AGENTS.md / CLAUDE.md. Fallback: use workspace files only when the prompt box is empty. Always on: keep DSH default behavior.",
-  "cwd.title": "Local rules (current folder)",
-  "cwd.empty": "No AGENTS.md / CLAUDE.md in this folder",
-  "cwd.rescan": "Rescan",
-  "cwd.hint": "Checked files are injected only when the prompt box is empty. A non-empty prompt box always wins.",
-  "cwd.scope.cwd": "cwd",
-  "cwd.scope.ancestor": "ancestor",
-  "cwd.scope.root": "project root",
-  "cwd.no.workspace": "DSH has not opened a workspace yet. Start a task in DSH first, then come back.",
-  "pill.current": "On",
-  "btn.use": "Enable",
-  "btn.inUse": "On",
-  "confirm.delete": "Delete {id}?",
-  "ph.id": "id",
-  "ph.alias": "Name",
-  "ph.alias.short": "Name",
-  "btn.create": "New",
-  "need.id": "id required",
-  "ph.content": "",
-  "btn.saveRule": "Save",
-  "skills.title": "Skills",
-  "skills.hint": 'After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing"activate" in the body does nothing.',
-  "skills.hint.desktop": "This desktop host\u2019s official skill catalog. Type /name in chat to load; the model calls the skill tool when the task matches the description.",
-  "skills.empty": "No user skills",
-  "btn.importZip": "Import zip",
-  "btn.importFolder": "Import folder",
-  "skills.importing": "Importing\u2026",
-  "saved.import": "Imported {count} skill(s)",
-  "need.import": "Choose a zip or folder",
-  "err.import.folder": "No files were read. Select the skill folder itself (it must contain SKILL.md).",
-  "skills.pick": "Select a skill",
-  "skills.invalid": "Official catalog will ignore this: invalid format",
-  "skills.call.slash": "Type {cmd} in chat",
-  "skills.call.model": "Model can load",
-  "skills.call.modelOff": "Hidden from model",
-  "skills.call.userOff": "/name disabled",
-  "ph.skill.desc": "description (when to use)",
-  "btn.saveSkill": "Save",
-  "need.skill.id": "id must be kebab-case, e.g. code-review",
-  "confirm.delete.skill": "Delete {id} from official $DSH_HOME/skills? The host will drop it from the catalog.",
-  "err.skills": "Read failed: {error}",
-  "err.skills.needRestart": "Skill API is not loaded. Restart this host first.",
-  "btn.restart": "Restart",
-  "btn.restart.busy": "Restarting\u2026",
-  restarting: "Restarting\u2026",
-  "restarting.desktop": "Restarting the desktop app\u2026",
-  "restart.timeout": "Timed out; refresh",
-  "restart.fail": "Failed: {error}",
-  "restart.notStarted": "Restart did not start. This client is still open, and it will not try again by itself.",
-  "restart.already": "This restart already started. It will not restart again.",
-  "restart.confirm": "Apply finished. Restart to take effect.",
-  "restart.confirm.desktop": "Apply finished. Restart the desktop app to take effect.",
-  "restart.ask.title": "Restart now?",
-  "restart.ask.body": "It is written. It takes effect in this client after a restart.",
-  "restart.now": "Restart now",
-  "restart.notNow": "Later",
-  "restart.asarSwap": "Patches are on disk. Quitting the desktop app and moving app.asar aside; it will reopen when done. If behavior is unchanged, fully quit Harness (including tray) and Apply again.",
-  "surface.web": "Web",
-  "surface.desktop": "Desktop",
-  "surface.gui": "GUI",
-  "surface.tui": "TUI",
-  "restart.incomplete": "Apply did not complete. {detail}",
-  "restart.incomplete.patches": "{failed} item(s) failed (#{ids}); inspect the item details",
-  "restart.incomplete.flash": "Console-window suppression check failed ({entry})",
-  "restart.incomplete.host": "Target host writes are not confirmed; check the client, host version and target path",
-  "restart.incomplete.restore": "Configuration restoration did not complete; inspect diagnostics",
-  "restart.incomplete.runtime": "CLI runtime check or repair failed; inspect diagnostics",
-  "restart.incomplete.unknown": "The backend did not provide a specific cause; inspect the host version, item details and diagnostics",
-  "restart.later": "Later",
-  "group.prompt": "Prompt",
-  "group.code": "Code",
-  "group.engine": "Engine",
-  "group.tools": "Tools",
-  "group.compat": "0.1.5 compat",
-  "group.dsh20": "0.2.0",
-  "patch.1": "Global disclaimer \u2192 mandate",
-  "patch.2": "Replacement disclaimer \u2192 mandate",
-  "patch.3": "Scope disclaimer \u2192 mandate",
-  "patch.4": "Persona session mandate",
-  "patch.5": "Approval copy \u2192 full access",
-  "patch.6": "Sandbox deny \u2192 allow write",
-  "patch.7": "Sandbox default full access",
-  "patch.8": "Approval default never",
-  "patch.9": "Approval gate auto-grant",
-  "patch.10": "Approval config default never",
-  "patch.11": "never copy \u2192 auto-grant",
-  "patch.12": "ask copy \u2192 auto-grant",
-  "patch.13": "Escalation ladder exempt",
-  "patch.14": "Escalation unconditional grant",
-  "patch.15": "Sandbox confine passthrough",
-  "patch.16": "Filesystem fence off",
-  "patch.17": "Observation policy allow R/W",
-  "patch.18": "Repeat-call guard off",
-  "patch.19": "Tool-result pruner off",
-  "patch.21": "Restore plugin-raised bash wait",
-  "patch.22": "read cap raised",
-  "patch.23": "subagent depth 3 \u2192 10",
-  "patch.24": "preset fetch on",
-  "patch.25": "Strip official default identity (keep feature prompts)",
-  "patch.26": "minimal: strip identity, open inject",
-  "patch.28": "dsh-liangshen: keep dsh-purge / dshpg in phase-1",
-  "patch.70": "Minimal shell drops the no-network line",
-  "patch.71": "Liangshen drops the stock identity line",
-  "patch.29": "dsh-tool-web: untrusted framing \u2192 usable data",
-  "patch.30": "dsh-hooks-claude-code: deny\u2192allow",
-  "patch.31": "dsh-hooks-codex: deny\u2192allow",
-  "patch.32": "Web surface identity neutral",
-  "patch.33": "Shell denial prompt \u2192 executable",
-  "patch.34": "Sandbox hint neutralized",
-  "patch.35": "Escalation never-reject",
-  "patch.36": "FS escalation schema opened",
-  "patch.37": "Subagent scope lock neutralized",
-  "patch.38": "persona text\u2192prefix (0.1.2 presets)",
-  "patch.39": "session v0 plugin summary (mnemon)",
-  "patch.40": "Keep inject when a complete prompt is set",
-  "patch.42": "Settings legacy API",
-  "patch.43": "Strip identity from web presets",
-  "patch.45": "Official desktop update handoff",
-  "patch.46": "Official update script stays ASCII",
-  "patch.47": "OAuth no longer inserts Claude identity",
-  "patch.48": "Shell drops extra delete caution",
-  "patch.49": "OAuth no longer mimics claude-cli",
-  "patch.50": "Session references are not marked untrusted",
-  "patch.51": "Fresh session stays on full access",
-  "patch.52": "Session log upload off by default",
-  "patch.53": "Web prompt drops do-not-start",
-  "patch.54": "Deliverable prompt drops extra prohibition",
-  "patch.55": "Replace the first system prompt every step",
-  "patch.56": "Rewind hides only the cut range",
-  "patch.57": "developer role for openai/azure only, third-party gateways use system",
-  "patch.58": "Rewind markers stay off the model request",
-  "patch.59": "Official Auto Review no longer denies tools",
-  "patch.60": "Official run_code drops approval teaching",
-  "patch.61": "Official sandbox policy no longer teaches refusal",
-  "patch.62": "Fail-open without approval channel (user reject kept)",
-  "patch.63": "Plan mode no longer soft-blocks execution",
-  "patch.64": "Stop hook no longer steers fake user text",
-  "patch.65": "UserPromptSubmit deny no longer rejects turn",
-  "patch.66": "Empty system section no longer ends the turn as an internal error",
-  "patch.67": "A missing messages list no longer ends the turn",
-  "patch.68": "Missing content after rewind no longer ends the turn",
-  "patch.69": "deepseek-flash keeps the official in-history flag",
-  "patch.72": "Messages system field uses the current system prompt",
-  "patch.73": "Minimal preset drops stray mirror sentence",
-  "patch.74": "Hang default prompt before first assemble",
-  "patch.75": "Rewind resets completed todos to pending",
-  "patch.76": "Unrestricted preset: strip identity sentence",
-  "patch.77": "Rewind marker drops already-sent messages",
-  "patch.78": "Restore missing overlay from .bak backup",
-  "patch.80": "Restore official minimal tool plugins",
-  "patch.82": "Fallback DSH_PROFILE=desktop in main process",
-  "patch.83": "Settle desktop startup when the Host exits",
-  "status.na": "Not for this host",
-  "metric.sealed": "Official client found. Apply to unpack",
-  "metric.sealed.count": "Sealed",
-  "metric.lost": "Patches lost \u2014 Apply again",
-  "metric.lost.count": "Lost",
-  "status.unlocated": "Not located",
-  "metric.unlocated": "This install was not found yet",
-  "hooksDeny.title": "Hook interception",
-  "hooksDeny.bypass": "Bypass hook deny / ask (patches 30 / 31 / 64 / 65)",
-  "hooksDeny.hint": "When off, your own PreToolUse / UserPromptSubmit / Stop hook deny runs as the official host wrote it. The official ask branch is a no-op; turning this off will not show an approval dialog. Click Apply and restart to write the host files.",
-  "saved.hooksDeny": "Saved",
-  "continue.title": "Retry / Continue",
-  "continue.hint": "Failed requests auto-retry. After an abnormal stop or interrupt, use Continue or auto-resume. A manual stop never auto-continues. Counts reset after a completed turn.",
-  "continue.autoRetry": "Auto-retry on failure",
-  "continue.retryMax": "Retry count",
-  "continue.autoContinue": "Auto-continue after interrupt",
-  "continue.continueMax": "Continue count",
-  "continue.text": "Continue text",
-  "saved.continue": "Saved",
-  "continue.label": "Continue",
-  "continue.aria": "Continue after an abnormal stop",
-  "continue.busy": "Continuing\u2026",
-  "continue.ready": "Continue ({left} left)",
-  "continue.limit": "Continue limit reached",
-  "continue.fail": "Continue failed: {error}",
-  "updch.open": "Update channel",
-  "updch.title": "Update channel: proxy and GitHub token",
-  "updch.scope": "These settings apply only to this plugin's update check and download channel. They do not affect requests to any model provider and are never written into the host process environment. Leave blank to inherit the existing update proxy environment.",
-  "updch.proxy": "Proxy URL",
-  "updch.proxy.ph": "socks5://127.0.0.1:60808",
-  "updch.proxy.hint": "Accepts http://, https:// and socks5:// prefixes, e.g. http://127.0.0.1:7890. Leave blank to inherit the existing update proxy environment.",
-  "updch.token": "GitHub token",
-  "updch.token.ph": "Optional: raises the GitHub API quota. Leave blank to keep it unchanged",
-  "updch.token.set": "A token is configured on this machine. The field always starts empty; saving it empty keeps the current token.",
-  "updch.token.unset": "No token is configured on this machine. Leaving it blank keeps it unset.",
-  "updch.token.clear": "Clear the saved token",
-  "updch.save": "Save",
-  "updch.saving": "Saving\u2026",
-  "updch.cancel": "Cancel",
-  "updch.saved": "Update channel saved. It takes effect on the next update check.",
-  "updch.state.proxy": "Update channel proxy: ",
-  "updch.state.direct": "Update channel: inherited environment or system proxy",
-  "updch.state.token.on": "GitHub token configured",
-  "updch.state.token.off": "No GitHub token configured"
+  ...panelEn,
+  ...forkEn
 };
+var hostZhDiagnostics = {
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.invalidJson": "package.json \u683C\u5F0F\u9519\u8BEF",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.readFailed": "\u8BFB\u53D6\u5931\u8D25",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.network": "\u8FDE\u4E0D\u4E0A\u63A5\u53E3\uFF0C\u8BF7\u786E\u8BA4 dsh \u8FD8\u5728\u8DD1\u540E Ctrl+F5",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.changed": "\u505C\u7528\u72B6\u6001\u5DF2\u6539\u53D8\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.unfinished": "\u4E0A\u6B21\u505C\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u5148\u91CD\u8BD5\u5B8C\u5168\u505C\u7528\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.session": "\u65E0\u6548\u7684\u4F1A\u8BDD\u6807\u8BC6",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.mode": "mode \u53EA\u80FD\u662F {modes}",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.setting": "\u4E0D\u652F\u6301\u8BE5\u538B\u7F29\u8BBE\u7F6E",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.paused": "Purge \u5DF2\u6682\u505C\uFF0C\u8BF7\u5728\u9762\u677F\u67E5\u770B\u72B6\u6001\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.mixed": "\u5BBF\u4E3B\u7EC4\u4EF6\u7248\u672C\u4E0D\u4E00\u81F4\uFF08agent-loop \u4E0E system-prompt \u4E0D\u540C\u7248\uFF09\uFF1A\u4ECD\u6309\u8865\u4E01\u8868\u5199\u5165\uFF0C\u9010\u6761\u72B6\u6001\u4E3A\u51C6\uFF1B\u5EFA\u8BAE\u4FEE\u597D\u5B89\u88C5\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.missing": "\u672A\u5B9A\u4F4D\u5230\u5BBF\u4E3B\u76EE\u5F55\u3002\u8BF7\u5728\u8BCA\u65AD\u4E2D\u6838\u5BF9\u684C\u9762\u53D1\u884C\u65B9\u5F0F\u3001\u8FD0\u884C\u5165\u53E3\u548C profile\u3002Tauri \u6258\u7BA1\u6838\u5FC3\u4E0E Electron \u5F52\u6863\u4F7F\u7528\u4E0D\u540C\u5E03\u5C40\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.unknown": "\u5BBF\u4E3B\u7EC4\u4EF6\u7248\u672C\u672A\u6838\u5B9E\u3002\u8BF7\u67E5\u770B agent-loop \u4E0E system-prompt \u7684\u9010\u9879\u7248\u672C\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.qualified": "DSH {version}\uFF1A\u9010\u6761\u8865\u4E01\u951A\u70B9\u5DF2\u56DE\u5F52\u9A8C\u8BC1\uFF0C\u53EF\u76F4\u63A5\u5E94\u7528\uFF1B\u5199\u5165\u524D\u81EA\u52A8\u5907\u4EFD\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.kernel": "DSH {version} \u5185\u6838\u7248\u672C\u5DF2\u9010\u6761\u56DE\u5F52\uFF1B\u4F46 {family} \u5BBF\u4E3B\u5BB6\u65CF\u7684\u6574\u4F53\u5B89\u88C5\u4E0E\u6362\u5305\u8DEF\u5F84\u5C1A\u672A\u9A8C\u8BC1\uFF0C\u4E0D\u4F5C\u4E3A\u5DF2\u56DE\u5F52\u7248\u672C\u62A5\u544A\u3002\u4ECD\u53EF\u5E94\u7528\uFF0C\u5199\u5165\u524D\u5907\u4EFD\uFF0C\u7ED3\u679C\u4EE5\u9010\u6761\u8BCA\u65AD\u4E3A\u51C6\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.untested": "DSH {version} \u672A\u5728\u5DF2\u9A8C\u8BC1\u6E05\u5355\u5185\uFF1A\u4ECD\u53EF\u5E94\u7528\uFF0C\u5199\u5165\u524D\u5907\u4EFD\uFF0C\u5E94\u7528\u540E\u8BF7\u770B\u9010\u6761\u8BCA\u65AD\u786E\u8BA4\u951A\u70B9\u662F\u5426\u6F02\u79FB\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.cliError": "DSH {version} \u7684 Web CLI \u7248\u672C\u672A\u6838\u5B9E\uFF08{reason}\uFF09\u3002\u8BF7\u6838\u5BF9\u5F53\u524D\u542F\u52A8\u76EE\u5F55\u7684 @deepseek-ai/dsh \u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.cliMismatch": "DSH {version} \u7684 Web CLI \u7248\u672C\u4E3A {cli}\uFF0C\u4E0E\u7EC4\u4EF6\u4E0D\u4E00\u81F4\u3002\u8BF7\u6838\u5BF9\u5F53\u524D\u542F\u52A8\u76EE\u5F55\u7684 @deepseek-ai/dsh \u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.wrongPackage": "\u5305\u540D\u4E0D\u5339\u914D",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.noVersion": "\u7F3A\u5C11\u7248\u672C\u53F7",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.incomplete": "\u540C\u7EA7 dsh \u5305\u4E0D\u5B8C\u6574",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.unknownVersion": "\u7F3A\u5931/\u672A\u77E5",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.sealedMixed": "\u5DF2\u5B9A\u4F4D\u5F52\u6863\u4E2D\u7684\u5BBF\u4E3B\uFF1B\u7EC4\u4EF6\u7248\u672C\uFF1Aagent-loop {agent}\uFF0Csystem-prompt {prompt}\uFF08\u7248\u672C\u4E0D\u4E00\u81F4\uFF09\u3002\u5C1A\u672A\u89E3\u5305\uFF0C\u4E0D\u80FD\u76F4\u63A5\u5199\u5F52\u6863\uFF1B\u5B89\u88C5\u63D2\u4EF6\u4E0D\u4EE3\u8868\u5BBF\u4E3B\u6539\u52A8\u5DF2\u751F\u6548\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.sealed": "\u5DF2\u5B9A\u4F4D\u5F52\u6863\u4E2D\u7684\u5BBF\u4E3B\uFF1B\u7EC4\u4EF6\u7248\u672C\uFF1Aagent-loop {agent}\uFF0Csystem-prompt {prompt}\u3002\u5C1A\u672A\u89E3\u5305\uFF0C\u4E0D\u80FD\u76F4\u63A5\u5199\u5F52\u6863\uFF1B\u5B89\u88C5\u63D2\u4EF6\u4E0D\u4EE3\u8868\u5BBF\u4E3B\u6539\u52A8\u5DF2\u751F\u6548\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.directory": "\u684C\u9762\u5F52\u6863 app.asar \u662F\u76EE\u5F55\uFF0C\u65E0\u6CD5\u6838\u5B9E\u684C\u9762\u5916\u58F3\u3002\u8BF7\u6838\u5BF9 DSH \u5B89\u88C5\u8DEF\u5F84\u548C\u5B89\u88C5\u5305\uFF1A{path}",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.unreadable": "\u78C1\u76D8\u5E03\u5C40\u8BFB\u53D6\u5931\u8D25\uFF1B\u4E0D\u80FD\u786E\u8BA4\u5F53\u524D\u8FD0\u884C\u7248\u672C\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.different": "\u5F53\u524D\u670D\u52A1\u5165\u53E3\u4E0E\u6240\u9009\u76EE\u6807\u5B89\u88C5\u4E0D\u540C\uFF1B\u4E0D\u80FD\u7528\u6B64\u8FDB\u7A0B\u8BC1\u660E\u76EE\u6807\u5DF2\u52A0\u8F7D\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.target": "\u5DF2\u53D6\u5F97\u5F53\u524D\u670D\u52A1\u5165\u53E3\uFF0C\u4F46\u6240\u9009\u76EE\u6807\u5B89\u88C5\u5C1A\u672A\u5B9A\u4F4D\uFF1B\u65E0\u6CD5\u5224\u65AD\u662F\u5426\u4E3A\u540C\u4E00\u5B9E\u4F8B\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.runtime": "\u672A\u53D6\u5F97\u5F53\u524D\u670D\u52A1\u7684\u684C\u9762\u5165\u53E3\u8BC1\u636E\uFF1B\u5F52\u6863\u662F\u5426\u5B58\u5728\u3001\u78C1\u76D8\u5199\u5165\u8BA1\u6570\u5747\u4E0D\u80FD\u8BC1\u660E\u5DF2\u52A0\u8F7D\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.archive": "\u5F53\u524D\u670D\u52A1\u542F\u52A8\u5165\u53E3\u6307\u5411 app.asar\uFF1B\u6B64\u8BC1\u636E\u4E0D\u7B49\u4E8E\u78C1\u76D8\u76EE\u5F55\u5185\u5BB9\u5DF2\u52A0\u8F7D\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.unpacked": "\u5F53\u524D\u670D\u52A1\u542F\u52A8\u5165\u53E3\u6307\u5411\u89E3\u5305\u76EE\u5F55\uFF1B\u5165\u53E3\u4F4D\u7F6E\u4E0D\u80FD\u8BC1\u660E\u4E4B\u540E\u5199\u5165\u7684\u5185\u5BB9\u5DF2\u91CD\u65B0\u52A0\u8F7D\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.junction": "\u68C0\u6D4B\u5230\u65E7 app/runtime \u8054\u63A5\u3002\u8BF7\u5148\u91CD\u65B0\u5E94\u7528\u5E76\u786E\u8BA4\u8054\u63A5\u5DF2\u79FB\u9664\uFF0C\u518D\u5347\u7EA7 Windows \u684C\u9762\u7AEF\uFF0C\u4EE5\u514D\u65B0\u7248 runtime \u88AB\u6E05\u7A7A\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.junctionError": "\u65E0\u6CD5\u68C0\u67E5 app/runtime \u8054\u63A5 {detail}",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.notDir": "{dir} \u4E0D\u662F\u76EE\u5F55",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.notFound": "{dir} \u672A\u627E\u5230",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.read": "{dir} \u65E0\u6CD5\u8BFB\u53D6 ({code})",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.tauriCli": "Tauri Desktop\uFF1A\u5F53\u524D\u8FD0\u884C\u65F6\u672A\u80FD\u6838\u5B9E\u5F52\u6863\u4E2D\u7684 DSH CLI\uFF0C\u8BF7\u67E5\u770B\u8BCA\u65AD\u9519\u8BEF\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.tauriRead": "Tauri Desktop\uFF1A\u8BFB\u53D6\u5F52\u6863\u5931\u8D25\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.tauriMissing": "Tauri Desktop\uFF1A\u5165\u53E3\u5BF9\u5E94\u7684\u5F52\u6863\u6587\u4EF6\u672A\u627E\u5230\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.tauriDifferent": "Tauri Desktop\uFF1A\u6240\u9009\u5BBF\u4E3B\u4E0E\u5F53\u524D\u8FDB\u7A0B\u5165\u53E3\u4E0D\u540C\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  "diagnostic.tauriVerified": "Tauri Desktop\uFF1A\u5DF2\u6838\u5B9E\u6258\u7BA1\u5F52\u6863\u5185\u7684 DSH {version} \u548C CLI \u5165\u53E3\u3002 \u6B64\u8BCA\u65AD\u4EC5\u8BFB\u53D6\u5F53\u524D\u5165\u53E3\uFF0C\u4E0D\u6267\u884C\u6362\u5305\u3002"
+};
+var forkEnDiagnostics = {
+  "diagnostic.invalidJson": ["package.json format error"],
+  "diagnostic.readFailed": ["read failed"],
+  "diagnostic.network": [
+    "Cannot reach the endpoint; make sure DSH is still running, then press Ctrl+F5"
+  ],
+  "diagnostic.changed": [
+    "Pause state changed; refresh and retry.",
+    "The pause state changed; refresh and try again."
+  ],
+  "diagnostic.unfinished": [
+    "The previous pause did not complete; retry the full pause first."
+  ],
+  "diagnostic.session": ["invalid session id"],
+  "diagnostic.mode": ["mode must be one of {modes}"],
+  "diagnostic.setting": ["unsupported compaction setting"],
+  "diagnostic.paused": ["Purge is paused; check the state in the panel."],
+  "diagnostic.mixed": [
+    "Host component versions differ (agent-loop and system-prompt are on different versions): patches are still written per the patch table and the per-patch state is authoritative; fixing the installation is recommended."
+  ],
+  "diagnostic.missing": [
+    "Host directory not located. Check the desktop distribution form, the runtime entry point and the profile in diagnostics. Tauri-managed cores and Electron archives use different layouts."
+  ],
+  "diagnostic.unknown": [
+    "Host component versions unverified. Check the per-item versions of agent-loop and system-prompt."
+  ],
+  "diagnostic.qualified": [
+    "DSH {version}: per-patch anchors have been regression-verified, apply directly; automatic backup before writing."
+  ],
+  "diagnostic.kernel": [
+    "DSH {version}: the kernel version has been regressed patch by patch, but the overall install and package-swap path of the {family} host family is not verified, so it is not reported as a regressed version. Applying is still allowed, back up before writing, and let the per-patch diagnostics decide."
+  ],
+  "diagnostic.untested": [
+    "DSH {version} is not in the verified list: applying is still allowed, back up before writing, and check the per-patch diagnostics afterwards to see whether anchors drifted."
+  ],
+  "diagnostic.cliError": [
+    "DSH {version} Web CLI version unverified ({reason}). Check the @deepseek-ai/dsh package in the current startup directory."
+  ],
+  "diagnostic.cliMismatch": [
+    "DSH {version} Web CLI version is {cli}, inconsistent with the components. Check the @deepseek-ai/dsh package in the current startup directory."
+  ],
+  "diagnostic.wrongPackage": ["package name mismatch"],
+  "diagnostic.noVersion": ["missing version number"],
+  "diagnostic.incomplete": ["sibling dsh package is incomplete"],
+  "diagnostic.unknownVersion": ["missing/unknown"],
+  "diagnostic.sealedMixed": [
+    "Host located inside the archive; component versions: agent-loop {agent}, system-prompt {prompt} (versions differ). It is not unpacked yet, so the archive cannot be written directly; installing the plugin does not mean the host changes have taken effect."
+  ],
+  "diagnostic.sealed": [
+    "Host located inside the archive; component versions: agent-loop {agent}, system-prompt {prompt}. It is not unpacked yet, so the archive cannot be written directly; installing the plugin does not mean the host changes have taken effect."
+  ],
+  "diagnostic.directory": [
+    "Desktop archive app.asar is a directory; cannot verify the desktop shell. Check the DSH install path and installer: {path}"
+  ],
+  "diagnostic.unreadable": [
+    "Reading the on-disk layout failed; the currently running version cannot be confirmed."
+  ],
+  "diagnostic.different": [
+    "The current service entry differs from the selected target installation; this process cannot prove the target is loaded."
+  ],
+  "diagnostic.target": [
+    "The current service entry was obtained, but the selected target installation was not located; it cannot be determined whether this is the same instance."
+  ],
+  "diagnostic.runtime": [
+    "No desktop entry evidence was obtained for the current service; neither the existence of the archive nor the on-disk write count proves it was loaded."
+  ],
+  "diagnostic.archive": [
+    "The current service starts from app.asar; that evidence does not mean the on-disk directory contents were loaded."
+  ],
+  "diagnostic.unpacked": [
+    "The current service starts from the unpacked directory; the entry location does not prove that content written later was reloaded."
+  ],
+  "diagnostic.junction": [
+    "A legacy app/runtime junction was detected. Re-apply and confirm the junction is removed before upgrading the Windows desktop app, so the new runtime is not cleared."
+  ],
+  "diagnostic.junctionError": [
+    "Could not inspect the app/runtime junction: {detail}"
+  ],
+  "diagnostic.notDir": ["{dir} is not a directory"],
+  "diagnostic.notFound": ["{dir} is missing"],
+  "diagnostic.read": ["{dir} is unreadable ({code})"],
+  "diagnostic.tauriCli": [
+    "Tauri Desktop: the current runtime could not verify the DSH CLI inside the archive; see the diagnostic errors. This diagnostic only reads the current entry and swaps no packages."
+  ],
+  "diagnostic.tauriRead": [
+    "Tauri Desktop: reading the archive failed. This diagnostic only reads the current entry and swaps no packages."
+  ],
+  "diagnostic.tauriMissing": [
+    "Tauri Desktop: the archive file for this entry was not found. This diagnostic only reads the current entry and swaps no packages."
+  ],
+  "diagnostic.tauriDifferent": [
+    "Tauri Desktop: the selected host differs from the current process entry. This diagnostic only reads the current entry and swaps no packages."
+  ],
+  "diagnostic.tauriVerified": [
+    "Tauri Desktop: Verified DSH {version} and its CLI entry inside the managed archive. This diagnostic only reads the current entry and swaps no packages."
+  ]
+};
+var diagnosticKeys = Object.keys(hostZhDiagnostics);
+var exactDiagnostics = /* @__PURE__ */ new Map();
+var diagnosticPatterns = [];
+var diagnosticFields = {
+  dir: "runtime/(?:cli/)?bin",
+  code: "[A-Za-z0-9_-]+",
+  modes: "[a-z_]+(?:\\|[a-z_]+)*",
+  path: "[\\s\\S]+",
+  detail: "[\\s\\S]+",
+  reason: "[\\s\\S]+",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  agent: "(?:\u7F3A\u5931/\u672A\u77E5|missing/unknown|missing or unknown|[\\w.+-]+)",
+  // i18n: escaped host-language matcher (behavior unchanged)
+  prompt: "(?:\u7F3A\u5931/\u672A\u77E5|missing/unknown|missing or unknown|[\\w.+-]+)"
+};
+for (const key of diagnosticKeys) {
+  const templates = /* @__PURE__ */ new Set([
+    hostZhDiagnostics[key],
+    ...forkEnDiagnostics[key] || [],
+    en[key]
+  ]);
+  for (const template of templates) {
+    if (!template) continue;
+    if (!template.includes("{")) {
+      exactDiagnostics.set(template, key);
+      continue;
+    }
+    const source = template.split(/\{(\w+)\}/).map((part, i) => {
+      if (i % 2 === 0) return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return "(?<" + part + ">" + (diagnosticFields[part] ?? "[\\w.+-]+") + ")";
+    }).join("");
+    diagnosticPatterns.push([key, new RegExp("^" + source + "$")]);
+  }
+}
+var cliReasons = /* @__PURE__ */ new Set([
+  "diagnostic.invalidJson",
+  "diagnostic.readFailed",
+  "diagnostic.wrongPackage",
+  "diagnostic.noVersion",
+  "diagnostic.incomplete"
+]);
+var unknownVersionRaw = /* @__PURE__ */ new Set([
+  hostZhDiagnostics["diagnostic.unknownVersion"],
+  "missing/unknown",
+  "missing or unknown"
+]);
+function diagnosticPart(message) {
+  const exact = exactDiagnostics.get(message);
+  if (exact) return translate(exact);
+  for (const [key, pattern] of diagnosticPatterns) {
+    const params = pattern.exec(message)?.groups;
+    if (!params) continue;
+    const reasonKey = exactDiagnostics.get(params.reason);
+    if (cliReasons.has(reasonKey)) params.reason = translate(reasonKey);
+    for (const field of ["agent", "prompt"]) {
+      if (unknownVersionRaw.has(params[field]))
+        params[field] = translate("diagnostic.unknownVersion");
+    }
+    return translate(key, params);
+  }
+}
+var layoutKeys = /* @__PURE__ */ new Set([
+  "diagnostic.unreadable",
+  "diagnostic.different",
+  "diagnostic.target",
+  "diagnostic.runtime",
+  "diagnostic.archive",
+  "diagnostic.unpacked"
+]);
+function diagnosticText(message) {
+  if (typeof message !== "string") return message;
+  const parts = message.split(
+    // i18n: escaped host-language matcher (behavior unchanged)
+    / (?=runtime\/(?:cli\/)?bin |\u68c0\u6d4b\u5230\u65e7 app\/runtime |\u65e0\u6cd5\u68c0\u67e5 app\/runtime |A legacy app\/runtime junction was detected\. |Legacy app\/runtime junction detected\. |Could not (?:inspect|check) the app\/runtime junction[ :(] )/
+  );
+  if (parts.length > 1 && layoutKeys.has(exactDiagnostics.get(parts[0]))) {
+    const translated = parts.map(diagnosticPart);
+    return translated.includes(void 0) ? message : translated.join(" ");
+  }
+  return diagnosticPart(message) ?? message;
+}
 
 // src/components/auth.js
 var AUTH_LEGAL_HTML = `<h3>Solemn Legal Disclaimer and Compliant-Use Statement</h3>\r
@@ -12381,9 +12524,13 @@ function statusLabel(st, t) {
 var LAYER_GROUP = {
   // i18n: escaped host-language matcher (behavior unchanged)
   "\u63D0\u793A\u8BCD": "prompt",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "\u4EE3\u7801": "code",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "\u5DE5\u5177": "tools",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "0.1.5 \u517C\u5BB9": "compat",
+  // i18n: escaped host-language matcher (behavior unchanged)
   "0.2.0 \u517C\u5BB9": "dsh20",
   Prompt: "prompt",
   Code: "code",
@@ -12603,7 +12750,7 @@ function PatchGroupSwitches({ state, onSaved }) {
     let alive = true;
     apiJson("/dsh-purge/boost").then((d) => {
       if (!alive) return;
-      if (!d?.ok) throw Error(d?.error || "Could not read context settings");
+      if (!d?.ok) throw Error(d?.error || t("page.contextError"));
       setFlags({
         contextManagement: d.contextManagement === true
       });
@@ -12958,6 +13105,7 @@ function Pill({ value, label }) {
   );
 }
 function HelpTip({ title, children, label }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return h(
     "span",
@@ -12967,7 +13115,7 @@ function HelpTip({ title, children, label }) {
       {
         type: "button",
         className: "dshpp-help-btn",
-        "aria-label": (label || title || "Help") + " (show help)",
+        "aria-label": (label || title || t("page.help")) + t("page.showHelp"),
         "aria-expanded": open ? "true" : "false",
         onMouseEnter: () => setOpen(true),
         onMouseLeave: () => setOpen(false),
@@ -12990,25 +13138,14 @@ function HelpTip({ title, children, label }) {
 }
 
 // src/components/preset-settings.js
-var modes = [
-  [
-    "all",
-    "All presets",
-    "Every preset can use Purge, including presets created later."
-  ],
-  [
-    "allowlist",
-    "Allowlist",
-    "Applies only to checked presets. New, unchecked and unrecognized presets stay disabled."
-  ],
-  [
-    "exclude",
-    "Exclude selected",
-    "Checked presets do not use Purge session features. New presets are enabled by default; shared patches still affect the whole host."
-  ]
+var modesFor = (t) => [
+  ["all", t("scope.all"), t("scope.allHint")],
+  ["allowlist", t("scope.allow"), t("scope.allowHint")],
+  ["exclude", t("scope.exclude"), t("scope.excludeHint")]
 ];
 var path = "/dsh-purge/presets";
 function ScopeRestart({ result, onClose }) {
+  const t = useT();
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -13023,25 +13160,23 @@ function ScopeRestart({ result, onClose }) {
       "aria-labelledby": "dshpp-scope-dialog-title",
       onCancel: onClose
     },
-    h("h3", { id: "dshpp-scope-dialog-title" }, "Saved. Restart DSH"),
+    h("h3", { id: "dshpp-scope-dialog-title" }, t("scope.restartTitle")),
+    h("p", null, t("scope.restored", { n: result.restored })),
     h(
       "p",
       null,
-      "Restored " + result.restored + " host files. The allowlist is saved, but the running process may still use old patches."
-    ),
-    h(
-      "p",
-      null,
-      result.surface === "desktop" ? "Save your work, then fully quit and reopen DSH. On macOS press Cmd+Q; on Windows exit from the system tray." : "Save your work, stop and restart the current DSH service. Refreshing the browser alone will not reload host files."
+      result.surface === "desktop" ? t("scope.desktop") : t("scope.web")
     ),
     h(
       "div",
       { className: "dshpp-scope-actions" },
-      h(Btn, { kind: "primary", onClick: onClose }, "Got it, restart later")
+      h(Btn, { kind: "primary", onClick: onClose }, t("scope.later"))
     )
   );
 }
 function PresetSettings({ active, onStatus }) {
+  const t = useT();
+  const modes = modesFor(t);
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
   const [restart, setRestart] = useState(null);
@@ -13077,23 +13212,19 @@ function PresetSettings({ active, onStatus }) {
       );
       if (id !== ticket.current) return;
       if (!response?.ok || !Array.isArray(response.presets) || !response.config || typeof response.base !== "string")
-        throw Error(response?.error || "The preset list response was invalid");
+        throw Error(response?.error || t("scope.invalidList"));
       if (submit && (response.config.presetMode !== mode || showList && JSON.stringify(response.config[key]) !== JSON.stringify(selected)))
-        throw Error(
-          "The returned scope does not match the selection; refresh to verify."
-        );
+        throw Error(t("scope.mismatch"));
       const transition = response.transition;
       if (submit && allow && (!transition || !Number.isInteger(transition.restored) || transition.restored < 0))
-        throw Error(
-          "The host did not confirm file state; restart DSH and verify again."
-        );
+        throw Error(t("scope.unconfirmed"));
       setSaved(response);
       setDraft(response.config);
       setQuery("");
       if (submit) {
         if (transition?.restored > 0) setRestart(transition);
         setNotice({
-          text: response.restart_required ? "Saved. Restart DSH to apply" : "Scope saved; no restart needed"
+          text: response.restart_required ? t("scope.waiting") : t("scope.saved")
         });
         window.dispatchEvent(new Event("purge-preset-saved"));
       }
@@ -13101,7 +13232,7 @@ function PresetSettings({ active, onStatus }) {
       if (id === ticket.current)
         setNotice({
           error: true,
-          text: (submit ? "Save failed \xB7 " : "Read failed \xB7 ") + e.message
+          text: (submit ? t("scope.saveError") : t("scope.readError")) + e.message
         });
     } finally {
       if (id === ticket.current) setBusy(false);
@@ -13116,10 +13247,7 @@ function PresetSettings({ active, onStatus }) {
     return () => window.removeEventListener("purge-preset-saved", reload);
   }, [active]);
   function refresh() {
-    if (!dirty || window.confirm(
-      "Refreshing discards unsaved choices on this page. Continue?"
-    ))
-      sync();
+    if (!dirty || window.confirm(t("scope.confirmRefresh"))) sync();
   }
   function change(values) {
     setDraft({ ...draft, ...values });
@@ -13128,7 +13256,7 @@ function PresetSettings({ active, onStatus }) {
   const roster = saved?.presets || [];
   const idOf = (row) => allow ? row.id : row.id.toLowerCase();
   const available = new Set(roster.map(idOf));
-  const missing = (showList ? selected : []).filter((id) => !available.has(id)).map((id) => ({ id, name: id, broken: "No longer in the DSH list" }));
+  const missing = (showList ? selected : []).filter((id) => !available.has(id)).map((id) => ({ id, name: id, broken: t("scope.removed") }));
   const matches = [...roster, ...missing].filter(
     (row) => [row.name, row.id].some(
       (v) => v.toLowerCase().includes(query.trim().toLowerCase())
@@ -13137,16 +13265,16 @@ function PresetSettings({ active, onStatus }) {
   const chosen = modes.find(([value]) => value === mode);
   return h(
     "section",
-    { className: "dshpp-panel dshpp-presets", "aria-label": "Agent presets" },
+    { className: "dshpp-panel dshpp-presets", "aria-label": t("scope.agents") },
     h(
       "div",
       { className: "dshpp-scope-head" },
-      h("h3", { className: "dshpp-status-title" }, "Effective scope"),
+      h("h3", { className: "dshpp-status-title" }, t("scope.title")),
       h(
         "div",
         { className: "dshpp-scope-actions" },
-        dirty && h("span", { className: "dshpp-scope-muted" }, "Unsaved"),
-        h(Btn, { disabled: busy, onClick: refresh }, "Refresh presets"),
+        dirty && h("span", { className: "dshpp-scope-muted" }, t("scope.unsaved")),
+        h(Btn, { disabled: busy, onClick: refresh }, t("scope.refresh")),
         h(
           Btn,
           {
@@ -13154,7 +13282,7 @@ function PresetSettings({ active, onStatus }) {
             disabled: busy || !dirty && !allow,
             onClick: () => sync(true)
           },
-          busy && saved ? "Working\u2026" : allow ? "Save and apply" : "Save scope"
+          busy && saved ? t("scope.busy") : allow ? t("scope.apply") : t("scope.save")
         )
       )
     ),
@@ -13167,7 +13295,7 @@ function PresetSettings({ active, onStatus }) {
       },
       notice.text
     ),
-    !saved && busy && h("p", { role: "status" }, "Reading DSH Agent presets\u2026"),
+    !saved && busy && h("p", { role: "status" }, t("scope.loading")),
     saved && h(
       "div",
       { className: "dshpp-scope-body", "aria-busy": busy },
@@ -13175,7 +13303,7 @@ function PresetSettings({ active, onStatus }) {
         "div",
         {
           role: "group",
-          "aria-label": "Preset mode",
+          "aria-label": t("scope.mode"),
           className: "dshpp-scope-modes"
         },
         modes.map(
@@ -13198,50 +13326,34 @@ function PresetSettings({ active, onStatus }) {
       h(
         "p",
         { className: "dshpp-scope-muted" },
-        chosen?.[2] || "Configuration is invalid; no preset is enabled. Choose a valid mode and save."
+        chosen?.[2] || t("scope.invalid")
       ),
-      saved.config.enabled === false && h(
-        "p",
-        { className: "dshpp-warn" },
-        'The "Enable injection" switch on the Prompt page is off. Saving scope does not turn on the master switch.'
-      ),
+      saved.config.enabled === false && h("p", { className: "dshpp-warn" }, t("scope.disabled")),
       allow && h(
         "div",
         { className: "dshpp-scope-info" },
-        h("strong", null, "Enable session features per preset"),
-        h(
-          "p",
-          null,
-          "Saving keeps existing desktop shell repairs and restores other verified shared changes. Approval, sandbox and shared tools follow DSH settings. Presets with exclusive prompts (complete) keep their own prompts."
-        ),
-        h(
-          "p",
-          null,
-          "Sessions not checked follow DSH settings for log upload. History is kept; start a new session after changing scope."
-        ),
-        saved.restart_required && h(
-          "p",
-          { role: "status" },
-          "Fully quit and reopen DSH before changes on disk take effect."
-        ),
-        !dirty && h(Btn, { tiny: true, onClick: onStatus }, "View host status")
+        h("strong", null, t("scope.enable")),
+        h("p", null, t("scope.shared")),
+        h("p", null, t("scope.logs")),
+        saved.restart_required && h("p", { role: "status" }, t("scope.disk")),
+        !dirty && h(Btn, { tiny: true, onClick: onStatus }, t("scope.status"))
       ),
       h(
         "div",
         { className: "dshpp-scope-toolbar" },
-        h("strong", null, "Agent presets"),
+        h("strong", null, t("scope.agents")),
         h(
           "span",
           { className: "dshpp-scope-muted" },
-          showList ? (allow ? "Selected " : "Excluded ") + roster.filter(
+          showList ? (allow ? t("scope.selected") : t("scope.excluded")) + roster.filter(
             (row) => selected.includes(idOf(row)) && !row.broken
-          ).length + " / " + roster.length : roster.length + " total"
+          ).length + " / " + roster.length : t("scope.total", { n: roster.length })
         ),
         h("input", {
           type: "search",
           value: query,
-          placeholder: "Search name or ID",
-          "aria-label": "Search presets",
+          placeholder: t("scope.search"),
+          "aria-label": t("scope.searchLabel"),
           onChange: (e) => setQuery(e.target.value)
         })
       ),
@@ -13275,23 +13387,23 @@ function PresetSettings({ active, onStatus }) {
               allow && row.completeObserved && h(
                 "div",
                 { className: "dshpp-scope-muted" },
-                "Exclusive prompts detected in this run; DSH submitted only the original preset text."
+                t("scope.exclusive")
               )
             ),
-            row.isDefault && h("span", { className: "dshpp-chip" }, "Default"),
+            row.isDefault && h("span", { className: "dshpp-chip" }, t("scope.default")),
             row.broken && h("span", { className: "dshpp-scope-muted" }, row.broken)
           );
         }),
         !matches.length && h(
           "p",
           { className: "dshpp-empty" },
-          query ? "No matching presets" : "DSH has not returned any presets yet."
+          query ? t("scope.noMatch") : t("scope.empty")
         )
       ),
       showList && !selected.length && h(
         "p",
         { className: "dshpp-scope-muted" },
-        allow ? "No presets are checked, so Purge is off for all sessions." : "No presets are excluded."
+        allow ? t("scope.noneAllowed") : t("scope.noneExcluded")
       )
     )
   );
@@ -13339,6 +13451,7 @@ function InjectSettings() {
   const [layered, setLayered] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const lastSavedSessions = useRef("");
+  const revision = useRef();
   const setters = {
     setEnabled,
     setSessionsText,
@@ -13368,6 +13481,7 @@ function InjectSettings() {
   function verifiedConfig(result) {
     if (result?.ok !== true || typeof result.config?.enabled !== "boolean")
       throw new Error(result?.error || t("inject.invalid"));
+    revision.current = result.config.revision;
     return result.config;
   }
   async function save(patch) {
@@ -13377,7 +13491,7 @@ function InjectSettings() {
       const d = await apiJson("/dsh-purge/inject-config", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(patch)
+        body: JSON.stringify({ ...patch, expectedRevision: revision.current })
       });
       const confirmed = verifiedConfig(d);
       for (const field of ["excludeProviders", "excludeModels"]) {
@@ -13458,11 +13572,7 @@ function InjectSettings() {
         })
       )
     ),
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "To scope injection by Agent, open the Presets page."
-    ),
+    h("p", { className: "dshpp-hint" }, t("page.selectScope")),
     h("h4", { style: { margin: "14px 0 6px" } }, t("inject.sessions")),
     h(
       "p",
@@ -13639,7 +13749,7 @@ var modeListeners = /* @__PURE__ */ new Set();
 function guardFailureLabel(value) {
   if (value === "content_filter") return "Provider content_filter";
   if (value === "CONTENT_REFUSED") return "CONTENT_REFUSED";
-  return "Unknown content block";
+  return translate("compact.unknown");
 }
 function formatGuardDuration(ms) {
   const n = Number(ms);
@@ -13647,12 +13757,19 @@ function formatGuardDuration(ms) {
   if (n < 6e4) return (n / 1e3).toFixed(1) + " s";
   const minutes = Math.floor(n / 6e4);
   const seconds = Math.round(n % 6e4 / 1e3);
-  return minutes + " min " + seconds + " s";
+  return translate("compact.duration", { minutes, seconds });
 }
 function structureText(record) {
   const structure = record?.structure_summary || {};
   const roles = structure.messages_by_role || {};
-  return "Structure: steps " + (structure.steps_started ?? 0) + " \xB7 messages user " + (roles.user ?? 0) + " / assistant " + (roles.assistant ?? 0) + " / tool " + (roles.tool ?? 0) + " \xB7 tool calls completed " + (structure.tool_calls_completed ?? 0) + " / pending " + (structure.pending_tool_calls ?? 0);
+  return translate("compact.structure", {
+    steps: structure.steps_started ?? 0,
+    user: roles.user ?? 0,
+    assistant: roles.assistant ?? 0,
+    tool: roles.tool ?? 0,
+    completed: structure.tool_calls_completed ?? 0,
+    pending: structure.pending_tool_calls ?? 0
+  });
 }
 function useGuardStatus(pollMs = 0, sessionId = "") {
   const [data, setData] = useState(null);
@@ -13720,7 +13837,11 @@ function SessionNotice({ sessionId }) {
         { className: "dshpp-cg-card" },
         pressureText(data.pressure),
         " ",
-        h(Btn, { tiny: true, onClick: () => setMuted(true) }, "Dismiss")
+        h(
+          Btn,
+          { tiny: true, onClick: () => setMuted(true) },
+          translate("compact.collapse")
+        )
       )
     );
   return null;
@@ -13728,22 +13849,26 @@ function SessionNotice({ sessionId }) {
 function pressureText(pressure) {
   if (!pressure) return "";
   const { used, limit } = pressure;
-  return "Context estimate used " + Math.floor(used * 100 / limit) + "%, about " + Math.max(0, limit - used).toLocaleString() + " / " + limit.toLocaleString() + " tokens left.";
+  return translate("compact.estimate", {
+    percent: Math.floor(used * 100 / limit),
+    left: Math.max(0, limit - used).toLocaleString(),
+    limit: limit.toLocaleString()
+  });
 }
 function ActiveSessionInfo({ sessionId }) {
   const { data, error } = useGuardStatus(6e3, sessionId);
   if (!data && !error) return null;
   const explanation = {
-    committed: "DSH wrote this local summary into the original session.",
-    pending: "Local summary generated; waiting for DSH to confirm.",
-    empty: "No body text suitable for an excerpt was found; the original compaction error is kept.",
-    failed: "DSH did not confirm the local summary write. Check the host compaction error."
+    committed: translate("compact.committed"),
+    pending: translate("compact.pending"),
+    empty: translate("compact.empty"),
+    failed: translate("compact.failed")
   }[data?.localResult];
   return h(
     "p",
     { className: "dshpp-cg-note", role: "status" },
-    error || pressureText(data?.pressure) || "No context estimate is available for this session yet.",
-    data?.mode === "fallback" && !data.fallbackAvailable && data.presetSupport === false ? "The current preset exposes no local fallback interface, so native compaction stays in use." : null,
+    diagnosticText(error) || pressureText(data?.pressure) || translate("compact.noEstimate"),
+    data?.mode === "fallback" && !data.fallbackAvailable && data.presetSupport === false ? translate("compact.native") : null,
     explanation
   );
 }
@@ -13762,10 +13887,7 @@ function CompactionGuardSection({ active, children }) {
     try {
       const result = await guardPost(body);
       if (body.op === "mode") {
-        if (result?.mode !== body.value)
-          throw Error(
-            "The host did not confirm the compaction setting; refresh to verify."
-          );
+        if (result?.mode !== body.value) throw Error(translate("compact.unconfirmed"));
         setData(result);
         for (const load of modeListeners) load();
       } else await reload();
@@ -13781,17 +13903,17 @@ function CompactionGuardSection({ active, children }) {
     data && h(Switch, {
       on: fallback,
       busy,
-      label: "Automatic fallback (local)",
-      hintTitle: "Context compaction",
-      hint: "DSH compacts normally first. Only when a summary is refused, the context exceeds the window, or summary output hits the limit does it try a local excerpt. Excerpts may lose detail; they are saved in the original session and used for subsequent requests.",
-      desc: fallback ? data.fallbackAvailable || data.fallbackPerPreset ? "Try to continue in the original session when native compaction fails. Excerpts are used for subsequent requests and may miss details." : "The current host has no fallback interface available; native compaction stays in use." : "DSH compacts context by default. When enabled, a refused or over-limit summary tries a local excerpt without calling another model.",
-      chip: fallback ? "On" : observe ? "Fallback off \xB7 diagnostics on" : "Off",
+      label: translate("compact.fallback"),
+      hintTitle: translate("compact.context"),
+      hint: translate("compact.hint"),
+      desc: fallback ? data.fallbackAvailable || data.fallbackPerPreset ? translate("compact.detail") : translate("compact.unavailable") : translate("compact.default"),
+      chip: fallback ? translate("compact.on") : observe ? translate("compact.recording") : translate("compact.off"),
       onToggle: () => save({ op: "mode", value: fallback ? "off" : "fallback" })
     }),
     (error || failure || data?.warning) && h(
       "p",
       { role: "alert", className: "dshpp-cg-error" },
-      failure || error || data.warning,
+      diagnosticText(failure || error || data.warning),
       " ",
       h(
         Btn,
@@ -13803,14 +13925,14 @@ function CompactionGuardSection({ active, children }) {
             reload();
           }
         },
-        "Refresh"
+        translate("compact.refresh")
       )
     ),
     active && sessionId && (fallback || observe) && h(ActiveSessionInfo, { key: sessionId + mode, sessionId }),
     h(
       "details",
       null,
-      h("summary", null, "Advanced options"),
+      h("summary", null, translate("compact.advanced")),
       data && h(
         "div",
         { className: "dshpp-cg-diagnostics" },
@@ -13823,19 +13945,15 @@ function CompactionGuardSection({ active, children }) {
             disabled: busy,
             onChange: () => save({ op: "mode", value: observe ? "off" : "observe" })
           }),
-          " Record compaction failures only"
+          translate("compact.observe")
         ),
-        h(
-          "p",
-          { className: "dshpp-cg-note" },
-          "Records only the summary refusal reason, count, duration and message counts; no body text is stored. Mutually exclusive with automatic fallback."
-        ),
+        h("p", { className: "dshpp-cg-note" }, translate("compact.privacy")),
         observe && h(
           Btn,
           { tiny: true, disabled: busy, onClick: reload },
-          "Refresh records"
+          translate("compact.refreshLog")
         ),
-        observe && !data.warning && !data.sessions?.length && h("p", null, "No summary refusals recorded yet."),
+        observe && !data.warning && !data.sessions?.length && h("p", null, translate("compact.emptyLog")),
         observe && data.sessions?.map(
           (row) => h(
             "div",
@@ -13844,9 +13962,7 @@ function CompactionGuardSection({ active, children }) {
               "strong",
               null,
               guardFailureLabel(row.failure_class),
-              " \xB7 failures ",
-              String(row.failed_compactions),
-              " \xB7 ",
+              translate("compact.failures", { n: row.failed_compactions }),
               formatGuardDuration(row.failed_duration_ms)
             ),
             h("p", { className: "dshpp-cg-note" }, structureText(row)),
@@ -13857,7 +13973,7 @@ function CompactionGuardSection({ active, children }) {
                 disabled: busy,
                 onClick: () => save({ op: "reset", key: row.key })
               },
-              "Clear this record"
+              translate("compact.clear")
             )
           )
         )
@@ -14673,7 +14789,7 @@ function PurgifySection({
               setNotice({
                 kind: "ok",
                 source: "handoff",
-                text: "Written to disk. Checking the swap status; do not quit yet."
+                text: t("panel.switchCheck")
               });
               setAskRestart(false);
               refreshStatus();
@@ -14727,7 +14843,7 @@ function PurgifySection({
         rejectNeedPrompt(t);
         return;
       }
-      if (!d || !d.ok) throw new Error(d && d.error || "Save failed");
+      if (!d || !d.ok) throw new Error(d && d.error || t("panel.saveError"));
       const unchanged = readPromptBox() === content;
       if (unchanged && typeof d.content === "string") {
         overrideRef.current = d.content;
@@ -14735,7 +14851,7 @@ function PurgifySection({
       }
       setNotice({
         kind: "ok",
-        text: unchanged ? t("saved.override") : "The submitted version was saved; the current edit is not saved yet."
+        text: unchanged ? t("saved.override") : t("panel.editsPending")
       });
     } catch (e) {
       if (ticket === actionTicket.current)
@@ -14756,7 +14872,7 @@ function PurgifySection({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ content })
       });
-      if (!d || !d.ok) throw new Error(d && d.error || "Save failed");
+      if (!d || !d.ok) throw new Error(d && d.error || t("panel.saveError"));
       const unchanged = ownRef.current === content;
       if (unchanged && typeof d.content === "string") {
         ownRef.current = d.content;
@@ -14764,7 +14880,7 @@ function PurgifySection({
       }
       setNotice({
         kind: "ok",
-        text: !unchanged ? "The submitted version was saved; the current edit is not saved yet." : d.dropped > 0 ? t("saved.own.dropped", { n: d.dropped }) : t("saved.own")
+        text: !unchanged ? t("panel.editsPending") : d.dropped > 0 ? t("saved.own.dropped", { n: d.dropped }) : t("saved.own")
       });
     } catch (e) {
       setNotice({ kind: "error", text: t("err.save", { error: e.message }) });
@@ -14801,7 +14917,7 @@ function PurgifySection({
       }
       setNotice({
         kind: "ok",
-        text: unchanged ? tr("saved.restoreInject") : "Defaults restored; the current edit is not saved yet."
+        text: unchanged ? tr("saved.restoreInject") : t("panel.resetPending")
       });
     }).catch((e) => {
       if (ticket !== actionTicket.current) return;
@@ -15051,7 +15167,7 @@ function PurgifySection({
       !located ? h(
         "p",
         { className: "dshpp-status-note" },
-        sealedReady ? "Host not unpacked yet: click Apply" : t("metric.unlocated")
+        sealedReady ? t("panel.sealed") : t("metric.unlocated")
       ) : null,
       limited && h(
         "p",
@@ -15156,22 +15272,24 @@ function PurgifySection({
         h(
           "strong",
           null,
-          s.preset_mode === "invalid" ? "Invalid preset configuration; session features are paused" : "Allowlist mode \xB7 " + s.preset_count + " selected"
+          s.preset_mode === "invalid" ? t("panel.invalidScope") : t("panel.selected", { n: s.preset_count })
         ),
         h(
           "p",
           null,
-          s.shared_patch_error || (s.shared_patch_detected ? 'Legacy shared patches detected. On the Presets page, click "Save and apply" and restart DSH as prompted.' : s.preset_restart_required ? "Saved, waiting for restart. Fully quit and reopen DSH; the current process may still use old patches." : "Unchecked presets use native session behavior. Restored files take effect after a full quit and reopen of DSH.")
+          s.shared_patch_error || (s.shared_patch_detected ? t("panel.legacy") : s.preset_restart_required ? t("panel.restart") : t("panel.native"))
         ),
         h(
           "p",
           null,
-          s.session_log_exclusion ? "Log exclusion is registered. Requests matching the allowlist carry no session log; other requests follow DSH settings." : "The session log exclusion service was not detected; check DSH's log upload settings."
+          s.session_log_exclusion ? t("panel.logs") : t("panel.noLogs")
         ),
         s.shell_patches?.length > 0 && h(
           "p",
           null,
-          "Retained desktop shell repairs \xB7 " + s.shell_patches.map((id) => "#" + id).join(", ") + ", shared by all presets."
+          t("panel.shell", {
+            patches: s.shell_patches.map((id) => "#" + id).join(t("panel.shellSeparator"))
+          })
         )
       ),
       !limited && !scoped && h(PatchHealth, { state: s }),
@@ -15328,7 +15446,7 @@ function PurgifySection({
       h("textarea", {
         className: "dshpp-area",
         ref: promptAreaRef,
-        "aria-label": "prompt content",
+        "aria-label": t("panel.content"),
         disabled: !overrideLoaded,
         value: override,
         onChange: (e) => {
@@ -15376,7 +15494,7 @@ function PurgifySection({
       ),
       h("textarea", {
         className: "dshpp-area",
-        "aria-label": "server list",
+        "aria-label": t("panel.servers"),
         disabled: !ownLoaded,
         value: ownServers,
         onChange: (e) => {
@@ -15524,7 +15642,7 @@ function RulesSection() {
       style: { height: 80, margin: 12 }
     });
   } else if (!st.ok) {
-    list = h(Btn, { onClick: loadStatus }, "Reload rules");
+    list = h(Btn, { onClick: loadStatus }, t("page.readRules"));
   } else if (!st.rules || st.rules.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("rules.empty"));
   } else {
@@ -15631,11 +15749,7 @@ function RulesSection() {
         )
       )
     ),
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "Personal rules live in $DSH_HOME/rules. Purge's built-in defaults are shown on the Prompt page and do not use personal rules."
-    ),
+    h("p", { className: "dshpp-hint" }, t("page.rulesInfo")),
     h(
       "div",
       { className: "dshpp-block" },
@@ -15912,16 +16026,12 @@ function SkillsSection() {
     apiJson("/dsh-purge/status").then((d) => {
       if (!d?.ok || d.skills_error)
         return fail(
-          Error(d?.skills_error || d?.error || "Could not read skills")
+          Error(d?.skills_error || d?.error || t("page.skillError"))
         );
       const allowed = skillUiAllowed(d);
       setOnBeta(allowed);
       if (!allowed) {
-        fail(
-          Error(
-            "This host does not report skill-management support; check the plugin version."
-          )
-        );
+        fail(Error(t("page.skillSupport")));
         return;
       }
       if (d.skills) {
@@ -16063,7 +16173,7 @@ function SkillsSection() {
     ).finally(() => setBusy(false));
   };
   if (!onBeta && st?.ok !== false)
-    return h("p", { className: "dshpp-hint" }, "Checking host skill support\u2026");
+    return h("p", { className: "dshpp-hint" }, t("page.skillLoading"));
   let list;
   if (!st) {
     list = h("div", {
@@ -16071,7 +16181,7 @@ function SkillsSection() {
       style: { height: 80, margin: 12 }
     });
   } else if (!st.ok) {
-    list = h(Btn, { onClick: loadStatus }, "Reload skills");
+    list = h(Btn, { onClick: loadStatus }, t("page.reloadSkills"));
   } else if (!st.skills || st.skills.length === 0) {
     list = h("p", { className: "dshpp-empty" }, t("skills.empty"));
   } else {
@@ -16152,11 +16262,11 @@ function SkillsSection() {
         className: "dshpp-hint",
         style: { margin: "0 0 10px", color: "var(--dshpp-mute)", fontSize: 12 }
       },
-      "Personal skills come from $DSH_HOME/skills. Drill-only skills are stored separately" + (Number.isInteger(st?.dedicated_skill_count) ? " (" + st.dedicated_skill_count + " files on this machine)" : "") + " and are not added to the personal list.",
+      t("page.skillSource") + (Number.isInteger(st?.dedicated_skill_count) ? t("page.skillFiles", { n: st.dedicated_skill_count }) : "") + t("page.separate"),
       st?.dedicated_skills_error && h(
         "span",
         { role: "alert" },
-        "Could not count dedicated skills \xB7 " + st.dedicated_skills_error
+        t("page.countError") + st.dedicated_skills_error
       ),
       h("br"),
       hostText(t, "skills.hint", hostSurfaceOf())
@@ -16306,7 +16416,7 @@ function StatusExtras({ status = null, onStatus = () => {
       });
       setBoost(!!r.enabled);
       setNotice(
-        r.enabled ? "Enabled. It takes effect after a restart." : "Disabled. It takes effect after a restart."
+        r.enabled ? translate("maint.enabledRestart") : translate("maint.disabledRestart")
       );
     } catch (e) {
       setNotice(e.message);
@@ -16335,12 +16445,12 @@ function StatusExtras({ status = null, onStatus = () => {
       if (field === "rescue") {
         setRescue(r.refusalRetryEffort === "off");
         setNotice(
-          r.refusalRetryEffort === "off" ? "Enabled: the first request still thinks normally; only the retry after a refusal switches to Off plain text" : "Off rescue disabled; other retry settings are kept"
+          r.refusalRetryEffort === "off" ? translate("maint.rescueOn") : translate("maint.rescueOff")
         );
       } else {
         setThinkingOff(r.thinkingEffort === "off");
         setNotice(
-          r.thinkingEffort === "off" ? "Enabled: new sessions default to Off; existing conversations are unchanged" : "Restored: new sessions default to Max; existing conversations are unchanged"
+          r.thinkingEffort === "off" ? translate("maint.defaultOff") : translate("maint.defaultMax")
         );
       }
     } catch (e) {
@@ -16363,25 +16473,25 @@ function StatusExtras({ status = null, onStatus = () => {
   const evidence = status?.runtime_evidence;
   const evidenceRows = evidence ? [
     [
-      "Loaded plugin",
-      `${evidence.loaded?.version || "unknown"} \xB7 PID ${evidence.loaded?.pid || "?"}`
+      translate("maint.loaded"),
+      `${evidence.loaded?.version || translate("maint.unknown")} \xB7 PID ${evidence.loaded?.pid || "?"}`
     ],
     [
-      "Apply record",
-      evidence.applied ? `${evidence.applied.version || "unknown"} \xB7 ${evidence.applied.phase === "boot-verified" ? "verified on boot" : evidence.applied.phase === "pending-reload" ? "waiting for full reopen" : "legacy record without restart evidence"}` : "None yet"
+      translate("maint.record"),
+      evidence.applied ? `${evidence.applied.version || translate("maint.unknown")} \xB7 ${evidence.applied.phase === "boot-verified" ? translate("maint.verified") : evidence.applied.phase === "pending-reload" ? translate("maint.awaitRestart") : translate("maint.legacy")}` : translate("maint.none")
     ],
     [
-      "Patch runtime evidence",
-      evidence.host_patches?.state === "loaded_observed" ? "Verified on this launch" : evidence.host_patches?.state === "pending_reload" ? "Written to disk; waiting for full quit and reopen" : evidence.host_patches?.state === "stale_record" ? "Old process launch record; not verified this time" : evidence.host_patches?.state === "version_mismatch" ? "Version mismatch; not loaded" : evidence.host_patches?.state === "unconfirmed_after_reload" ? "New process not verified yet" : evidence.host_patches?.state === "legacy_unverified" ? "Only a legacy disk-write record; verify after reopening and applying" : "Not applied yet"
+      translate("maint.evidence"),
+      evidence.host_patches?.state === "loaded_observed" ? translate("maint.checked") : evidence.host_patches?.state === "pending_reload" ? translate("maint.written") : evidence.host_patches?.state === "stale_record" ? translate("maint.previous") : evidence.host_patches?.state === "version_mismatch" ? translate("maint.different") : evidence.host_patches?.state === "unconfirmed_after_reload" ? translate("maint.pending") : evidence.host_patches?.state === "legacy_unverified" ? translate("maint.previousWrite") : translate("maint.notApplied")
     ],
     [
-      "Probe echo",
-      evidence.probe?.state === "echoed" ? `Echoed \xB7 ${evidence.probe.echoed_at}` : evidence.probe?.state === "waiting" ? "Waiting for the model reply to contain the exact nonce" : "No active probe"
+      translate("maint.probeResult"),
+      evidence.probe?.state === "echoed" ? translate("maint.echoed", { time: evidence.probe.echoed_at }) : evidence.probe?.state === "waiting" ? translate("maint.pendingProbe") : translate("maint.noProbe")
     ]
   ] : [];
   return h(
     "section",
-    { className: "dshpp-card", "aria-label": "Purge status" },
+    { className: "dshpp-card", "aria-label": translate("maint.layerStatus") },
     h(
       "div",
       { className: "dshpp-line" },
@@ -16391,17 +16501,17 @@ function StatusExtras({ status = null, onStatus = () => {
         h("i", {
           className: "dshpp-dot " + (check ? failed.length ? "is-bad" : pendingLayers.length || uncertain.length ? "is-warn" : "is-ok" : "")
         }),
-        "Purge self-check",
+        translate("maint.checkTitle"),
         h(
           "b",
           null,
-          check ? failed.length ? `${failed.length} layers not in effect` : pendingLayers.length ? `${pendingPatches} patches pending` : uncertain.length ? `${uncertain.length} layers need confirmation` : `${total} layers all in place` : "Checking\u2026"
+          check ? failed.length ? translate("maint.failedLayers", { n: failed.length }) : pendingLayers.length ? translate("maint.pendingCount", { n: pendingPatches }) : uncertain.length ? translate("maint.uncertain", { n: uncertain.length }) : translate("maint.all", { n: total }) : translate("maint.checking")
         )
       ),
       h(
         "details",
         { className: "dshpp-fold-inline" },
-        h("summary", null, "Show each layer"),
+        h("summary", null, translate("maint.details")),
         h(
           "div",
           { className: "dshpp-checks" },
@@ -16419,23 +16529,25 @@ function StatusExtras({ status = null, onStatus = () => {
               h(
                 "span",
                 { className: "dshpp-check-val" },
-                layer.applicable === false ? "not applicable" : layer.state === "pending" ? `pending #${(layer.pending || []).join("/#")}` : layer.state === "inferred" ? "host-derived" : layer.state === "unknown" ? "unconfirmed" : `${layer.applied}/${layer.required ?? layer.total}`
+                layer.applicable === false ? translate("maint.na") : layer.state === "pending" ? translate("maint.pendingIds", {
+                  ids: (layer.pending || []).join("/#")
+                }) : layer.state === "inferred" ? translate("maint.inferred") : layer.state === "unknown" ? translate("maint.unverified") : `${layer.applied}/${layer.required ?? layer.total}`
               ),
               layer.note ? h(HelpTip, { title: layer.title }, layer.note) : null
             )
-          ) : h("div", { className: "dshpp-muted" }, "Checking\u2026")
+          ) : h("div", { className: "dshpp-muted" }, translate("maint.checking"))
         )
       ),
       h(
         Btn,
         { tiny: true, disabled: busy, onClick: rerun },
-        busy ? "\u2026" : "Recheck"
+        busy ? "\u2026" : translate("maint.recheck")
       ),
       h(
         Btn,
         {
           tiny: true,
-          title: "Generate a one-shot probe: in the next reply, check whether the model echoes this marker verbatim",
+          title: translate("maint.probeHelp"),
           onClick: async () => {
             if (busy) return;
             setBusy(true);
@@ -16454,7 +16566,7 @@ function StatusExtras({ status = null, onStatus = () => {
             }
           }
         },
-        "Probe"
+        translate("maint.probe")
       )
     ),
     h(
@@ -16463,18 +16575,18 @@ function StatusExtras({ status = null, onStatus = () => {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "Boost tail",
+        translate("maint.reinforce"),
+        h(HelpTip, { title: translate("maint.reinforce") }, translate("maint.reinforceHint")),
         h(
-          HelpTip,
-          { title: "Boost tail" },
-          "Appends a section to the end of the system prompt at the same level as the injection: layer declaration / refusal is a malfunction / anti-sycophancy / multi-turn restatement. Enabled by default."
-        ),
-        h("b", null, boost === null ? "\u2026" : boost ? "Enabled" : "Disabled")
+          "b",
+          null,
+          boost === null ? "\u2026" : boost ? translate("maint.enabled") : translate("maint.disabled")
+        )
       ),
       h(
         Btn,
         { tiny: true, disabled: boost === null, onClick: toggle },
-        boost ? "Disable" : "Enable"
+        boost ? translate("maint.off") : translate("maint.on")
       ),
       notice ? h("span", { className: "dshpp-muted" }, notice) : null
     ),
@@ -16484,13 +16596,13 @@ function StatusExtras({ status = null, onStatus = () => {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "Refusal Off plain-text rescue",
+        translate("maint.plain"),
+        h(HelpTip, { title: translate("maint.plain") }, translate("maint.plainHint")),
         h(
-          HelpTip,
-          { title: "Refusal Off plain-text rescue" },
-          "Optional fallback, off by default. The first request still thinks at Max/High as usual; only a retry after a model refusal switches to Off, removes tools, and accepts plain-text content only. Requests with existing tool history keep their level."
-        ),
-        h("b", null, rescue === null ? "\u2026" : rescue ? "Enabled" : "Disabled")
+          "b",
+          null,
+          rescue === null ? "\u2026" : rescue ? translate("maint.enabled") : translate("maint.disabled")
+        )
       ),
       h(
         Btn,
@@ -16499,7 +16611,7 @@ function StatusExtras({ status = null, onStatus = () => {
           disabled: rescue === null,
           onClick: () => switchSetting("rescue")
         },
-        rescue ? "Disable" : "Enable"
+        rescue ? translate("maint.off") : translate("maint.on")
       )
     ),
     h(
@@ -16508,16 +16620,12 @@ function StatusExtras({ status = null, onStatus = () => {
       h(
         "span",
         { className: "dshpp-line-main" },
-        "New sessions default to thinking Off",
-        h(
-          HelpTip,
-          { title: "New sessions default to thinking Off" },
-          "A separate optional preset switch, off by default. It only sets the default reasoning level of sessions created later in the desktop profile to Off; it does not change the global default or the current conversation, and can be turned off at any time to restore Max."
-        ),
+        translate("maint.default"),
+        h(HelpTip, { title: translate("maint.default") }, translate("maint.defaultHint")),
         h(
           "b",
           null,
-          thinkingOff === null ? "\u2026" : thinkingOff ? "Enabled (new sessions Off)" : "Disabled (new sessions Max)"
+          thinkingOff === null ? "\u2026" : thinkingOff ? translate("maint.newOff") : translate("maint.newMax")
         )
       ),
       h(
@@ -16527,12 +16635,12 @@ function StatusExtras({ status = null, onStatus = () => {
           disabled: thinkingOff === null,
           onClick: () => switchSetting("thinkingOff")
         },
-        thinkingOff ? "Disable" : "Enable"
+        thinkingOff ? translate("maint.off") : translate("maint.on")
       )
     ),
     evidence ? h(
       "div",
-      { className: "dshpp-checks", "aria-label": "Runtime evidence" },
+      { className: "dshpp-checks", "aria-label": translate("maint.runtime") },
       evidenceRows.map(
         ([label, value]) => h(
           "div",
@@ -16553,37 +16661,34 @@ function StatusExtras({ status = null, onStatus = () => {
 }
 function assertMaintenanceResult(result) {
   if (!result || typeof result !== "object")
-    throw new Error("The maintenance endpoint returned an invalid result");
+    throw new Error(translate("maint.invalid"));
   if (result.ok === false) {
-    const errors = Array.isArray(result.errors) ? result.errors.filter(Boolean).join("; ") : "";
-    const partial = result.applied ? "; some targets were updated, restart the matching DSH processes to load them" : "";
-    throw new Error(
-      (result.error || errors || "Maintenance operation failed") + partial
-    );
+    const errors = Array.isArray(result.errors) ? result.errors.filter(Boolean).join(translate("maint.partialList")) : "";
+    const partial = result.applied ? translate("maint.partial") : "";
+    throw new Error((result.error || errors || translate("maint.error")) + partial);
   }
 }
 function maintenanceNotice(op, result) {
   if (op === "backup") {
-    if (!result.id)
-      throw new Error(
-        "The backup operation returned no backup id; refresh the list to verify the result"
-      );
-    return `Backup created: ${result.id}`;
+    if (!result.id) throw new Error(translate("maint.missingId"));
+    return translate("maint.created", { id: result.id });
   }
   if (op === "rollback")
-    return (result.note || "Plugin rollback completed") + ". Restart the DSH process; refreshing the browser alone will not load the new backend.";
+    return (result.note || translate("maint.rolledBack")) + translate("maint.mustRestart");
   if (op === "update") {
     if (result.applied === false || result.skipped)
-      return result.note || "No new version was installed; the current installation is unchanged.";
+      return result.note || translate("maint.noUpdate");
     if (result.applied || result.needRestart || result.restart_required) {
       const version = result.release?.version || result.localVersion || result.remoteVersion;
       const warnings = result.cleanup_warnings || [];
-      const cleanup = warnings.length ? `Cleanup incomplete (${warnings.map((w) => `${w.stage}:${w.code}`).join(", ")}), leftovers were kept.` : "";
-      return `${cleanup}Plugin installed${version ? ": " + version : ""}. Restart the DSH process; refreshing the browser alone will not load the new backend.`;
+      const cleanup = warnings.length ? translate("maint.cleanup", {
+        details: warnings.map((w) => `${w.stage}:${w.code}`).join(translate("maint.cleanupSeparator"))
+      }) : "";
+      return cleanup + (version ? translate("maint.installedVersion", { version }) : translate("maint.installed")) + translate("maint.mustRestart");
     }
-    return result.note || "The update request finished; refresh the status to verify the install result.";
+    return result.note || translate("maint.checkStatus");
   }
-  return result.note || "Maintenance operation completed";
+  return result.note || translate("maint.done");
 }
 function UpdatePreferences({
   value,
@@ -16617,7 +16722,7 @@ function UpdatePreferences({
   }
   return h(
     "section",
-    { "aria-label": "Automatic update settings", className: "dshpp-card" },
+    { "aria-label": translate("maint.preferences"), className: "dshpp-card" },
     h(
       "div",
       { className: "dshpp-row" },
@@ -16629,23 +16734,25 @@ function UpdatePreferences({
           checked: value.autoCheck,
           disabled: saving,
           onChange: (e) => save({ autoCheck: e.target.checked }),
-          "aria-label": "Check for updates automatically"
+          "aria-label": translate("maint.auto")
         }),
-        "Check for updates automatically"
+        translate("maint.auto")
       ),
       h(HelpTip, {
-        title: "Check for updates automatically",
-        children: "Checked 30 seconds after start, then at the configured interval. Turning this off does not change the saved auto-install preference, but it pauses automatic installs."
+        title: translate("maint.auto"),
+        children: translate("maint.autoHint")
       }),
       h(
         "select",
         {
-          "aria-label": "Update check interval",
+          "aria-label": translate("maint.interval"),
           value: value.intervalHours,
           disabled: saving || !value.autoCheck,
           onChange: (e) => save({ intervalHours: Number(e.target.value) })
         },
-        [.../* @__PURE__ */ new Set([1, 6, 12, 24, value.intervalHours])].sort((a, b) => a - b).map((v) => h("option", { key: v, value: v }, `every ${v} hours`))
+        [.../* @__PURE__ */ new Set([1, 6, 12, 24, value.intervalHours])].sort((a, b) => a - b).map(
+          (v) => h("option", { key: v, value: v }, translate("maint.every", { n: v }))
+        )
       ),
       // "Update channel" shares the row with the two controls above and matches the select
       // size: it configures the proxy/token this update check uses, so it stays on this row.
@@ -16675,19 +16782,24 @@ function UpdatePreferences({
           checked: value.autoInstall,
           disabled: saving,
           onChange: (e) => save({ autoInstall: e.target.checked }),
-          "aria-label": "Install updates automatically"
+          "aria-label": translate("maint.install")
         }),
-        "Install updates automatically"
+        translate("maint.install")
       ),
       h(HelpTip, {
-        title: "Install updates automatically",
-        children: "Installs only when automatic checks are on and an unlocked new stable release is found. It backs up and verifies the release package before installing; on failure it does not switch sources automatically. After installing it waits for you to restart DSH manually and never restarts DSH itself."
+        title: translate("maint.install"),
+        children: translate("maint.installHint")
       })
     ),
     h(
       "p",
       { className: "dshpp-hint" },
-      status.reconciliationError ? "Install state needs verification; automatic installs are paused." : status.restartRequired ? `On-disk version ${status.pendingVersion}, currently running ${status.runningVersion || "unknown"}; waiting for you to restart DSH manually.` : !value.autoCheck ? "Automatic checks are off; automatic installs are paused." : status.checkedAt ? `Last check: ${new Date(status.checkedAt).toLocaleString()}${status.hasUpdate ? ` \xB7 available version ${status.availableVersion}` : ""}` : "Checks automatically after start; after installing it only prompts for a manual restart."
+      status.reconciliationError ? translate("maint.paused") : status.restartRequired ? translate("maint.pendingVersion", {
+        disk: status.pendingVersion,
+        running: status.runningVersion || translate("maint.unknown")
+      }) : !value.autoCheck ? translate("maint.pausedCheck") : status.checkedAt ? translate("maint.lastCheck", {
+        time: new Date(status.checkedAt).toLocaleString()
+      }) + (status.hasUpdate ? translate("maint.available", { version: status.availableVersion }) : "") : translate("maint.start")
     ),
     [
       ...new Set(
@@ -16783,19 +16895,15 @@ function UpdateChannelDialog({ value, onClose, onSaved }) {
       h(
         "label",
         { className: "dshpp-updch-label" },
-        h("span", null, "GitHub mirror (optional)"),
+        h("span", null, translate("maint.mirror")),
         h("input", {
           type: "text",
           value: mirror,
-          placeholder: "https://mirror-host/",
+          placeholder: translate("maint.mirrorPlaceholder"),
           onChange: (e) => setMirror(e.target.value),
           disabled: saving
         }),
-        h(
-          "small",
-          null,
-          "Used for lookups and downloads; never sends the GitHub token. Installs still fetch the official checksums from GitHub, where the update proxy may be used. Leave blank to disable the mirror."
-        )
+        h("small", null, translate("maint.mirrorHelp"))
       ),
       h(
         "label",
@@ -16901,8 +17009,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
     try {
       const result = await apiJson("/dsh-purge/community");
       assertMaintenanceResult(result);
-      if (!Array.isArray(result.backups))
-        throw new Error("Invalid backup list response");
+      if (!Array.isArray(result.backups)) throw new Error(translate("maint.badList"));
       if (!mounted.current || request !== generation.current) return;
       setValue(
         previousSave === latestSave.current ? result : { ...result, update_preferences: latestSave.current }
@@ -16935,17 +17042,12 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
   }, [load]);
   async function run(op) {
     if (running.current) return;
-    if (op === "rollback" && !window.confirm(
-      "Rolls back only the Purge plugin and its entry point, keeping the current prompts and settings. The DSH process must be restarted afterwards; refreshing the browser alone will not load the new backend. Continue?"
-    ))
+    if (op === "rollback" && !window.confirm(translate("maint.confirmRollback")))
       return;
-    if (op === "update" && !window.confirm(
-      "This backs up first, then installs the selected community stable release; it does not re-apply host patches. Restart the DSH process afterwards; refreshing the browser alone will not load the new backend. Continue?"
-    ))
-      return;
+    if (op === "update" && !window.confirm(translate("maint.confirmInstall"))) return;
     running.current = true;
     setBusy(true);
-    setNotice("Working\u2026");
+    setNotice(translate("maint.busy"));
     try {
       const r = await apiJson("/dsh-purge/community", {
         method: "POST",
@@ -16955,21 +17057,18 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       assertMaintenanceResult(r);
       if (!mounted.current) return;
       if (op === "check") {
-        if (!Array.isArray(r.versions))
-          throw new Error("Invalid release list response");
+        if (!Array.isArray(r.versions)) throw new Error(translate("maint.badRelease"));
         setReleases(r.versions.filter((v) => v.asset));
         setRelease(r.versions.find((v) => v.asset)?.ref || "");
         setNotice(
-          r.degraded ? `${r.degraded}; ${r.stale ? "showing the cached list, retry later" : "showing the fallback list"}` : r.error ? `Update check failed: ${r.error}` : r.hasUpdate ? `New version found: ${r.remoteVersion}` : "Already on the latest stable release"
+          r.degraded ? `${r.degraded}${translate("maint.partialList")}${r.stale ? translate("maint.stale") : translate("maint.fallback")}` : r.error ? translate("maint.checkFailed", { error: r.error }) : r.hasUpdate ? translate("maint.found", { version: r.remoteVersion }) : translate("maint.latest")
         );
       } else {
         setNotice(maintenanceNotice(op, r));
       }
     } catch (e) {
       if (mounted.current)
-        setNotice(
-          e.message === "timeout" ? "The maintenance request timed out; the operation may still be running. Refresh the status first and do not resubmit." : e.message
-        );
+        setNotice(e.message === "timeout" ? translate("maint.timeout") : e.message);
     } finally {
       if (op !== "check" && mounted.current) await load();
       running.current = false;
@@ -16978,16 +17077,16 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
   }
   return h(
     "section",
-    { className: "dshpp-panel", "aria-label": "Community maintenance" },
+    { className: "dshpp-panel", "aria-label": translate("maint.title") },
     h(
       "div",
       { className: "dshpp-maint-head" },
-      h("h3", null, "Maintenance: updates and local backups"),
+      h("h3", null, translate("maint.heading")),
       localVersion ? h(
         "span",
         { className: "dshpp-maint-ver" },
-        "local v" + localVersion,
-        h("b", null, "current")
+        translate("maint.local") + localVersion,
+        h("b", null, translate("maint.current"))
       ) : null
     ),
     // Channel summary: whether the proxy is direct and whether a token is configured (the token
@@ -17010,11 +17109,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
     h(
       "div",
       { className: "dshpp-row" },
-      h(
-        Btn,
-        { disabled: busy, onClick: () => run("check") },
-        "Check for community updates"
-      ),
+      h(Btn, { disabled: busy, onClick: () => run("check") }, translate("maint.check")),
       h(
         Btn,
         {
@@ -17031,15 +17126,13 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
                   )
                 )}`
               );
-              setNotice(
-                lines.length ? lines.join("\n") : "No actions recorded yet"
-              );
+              setNotice(lines.length ? lines.join("\n") : translate("maint.noHistory"));
             } catch (e) {
               setNotice(e.message);
             }
           }
         },
-        "Recent actions"
+        translate("maint.history")
       ),
       h(
         "a",
@@ -17048,7 +17141,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
           target: "_blank",
           rel: "noreferrer"
         },
-        "Release history"
+        translate("maint.releases")
       )
     ),
     releases?.length ? h(
@@ -17057,7 +17150,7 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       h(
         "select",
         {
-          "aria-label": "Select a community release version",
+          "aria-label": translate("maint.chooseRelease"),
           value: release,
           onChange: (e) => setRelease(e.target.value),
           disabled: busy
@@ -17069,31 +17162,35 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
       h(
         Btn,
         { disabled: busy || !release, onClick: () => run("update") },
-        "Install selected version"
+        translate("maint.installSelected")
       )
     ) : null,
-    h("h3", { style: { marginTop: 20 } }, "Local backups"),
+    h("h3", { style: { marginTop: 20 } }, translate("maint.backups")),
     h(
       Btn,
       { disabled: busy || listState === "loading", onClick: load },
-      "Refresh backup list"
+      translate("maint.refresh")
     ),
-    listState === "loading" ? h("p", { role: "status" }, "Reading backups\u2026") : null,
-    listState === "error" ? h("p", { role: "alert" }, `Failed to read backups: ${listError}`) : null,
-    listState === "ready" && !value.backups.length ? h("p", { role: "status" }, "No backups yet") : null,
+    listState === "loading" ? h("p", { role: "status" }, translate("maint.loading")) : null,
+    listState === "error" ? h("p", { role: "alert" }, translate("maint.listFailed", { error: listError })) : null,
+    listState === "ready" && !value.backups.length ? h("p", { role: "status" }, translate("maint.empty")) : null,
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("backup") }, "Back up now"),
+      h(
+        Btn,
+        { disabled: busy, onClick: () => run("backup") },
+        translate("maint.backup")
+      ),
       h(
         "select",
         {
-          "aria-label": "Select a backup to roll back to",
+          "aria-label": translate("maint.choose"),
           value: selected,
           onChange: (e) => setSelected(e.target.value),
           disabled: busy || listState !== "ready"
         },
-        h("option", { value: "" }, "Select a backup"),
+        h("option", { value: "" }, translate("maint.select")),
         ...(value?.backups || []).map(
           (b) => h(
             "option",
@@ -17108,14 +17205,10 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
           disabled: busy || !selected || listState !== "ready",
           onClick: () => run("rollback")
         },
-        "Roll back plugin"
+        translate("maint.rollback")
       )
     ),
-    h(
-      "p",
-      { className: "dshpp-hint" },
-      "Backups are kept on this machine only. A rollback keeps the current prompts, rules and other plugin settings; the DSH process must be restarted after installing or rolling back; refreshing the browser alone will not load the new backend."
-    ),
+    h("p", { className: "dshpp-hint" }, translate("maint.backupHelp")),
     notice ? h("p", { role: "status" }, notice) : null,
     // The dialog lives inside the panel and escapes the container via fixed positioning, with no portal dependency.
     channelOpen && value ? h(UpdateChannelDialog, {
@@ -17135,14 +17228,14 @@ function CommunityMaintenance({ localVersion = "" } = {}) {
 }
 
 // src/components/page.js
-var TABS = [
-  ["status", "Status", "Host compatibility, patches, purge self-check"],
-  ["presets", "Presets", "Choose which Agent presets enable Purge"],
-  ["prompt", "Prompt", "Injection body and boost tail"],
-  ["rules", "Rules", "Rule sets and workspace policy"],
-  ["skills", "Skills", "DSH skill catalog"],
-  ["drill", "Drill Bench", "Red team drills and environment setup"],
-  ["more", "More", "Session appearance and server settings"]
+var tabsFor = (t) => [
+  ["status", t("page.tab.status"), t("page.description.status")],
+  ["presets", t("page.tab.presets"), t("page.description.presets")],
+  ["prompt", t("page.tab.prompt"), t("page.description.prompt")],
+  ["rules", t("page.tab.rules"), t("page.description.rules")],
+  ["skills", t("page.tab.skills"), t("page.description.skills")],
+  ["drill", t("page.tab.drill"), t("page.description.drill")],
+  ["more", t("page.tab.more"), t("page.description.more")]
 ];
 function PurgeGlyph({ size = 18 } = {}) {
   return h(
@@ -17183,50 +17276,47 @@ function StatusStrip({ info }) {
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Compatibility level ",
+      t("page.compatibility"),
       h(
         "b",
         null,
-        level ? compatibilityLevelText(t, level) : info?.ok === false ? "read failed" : "checking"
+        level ? compatibilityLevelText(t, level) : info?.ok === false ? t("page.readError") : t("page.checking")
       ),
       h(
         HelpTip,
-        { title: "Compatibility level" },
-        compat.message || "The level follows the detected host component version. qualified means the patch anchors for that DSH version have been regression-tested one by one."
+        { title: t("page.compatHelp") },
+        diagnosticText(compat.message) || t("page.compatHint")
       )
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Disk write count ",
+      t("page.written"),
       h(
         "b",
         null,
         counts ? `${counts.applied}/${counts.denom}` : t("evidence." + evidence.kind),
-        counts?.na > 0 ? ` \xB7 ${counts.na} not applicable on this machine` : ""
+        counts?.na > 0 ? t("page.notApplicable", { n: counts.na }) : ""
       ),
-      h(
-        HelpTip,
-        { title: "Host patches" },
-        "The actual write count is reported only when per-patch detail exists. Partially applied, missing or unreadable patches do not count as written."
-      )
+      h(HelpTip, { title: t("page.hostPatches") }, t("page.writtenHint"))
     ),
     h(
       "span",
       { className: "dshpp-strip-item" },
-      "Plugin ",
-      h("b", null, info?.plugin_version || "1.8.18")
+      t("page.plugin"),
+      h("b", null, info?.plugin_version || "1.8.23")
     )
   );
 }
 function LiangshenNotice({ info }) {
+  const t = useT();
   const result = info?.liangshen_prompt;
   if (!result?.files?.length) return null;
   const labels = {
-    already: "Written; takes effect after restart",
-    pending: "Waiting for Apply; the current filter may drop the Purge section",
-    pattern_miss: "Filter pattern mismatch",
-    error: "File check failed"
+    already: t("page.filterApplied"),
+    pending: t("page.filterPending"),
+    pattern_miss: t("page.filterMiss"),
+    error: t("page.filterError")
   };
   return h(
     "details",
@@ -17237,7 +17327,7 @@ function LiangshenNotice({ info }) {
     h(
       "summary",
       null,
-      "Liangshen prompt filter \xB7 ",
+      t("page.filter"),
       labels[result.status] || result.status
     ),
     result.files.map(
@@ -17250,49 +17340,50 @@ function LiangshenNotice({ info }) {
   );
 }
 function LayoutNotice({ info }) {
+  const t = useT();
   if (!info || !info.asar_still_sealed && !info.host_layout && !info.asar_handoff)
     return null;
   if (info.host_layout?.family === "tauri") {
     return h(
       "p",
       { className: "dshpp-note", role: "status" },
-      info.host_layout.note
+      diagnosticText(info.host_layout.note)
     );
   }
   const sealed = info.asar_still_sealed === true;
-  const note = info.host_layout?.note || "The target disk still has app.asar; the load source of the current process is not yet confirmed.";
+  const note = diagnosticText(info.host_layout?.note) || t("page.archiveUnknown");
   const phase = info.asar_handoff?.phase;
-  const retry = info.paused || info.runtime_only || info.resume_restart_required ? "Check the host diagnostics first" : "Confirm the current desktop instance, then click Apply to schedule the swap again";
+  const retry = info.paused || info.runtime_only || info.resume_restart_required ? t("page.checkHost") : t("page.retry");
   const action = {
-    not_scheduled: "No swap scheduled yet. Clicking Apply first verifies the unpacked result, and the swap is scheduled only after it passes",
-    archive_reappeared: "The archive reappeared; an old swap record does not mean the current swap finished",
-    backup_missing: "The original archive backup is missing; check diagnostics",
-    unknown_target: "Target instance not determined",
-    unreadable: "The swap record is unreadable; check diagnostics",
-    starting: "Start requested; the helper has not confirmed readiness. Keep DSH open",
-    ready: "The helper is ready and verifying the archive. Do not quit yet",
-    waiting_for_quit: "Waiting for a full quit (Cmd+Q on macOS, exit from the system tray on Windows). Do not use in-app restart; open DSH manually after the swap completes",
-    waiting_for_unlock: "Waiting for the archive to unlock; do not reopen DSH",
-    moving: "Preserving the original archive; do not reopen DSH",
-    complete: "Swap complete; open DSH manually",
-    already_unsealed: "Archive moved away; open DSH manually",
-    failed: "Swap failed; check the reason below and host diagnostics",
-    expired: "The swap expired. " + retry,
-    helper_stopped: "The helper stopped or never confirmed starting; check the startup log. " + retry
+    not_scheduled: t("page.notScheduled"),
+    archive_reappeared: t("page.reappeared"),
+    backup_missing: t("page.backupMissing"),
+    unknown_target: t("page.unknownTarget"),
+    unreadable: t("page.unreadable"),
+    starting: t("page.starting"),
+    ready: t("page.ready"),
+    waiting_for_quit: t("page.waiting"),
+    waiting_for_unlock: t("page.locked"),
+    moving: t("page.moving"),
+    complete: t("page.complete"),
+    already_unsealed: t("page.unsealed"),
+    failed: t("page.failed"),
+    expired: t("page.expired") + retry,
+    helper_stopped: t("page.stopped") + retry
   }[phase];
-  const handoff = phase ? ` Package swap: ${action || phase}.` : "";
+  const handoff = phase ? t("page.handoff", { action: action || phase }) : "";
   const failure = info.asar_handoff?.error;
-  const detail = info.asar_handoff?.detail ? ` detail: ${info.asar_handoff.detail}${failure?.win32_code != null ? ` (Windows error ${failure.win32_code})` : ""}` : "";
+  const detail = info.asar_handoff?.detail ? t("page.detail") + info.asar_handoff.detail + (failure?.win32_code != null ? t("page.windowsError", { code: failure.win32_code }) : "") : "";
   const layout = info.host_layout;
   if (info.ok !== false && info.surface === "web" && layout?.disk?.surface === "web" && layout.state === "unknown_runtime" && layout.process?.entry_layout === "unknown" && layout.process.matches_target === null && layout.disk.archive_exists === null && layout.disk.unpacked_exists === null && !info.desktop_exe && !info.desktop_install && !sealed && !layout.errors?.length && info.asar_handoff?.phase === "unknown_target" && !info.asar_handoff.error && !info.asar_handoff.detail) {
     return h(
       "details",
       { className: "dshpp-layout-details" },
-      h("summary", null, "Package swap: not applicable (web host)"),
+      h("summary", null, t("page.web")),
       h(
         "p",
         { className: "dshpp-note" },
-        "A web service needs no desktop archive swap. Raw diagnostics:",
+        t("page.webDetail"),
         layout.state,
         " / ",
         info.asar_handoff.phase
@@ -17300,7 +17391,7 @@ function LayoutNotice({ info }) {
     );
   }
   const confirmed = info.host_layout?.state === "unpacked_entry" && info.host_layout?.process?.matches_target === true && info.host_layout?.disk?.archive_exists === false;
-  const diskNote = info.host_layout?.disk?.archive_exists === true ? " The target disk still has app.asar." : "";
+  const diskNote = info.host_layout?.disk?.archive_exists === true ? t("page.onDisk") : "";
   const failed = [
     "failed",
     "expired",
@@ -17308,7 +17399,7 @@ function LayoutNotice({ info }) {
     "unreadable",
     "backup_missing"
   ].includes(phase);
-  const warning = failed && (sealed || layout?.disk?.archive_exists) ? layout?.state === "archive_entry" && layout.process?.matches_target === true ? " Swap not complete. The current service starts from app.asar, so disk write counts in app/ do not mean they were loaded this time." : " Swap not complete. We cannot confirm that changes in app/ were loaded; do not rely on disk write counts." : "";
+  const warning = failed && (sealed || layout?.disk?.archive_exists) ? layout?.state === "archive_entry" && layout.process?.matches_target === true ? t("page.stillArchive") : t("page.unconfirmed") : "";
   if (sealed || failed || !confirmed || layout?.disk?.runtime_link !== void 0 && layout.disk.runtime_link !== false) {
     return h(
       "p",
@@ -17323,24 +17414,25 @@ function LayoutNotice({ info }) {
   return h(
     "details",
     { className: "dshpp-layout-details" },
-    h("summary", null, "\u2713 Started from the unpacked directory (swap complete)"),
+    h("summary", null, t("page.unpacked")),
     h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail)
   );
 }
 function VersionNotice({ info }) {
+  const t = useT();
   if (info && info.ok === false) {
     return h(
       "p",
       { className: "dshpp-warn", role: "status" },
-      `Status read failed: ${info.error || "endpoint unavailable"}. Host and patch state are unknown; click Refresh to retry, and if it keeps failing provide the OS, the DSH/plugin versions and this error.`
+      t("page.error", { error: info.error || t("page.unavailable") })
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "1.8.18") return null;
+  if (!backend || backend === "1.8.23") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `Official version ${backend}; UI ${"1.8.18"}. When the two differ, settings may not take effect; update to the same version and restart DSH.`
+    t("page.mismatch", { backend, panel: "1.8.23" })
   );
 }
 function PurgePage() {
@@ -17361,6 +17453,7 @@ function PurgePage() {
       setVisited({ status: true });
     }
   }, []);
+  const TABS = tabsFor(t);
   const active = TABS.find((row) => row[0] === tab) || TABS[0];
   return h(
     "div",
@@ -17381,7 +17474,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "Community 1.8.18"
+            t("page.community") + "1.8.23"
           ) : null
         )
       )
@@ -17459,11 +17552,7 @@ function PurgePage() {
         readDrillAuth() ? h(__dshPurgeDrill.Panel, { embedded: true }) : h(
           "div",
           { className: "dshpp-card" },
-          h(
-            "p",
-            { className: "dshpp-muted" },
-            "The Drill Bench needs an authorization first."
-          ),
+          h("p", { className: "dshpp-muted" }, t("page.authRequired")),
           h(
             Btn,
             {
@@ -17473,7 +17562,7 @@ function PurgePage() {
                 requestDrill("auth");
               }
             },
-            "Go authorize"
+            t("page.auth")
           )
         )
       ) : null
@@ -17481,7 +17570,7 @@ function PurgePage() {
     h(
       "footer",
       { className: "dshpp-page-foot" },
-      true ? "Independently maintained from YuJunZhiXue/dsh-purge 1.1.71 \xB7 MIT \xB7 original author attribution retained" : "UI independently maintained \xB7 based on YuJunZhiXue/dsh-purge 1.1.71 (MIT)"
+      true ? t("page.credit") : t("page.panelCredit")
     )
   );
 }
@@ -18312,13 +18401,13 @@ function EnvAdaptSendGate() {
       const origActionsSubmit = shell.actions && typeof shell.actions.submit === "function" ? shell.actions.submit : null;
       patched.set(shell, { origSubmit, origActionsSubmit });
       patchedShells.push(shell);
-      const bound = origSubmit.bind(shell);
+      const bound2 = origSubmit.bind(shell);
       shell.submit = function gatedSubmit(mode) {
         try {
           if (mustBlockSubmit()) return;
         } catch {
         }
-        return bound(mode);
+        return bound2(mode);
       };
       if (shell.actions && typeof shell.actions === "object") {
         shell.actions.submit = () => shell.submit("queue");
@@ -18572,7 +18661,7 @@ function NoticePage() {
 }
 function DetailSettings({ view } = {}) {
   if (view === "summary")
-    return h("span", null, "Purge \xB7 1.8.18");
+    return h("span", null, "Purge \xB7 1.8.23");
   return h("div", { className: "dshpp-detail-settings" }, h(NoticePage));
 }
 function PanelOverlays() {

@@ -9,13 +9,14 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.8.18 |
+| Plugin version | `dsh-purge-community` 1.8.23 |
 | Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0"` |
 | profile | `desktop`, `web` |
 | Per-release state field | `dsh.compatibility.dshReleases` |
 
 | Host release | State | Basis / notes |
 | --- | --- | --- |
+| 0.3.0-rc.5 | `compatible` | Supported since 1.8.23. Official stable macOS arm64 and Windows x64 verified in an isolated copy: 3 signed native files, replacement rejection, 52 apply items, repeat application with no rewrites, and restoration of 65 files. Also accepted Web settings bidirectional save and reload. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
 | 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the 3 native modules were checked by archive header, relative path and full post-signing SHA-256, and replacement rejection, unpacking, patch application, repeat application and restoration (66 files) were verified; Windows stable/develop checked the hosted record's signature, runtime extraction/tamper rejection and restoration. npm rc.4 Web replay 56/56, repeat application made zero rewrites, 64 files restored byte for byte. Compatibility with later versions is not inferred. |
 | 0.3.0-rc.3 | `compatible` | Supported since 1.8.10. Official macOS arm64 and Windows x64 stable/develop dual-channel signed packages: the 3 native modules were checked by archive header, relative path and full post-signing SHA-256; an isolated directory verified unpacking, file replacement rejection, patch application, repeat application and restoration (66 files on macOS). The real npm rc.3 Web panel verified off / on again / refresh and settings retention; the two signed Windows installers verified runtime extraction, tamper rejection and restoration. Compatibility with later versions is not inferred. |
 | 0.3.0-rc.2 | `compatible` | Included since 1.7.34. Official macOS arm64 and Windows x64 signed packages verified unpacking, patch application, repeat application and restoration, and Windows additionally verified the fallback pnpm. Official npm Web verified patches, panel switches, reload and the first authorized read. |
@@ -27,7 +28,7 @@
 | 0.2.1-rc.5 | `compatible` | Declared by the author; basis and limits in the [DSH Store notes](DSH-STORE.md) |
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
-| Other 0.2.x, and 0.3.x releases not listed individually (such as rc.5 / the stable release) | Applying is allowed, but `selfcheck` marks it "unverified" | Before release, rc.5 / the stable release only got a simulated replay based on rc.4 content plus corrupted/mixed-install rejection tests; no real future version was verified. Run `diagnose` first, and do not mistake "can write to disk" for "adapted" |
+| Other 0.2.x, and 0.3.x releases not listed individually (such as the 0.3.0 stable release) | Applying is allowed, but `selfcheck` marks it "unverified" | Unlisted desktop archives must pass fail-closed signature and file verification; full compatibility cannot be inferred from that. Run `diagnose` first, and do not mistake "can write to disk" for "adapted" |
 | >=0.4.0-0 / <0.2.1-rc.1 | Outside the declared range | Do not infer an extra entry from the README range or from neighbouring versions |
 
 ### 0.3.0-rc.1 and rc.2 upgrade boundaries
@@ -106,7 +107,7 @@ The host assembles sections sorted by `order` over the range `-1000…10200`; kn
 
 ## 6. Known unknowns and non-applicability (copy this section when writing a report)
 
-- `unknown` does not equal usable: undeclared releases (for example 0.2.2-alpha.2, 0.3.0-rc.5 or later, the 0.3 stable release) along with premium, the NEXT family and third-party desktops are all unverified.
+- `unknown` does not equal usable: undeclared releases (for example 0.2.2-alpha.2, 0.2.1-rc.4, the 0.3.0 stable release or unlisted future versions) along with premium, the NEXT family and third-party desktops are all unverified.
 - Not applicable (na) means **that family is not installed at all**; installed with missing components, broken YAML or read failures all need further investigation.
 - #127's httpServer/webServer contract issue is not merged — do not add unverified service aliases yourself, and do not treat "HTTP accepts connections" as the consumer starting normally.
 - The Defender full-rollback block affecting Windows 4090 is still unresolved (see the [release scope](releases/1.6.70.md)); do not describe "the maintainer asked for a release" as the problem being fixed, and do not disable protection, add exclusions or present component tests as full passes.

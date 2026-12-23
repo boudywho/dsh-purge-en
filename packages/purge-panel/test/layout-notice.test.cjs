@@ -23,10 +23,7 @@ test("layout notice never equates a disk archive or absent archive with loaded c
   const render = (info) =>
     renderToStaticMarkup(React.createElement(LayoutNotice, { info }));
   const legacy = render({ asar_still_sealed: true });
-  assert.match(
-    legacy,
-    /load source of the current process is not yet confirmed/,
-  );
+  assert.match(legacy, /current process source is unknown/);
   assert.doesNotMatch(legacy, /current process has loaded/);
   const unpacked = render({
     asar_still_sealed: false,
@@ -39,7 +36,7 @@ test("layout notice never equates a disk archive or absent archive with loaded c
   });
   // When the swap is fine the explanation folds into details, but the text is still there;
   // an "already loaded" claim must never appear.
-  assert.match(unpacked, /does not prove/);
+  assert.match(unpacked, /does not (?:prove|confirm)/);
   assert.match(unpacked, /Started from the unpacked directory/);
   assert.doesNotMatch(unpacked, /loaded app\.asar/);
   const different = render({
@@ -50,7 +47,7 @@ test("layout notice never equates a disk archive or absent archive with loaded c
     },
   });
   assert.match(different, /differs from the selected target install/);
-  assert.match(different, /target disk still has app\.asar/);
+  assert.match(different, /target still contains app\.asar/);
 });
 
 test("unknown, different and unreadable layouts never claim handoff completion", () => {
@@ -73,7 +70,7 @@ test("unknown, different and unreadable layouts never claim handoff completion",
         },
       }),
     );
-    assert.doesNotMatch(html, /swap complete/);
+    assert.doesNotMatch(html, /switch complete|swap complete/i);
     assert.match(html, /183/);
     assert.match(html, /&lt;failure&gt;/);
   }
@@ -95,9 +92,9 @@ test("only a confirmed Web target without desktop evidence or failures gets a ne
   const render = (info) =>
     renderToStaticMarkup(React.createElement(LayoutNotice, { info }));
   const html = render(web);
-  assert.match(html, /not applicable \(web host\)/);
+  assert.match(html, /does not apply to Web hosts/);
   assert.match(html, /unknown_runtime/);
-  assert.doesNotMatch(html, /dshpp-warn|swap complete/);
+  assert.doesNotMatch(html, /dshpp-warn|switch complete|swap complete/i);
   for (const info of [
     { ...web, surface: "desktop" },
     { ...web, desktop_exe: "host.exe" },
@@ -118,7 +115,7 @@ test("only a confirmed Web target without desktop evidence or failures gets a ne
     { ...web, surface: undefined },
   ]) {
     assert.match(render(info), /dshpp-warn/);
-    assert.doesNotMatch(render(info), /not applicable \(web host\)/);
+    assert.doesNotMatch(render(info), /does not apply to Web hosts/);
   }
 });
 
@@ -137,15 +134,15 @@ test("failed archive handoff distinguishes measured startup from unknown entry",
         },
       }),
     );
-    assert.match(result, /Swap not complete/);
+    assert.match(result, /Switch incomplete/);
     assert.match(result, /ETIMEDOUT/);
     assert.match(
       result,
       state === "archive_entry"
-        ? /starts from app\.asar/
+        ? /started from app\.asar/
         : /cannot confirm that changes in app\//,
     );
-    assert.doesNotMatch(result, /swap complete/);
+    assert.doesNotMatch(result, /switch complete|swap complete/i);
   }
 });
 
@@ -169,7 +166,7 @@ test("Liangshen drift remains visible alongside a successfully patched copy", ()
       },
     ],
   });
-  assert.match(html, /Filter pattern mismatch/);
+  assert.match(html, /Filter mismatch/);
   assert.match(html, /b\/minimal-prompt.mjs/);
   assert.match(html, /&lt;changed&gt;/);
   assert.match(html, /Written/);

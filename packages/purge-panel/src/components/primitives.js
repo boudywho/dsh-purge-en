@@ -53,6 +53,7 @@ export function Pill({ value, label }) {
  * so this is the same lightweight implementation (no react-dom portal; works in the sidebar and the full page).
  */
 export function HelpTip({ title, children, label }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return h(
     "span",
@@ -62,7 +63,7 @@ export function HelpTip({ title, children, label }) {
       {
         type: "button",
         className: "dshpp-help-btn",
-        "aria-label": (label || title || "Help") + " (show help)",
+        "aria-label": (label || title || t("page.help")) + t("page.showHelp"),
         "aria-expanded": open ? "true" : "false",
         onMouseEnter: () => setOpen(true),
         onMouseLeave: () => setOpen(false),

@@ -255,7 +255,7 @@ win.confirm = () => true;
     "self-check block renders",
   );
   assert(
-    selfcheckTree.includes("Boost tail"),
+    selfcheckTree.includes("Prompt reinforcement"),
     "boost toggle renders next to the self-check",
   );
   assert(
@@ -265,7 +265,7 @@ win.confirm = () => true;
   );
   assert(
     selfcheckTree.includes("#16") ||
-      selfcheckTree.includes("1 layers not in effect"),
+      selfcheckTree.includes("Layers not active · 1"),
     "self-check surfaces the failing layer",
   );
   assert.equal(writes.length, 0, "opening never writes configuration");
@@ -285,7 +285,7 @@ win.confirm = () => true;
   );
   await act(async () => {
     root
-      .findByProps({ "aria-label": "Select a backup to roll back to" })
+      .findByProps({ "aria-label": "Choose a backup to restore" })
       .props.onChange({ target: { value: "backup-fixture" } });
   });
   await act(async () => {
@@ -330,7 +330,7 @@ win.confirm = () => true;
       .find((x) => x.children.includes("Enable injection"))
       ?.findByType("input");
   const before = writes.length;
-  await click("Prompt");
+  await click("Prompts");
   assert.equal(injection(), undefined);
   assert.match(JSON.stringify(tree.toJSON()), /owner service unavailable/);
   responses[cfg] = { ok: true, config: {} };
@@ -352,7 +352,7 @@ win.confirm = () => true;
   }
   assert.equal(writes.length, before + 2);
   await click("Status");
-  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Status read failed/);
+  assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Could not read status/);
   const visible = () => JSON.stringify(tree.toJSON());
   const restore = "/dsh-purge/revert";
   const status = responses["/dsh-purge/status"];
@@ -393,7 +393,7 @@ win.confirm = () => true;
   });
   await click("Retry disabling");
   assert.match(visible(), /Quit and reopen DSH/);
-  assert.equal(button("Prompt"), undefined);
+  assert.equal(button("Prompts"), undefined);
   assert.equal(button("Restore"), undefined);
   assert.equal(button("Apply").props.disabled, false);
   assert.deepEqual(writes.at(-1), { path: pause, body: {} });

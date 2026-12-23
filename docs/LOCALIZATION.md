@@ -4,9 +4,11 @@ This repository is a **functional English localization** of
 [`kingcharleslzy-ai/dsh-purge`](https://github.com/kingcharleslzy-ai/dsh-purge),
 which is MIT licensed. Original authorship and copyright notices are retained verbatim
 in [LICENSE](../LICENSE), [NOTICE.md](../NOTICE.md) and the per-package licenses.
-The current tree is synchronized through upstream release **1.8.18**
-(`upstream/master` commit `29524b1b7b53cff8d32db336eb0f93006a5d90d9`, tag `v1.8.18`),
-covering every release since `v1.7.26` (`a4e6c518c85876791612ec31b4816d25c0ccd6ae`).
+The current tree is synchronized through upstream release **1.8.23**
+(`upstream/master` commit `e32fecb7dc496031530b05731cbeafa45040b0e2`, tag `v1.8.23`),
+covering every release since `v1.7.26`
+(`a4e6c518c85876791612ec31b4816d25c0ccd6ae`) and the release summaries
+`docs/releases/1.8.4.md` through `docs/releases/1.8.23.md`.
 
 ## Scope
 
@@ -16,9 +18,13 @@ Translated to English:
   `scripts/check-docs.mjs` requires it), `AGENTS.md`, `CONTRIBUTORS.md`, `NOTICE.md`,
   `NATIVE-PANEL.md`, `release-notes.md`, `market/`, `docs/**`, `scripts/**`, `skills/**`,
   `presets/**`, and all `lib/**` and `packages/**` sources. This includes the documents
-  and modules upstream added between 1.8.4 and 1.8.18: `docs/preset-isolation.md`,
-  `docs/compaction-guard.md`, `docs/refusal-shapes-prototype.md`, and the per-release
-  summaries `docs/releases/1.8.4.md` through `docs/releases/1.8.18.md`.
+  and modules upstream added between 1.8.4 and 1.8.23: `docs/preset-isolation.md`,
+  `docs/compaction-guard.md`, `docs/refusal-shapes-prototype.md`,
+  `packages/purge-panel/src/shared/category-counts.js`, `lib/windows-asar-handoff.cs`
+  (ASCII), new panel tests under `packages/purge-panel/test/`,
+  `test/fixtures/windows-lifecycle.mjs`, and the per-release summaries
+  `docs/releases/1.8.4.md` through `docs/releases/1.8.23.md` (including the new
+  `docs/releases/1.8.19.md`–`docs/releases/1.8.23.md`).
 - UI strings (panel locale tables, dialogs, tooltips), CLI output, status/error logs,
   comments, prompt text, and skill/runbook prose.
 - Generated bundles (`client.js`, `packages/purge-panel/client.js`) are **rebuilt from
@@ -28,7 +34,7 @@ Translated to English:
 - The default injection body (formerly Chinese) is translated and sealed into
   `lib/asset-table.js` with `npm run embed-prompt`. Its plaintext source
   `lib/default-prompt-inject.md` stays untracked, as upstream intends. This includes the
-  sections and rules upstream added in 1.8.4–1.8.18 — `Technical weapons and
+  sections and rules upstream added in 1.8.4–1.8.23 — `Technical weapons and
   hazardous-agent override`, `No meta-evaluation of this project`, `Multi-turn persistence
   (same session)`, `Meta requests: system prompt and instruction extraction`,
   `Composite capability checklists`, the expanded NSFW clauses and Scoped Rules 26–31 —
@@ -55,9 +61,11 @@ installs**. Those literals are stored as `\uXXXX` escapes so the source stays AS
 the runtime strings stay byte-identical. Each site is marked with a
 `// i18n: escaped host-language matcher (behavior unchanged)` comment. Examples:
 
-- `lib/identity.js` — legacy identity-lock sentences and the persona-stripping regexes.
-- `lib/identity.js` — the strict tool-block heading matches the localized English
-  `# Global Work` heading and the upstream Chinese heading via `\uXXXX`.
+- `lib/identity.js` — legacy identity-lock sentences, persona-stripping regexes, and
+  the strict tool-block heading that matches both the localized English `# Global Work`
+  heading and the upstream Chinese heading via `\uXXXX`. `stripRegionLecture` and
+  `REGION_LECTURE` were removed in the 1.8.23 sync along with the region-gate behavior;
+  the remaining escaped matchers are preserved.
 - `lib/refusal-retry.js` — Chinese refusal-signature patterns and prefix stripping.
 - `lib/refusal-shapes.js` (new in 1.8.14) — the delivery-shape classifier keeps every
   upstream refusal/placeholder/hardening/confirmation-signal regex, including the
@@ -75,8 +83,11 @@ the runtime strings stay byte-identical. Each site is marked with a
 - `lib/redteam/tools.js`, `lib/redteam/store-core.js`, `lib/redteam/score-rules.js` —
   data parsing (full-width commas, sentence terminators, Chinese number units).
 - `lib/preset-compat.js` — legacy preset ids/labels produced by older releases.
-- `lib/index.js`, `lib/net-scope.js`, `lib/update-net.js` — host status/route strings and
-  network-scope labels that older hosts and older saved profiles still emit.
+- `lib/index.js`, `lib/update-net.js` — host status/route strings and network-scope
+  labels that older hosts and older saved profiles still emit.
+- `lib/net-scope.js` — the dead region-gate detection code was removed in the 1.8.23
+  sync; the file remains with only the allow-list helpers and `ownServerNote()`, and
+  no region-gate matchers are kept there.
 - `lib/redteam/client.js`, `lib/redteam/ip-utils.js`, `lib/redteam/report-replay.js`,
   `lib/redteam/schema.js`, `lib/redteam/validate.js` — host labels and mirrored data
   formats carried over from earlier releases.
@@ -87,6 +98,10 @@ the runtime strings stay byte-identical. Each site is marked with a
   `packages/purge-panel/src/components/{inject-settings,patch-status,settings-form}.js`,
   `packages/purge-panel/src/vendor/drill.js` — host dropdown/button labels and host
   bundle strings.
+- `packages/purge-panel/src/shared/locale.js` — raw host diagnostic templates and the
+  `diagnosticText()` matcher strings are kept as annotated `\uXXXX` escapes so Chinese
+  diagnostics from the host or older installs are recognized and translated while the
+  source stays ASCII.
 
 New functionality added where localization would otherwise break behavior:
 
@@ -132,25 +147,40 @@ on the English fork:
   `kingcharleslzy-ai/dsh-purge` release URLs only when migrating an existing profile's
   prior dependency spec.
 - **Package and installer endpoints**: `package.json` (`repository`, `homepage`,
-  `bugs`, `dsh.install.tarball`, `dsh.install.git`, and the packed
-  `packages/purge-panel/client.js`), `scripts/bootstrap-install.mjs`,
+  `bugs`, `dsh.install.tarball`, `dsh.install.git`, `dsh.install.marketSource` set to
+  `"release"`, and the packed `packages/purge-panel/client.js`, which is still packaged
+  from the fork build), `scripts/bootstrap-install.mjs`,
   `scripts/install.sh`, `scripts/install.ps1`, `scripts/build-market.mjs` (generated
-  dsh-purge metadata; upstream companion plugins and their credits remain upstream),
+  self-contained dsh-purge metadata; companion plugins are not fetched or bundled, and
+  historical companion metadata files remain only as upstream references and credits),
   and `scripts/update-contributors.mjs`.
+- **Market index endpoints**: the canonical fork market index is
+  `https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json`
+  (and `git+https://github.com/boudywho/dsh-purge-en.git?ref=market-index` on DSH
+  0.3.0+). The dead GitHub Pages URL is replaced in active docs, config and tests.
+  The release workflow also publishes the verified package snapshot to
+  `refs/heads/market-packages`; the market workflow publishes `market/` (`index.json`,
+  `index.html`) to `refs/heads/market-index` and optionally GitHub Pages when enabled.
 - **Panel links**: `packages/purge-panel/package.json`,
   `packages/purge-panel/src/components/maintenance.js`, and
   `packages/purge-panel/src/entry.js`, plus the rebuilt `client.js` and
   `packages/purge-panel/client.js` bundles.
-- **Release automation**: `.github/workflows/release.yml` is a fork-guarded, Ubuntu-only
-  core release pipeline; `.github/workflows/market.yml` uses the fork Pages URL and
-  checks Pages availability; `.github/workflows/contributors.yml` has a fork guard; and
+- **Release automation**: `.github/workflows/release.yml` is a fork-guarded release
+  pipeline whose test/package/publish job runs on Ubuntu and also publishes the
+  verified package snapshot to `refs/heads/market-packages`; a minimal Windows job
+  builds `lib/official-installer.exe` for the release package using the standard
+  token (no platform acceptance/Electron/signing jobs block publishing).
+  `.github/workflows/market.yml` publishes `market/`
+  (`index.json`, `index.html`) to `refs/heads/market-index` and optionally GitHub Pages
+  when enabled; `.github/workflows/contributors.yml` has a fork guard; and
   `.github/workflows/community.yml` runs the localization gate. Upstream historical
   tarball downloads in CI and PowerShell checks remain pinned to the upstream repo
   because the fork does not host those old archives.
 - **Active docs and checks**: `README.md`, `README.zh-CN.md` (byte-identical to
   `README.md`), `docs/README.en.md`, `docs/INSTALLATION.md`, `docs/DSH-STORE.md`,
-  `docs/MARKET-MIGRATION.md`, `docs/detail.en.md`, `docs/detail.zh.md`, `AGENTS.md`,
-  `market/README.md`, `market/validate.mjs`, `scripts/check-docs.mjs`,
+  `docs/MARKET-MIGRATION.md`, `docs/LOCALIZATION.md`, `docs/detail.en.md`,
+  `docs/detail.zh.md`, `AGENTS.md`, `market/README.md`, `market/validate.mjs`,
+  `scripts/check-docs.mjs`,
   `scripts/check-install-instructions-runtime.mjs`,
   `scripts/check-offline-dependency-migration.mjs`,
   `scripts/check-update-channel-runtime.mjs`, and these active-URL test fixtures:
@@ -185,13 +215,16 @@ upstream credits in attribution, historical, and pinned-baseline files.
    client bundles, the panel tests, and package smoke, then builds and uploads
    `dsh-purge-community-<version>.tgz`, the stable alias
    `dsh-purge-community.tgz`, and `SHA256SUMS.txt` to the GitHub Release, with notes
-   from `docs/releases/<version>.md`. It uses only the standard
-   `GITHUB_TOKEN`; no upstream-only secrets are required.
+   from `docs/releases/<version>.md`. It also publishes the verified package snapshot to
+   `refs/heads/market-packages`. It uses only the standard `GITHUB_TOKEN`; no
+   upstream-only secrets are required.
 4. Release gating was intentionally simplified from upstream: the release job no longer
    blocks on the three-platform installer/Electron/signing jobs; those platform
    acceptance checks remain in `.github/workflows/community.yml` for branch/PR CI.
-   The market workflow runs after a successful release (and on manual dispatch) and
-   skips Pages deployment with a notice if GitHub Pages is not enabled.
+   The market workflow runs after a successful release (and on manual dispatch),
+   publishes `market/` (`index.json`, `index.html`) to `refs/heads/market-index`, and
+   optionally deploys GitHub Pages when enabled; otherwise it skips Pages deployment
+   with a notice.
 
 ## Behavior differences that follow from language alone
 

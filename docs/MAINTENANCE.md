@@ -1,6 +1,6 @@
 # Maintenance, Migration, and Recovery
 
-Current version **1.8.18**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
+Current version **1.8.23**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
 
 ## Release Version Numbers
 
@@ -14,7 +14,7 @@ The release process uses `docs/releases/<version>.md`. The first line is `# <ver
 
 ## Compatibility and Operational Boundaries
 
-The verified host target follows the [compatibility matrix](compatibility.md) and is currently Desktop 0.3.0-rc.4; a later 0.3 release only enters the layout probe after its component names, paired versions and actual implementation have all been checked, and writing stops when the evidence does not match. Other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
+The verified host target follows the [compatibility matrix](compatibility.md) and is currently the stable Desktop 0.3.0-rc.5 release; a later 0.3 release only enters the layout probe after its component names, paired versions and actual implementation have all been checked, and writing stops when the evidence does not match. Other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
 
 Install/update, applying host patches, and restarting are separate actions. Back up before installing, and back up before applying host patches as well; applying or restarting never follows automatically from a successful install. Update checking and automatic installation are configured separately — checking is on by default, installation is off, and existing preferences are kept.
 
@@ -46,7 +46,7 @@ The standalone migrator performs a scoped official-source retry exactly once, fo
 
 ## Release Constraints
 
-Keep the current version in sync across package.json, release-notes, README.md, README.zh-CN.md, the English guides, AGENTS.md, and the maintenance and installation docs. `npm run check:docs` checks that the Chinese copies agree and that the key installation boundaries hold. CI runs functional/packaging regressions and installer tests on three operating systems, with the Windows entry point also running PowerShell 5.1/7; after passing, tagging publishes the tgz, the stable alias, and SHA256. The marketplace index follows official releases. Real-host acceptance and simulated tests are reported separately; unknown platforms are not written up as verified.
+Keep the current version in sync across package.json, release-notes, README.md, README.zh-CN.md, the English guides, AGENTS.md, and the maintenance and installation docs. `README.zh-CN.md` is kept as a byte-identical copy of `README.md` (required by `npm run check:docs`), and `npm run check:docs` also verifies that the versions agree and that the key installation boundaries hold. CI runs functional/packaging regressions and installer tests on three operating systems, with the Windows entry point also running PowerShell 5.1/7; after passing, tagging publishes the tgz, the stable alias, and SHA256. The marketplace index follows official releases and is published from the `market-index` branch of `boudywho/dsh-purge-en` at <https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json>; stable packages are listed in the [fork's latest release](https://github.com/boudywho/dsh-purge-en/releases/latest). Real-host acceptance and simulated tests are reported separately; unknown platforms are not written up as verified.
 
 ## Windows Package Swap State and Offline Recovery (issue #10)
 

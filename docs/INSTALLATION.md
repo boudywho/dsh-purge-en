@@ -1,6 +1,6 @@
 # Installation, Upgrade and Troubleshooting
 
-Current version **1.8.18**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
+Current version **1.8.23**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
 
 ## Before installing
 
@@ -35,7 +35,7 @@ The numeric UID proot prints may also be mapped, so trust what the app identity 
 
 | What you are doing | DSH field | What to enter |
 | --- | --- | --- |
-| Finding the plugin under "Discover" | Add index source | `https://boudywho.github.io/dsh-purge-en/index.json` |
+| Finding the plugin under "Discover" | Add index source | `https://raw.githubusercontent.com/boudywho/dsh-purge-en/market-index/index.json` (or `git+https://github.com/boudywho/dsh-purge-en.git?ref=market-index` on DSH 0.3.0+) |
 | Installing directly under "Add plugin" | Package name or address | Open the [latest stable release](https://github.com/boudywho/dsh-purge-en/releases/latest) and copy the download link of the versioned `dsh-purge-community-<version>.tgz` from Assets |
 | Downloading plugin dependencies (such as `yaml`) | Install source (npm registry) | Usually keep the current value; the public npm registry is `https://registry.npmjs.org/`, and users of a private registry keep their working configuration |
 
@@ -87,7 +87,7 @@ The plugin's "update channel" can store an optional HTTPS mirror prefix such as 
 - **Purge community installer**: this repository's `scripts/install.sh` / `scripts/install.ps1` and bootstrap. It adds Release download/SHA256, persistent archives, snapshots, old-package migration and failure recovery on top of the official CLI; it is not a DeepSeek official script.
 - Either one is fine for a first install; if `dsh-purge` or the split panel is already installed, migrate with the community installer to avoid duplicate entry points. Do not uninstall first, and do not install an npm package under the same name.
 
-Official sources: [CLI and bundles](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md), [plugin market](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md).
+Official sources: [CLI and bundles](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md), [plugin market](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.md).
 
 ## Copyable commands and prerequisites
 
