@@ -1,6 +1,6 @@
 # Maintenance, Migration, and Recovery
 
-Current version **1.8.23**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
+Current version **1.8.24**. Package name `dsh-purge-community`, sourced only from the official GitHub Releases of this repository; the internal Cordis ID `dsh-purge`, HTTP `/dsh-purge/*`, and the user data directory are retained. The main installation steps and the mirror-failure decision tree are documented together in the [Installation Guide](INSTALLATION.md); [AGENTS.md](../AGENTS.md) is the operating manual for agents.
 
 ## Release Version Numbers
 
@@ -14,7 +14,7 @@ The release process uses `docs/releases/<version>.md`. The first line is `# <ver
 
 ## Compatibility and Operational Boundaries
 
-The verified host target follows the [compatibility matrix](compatibility.md) and is currently the stable Desktop 0.3.0-rc.5 release; a later 0.3 release only enters the layout probe after its component names, paired versions and actual implementation have all been checked, and writing stops when the evidence does not match. Other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
+The verified host targets follow the [compatibility matrix](compatibility.md), including the stable Desktop 0.3.0-rc.5 release and the 0.4.0-alpha.1 preview; a later 0.3 release only enters the layout probe after its component names, paired versions and actual implementation have all been checked, and writing stops when the evidence does not match. Other versions are marked unverified, and mismatched component versions are reported only. Compatibility status is not a guarantee that "all patches are in effect" — check item by item with selfcheck/diagnose. An installer that supports the Windows entry point does not mean the full Windows patch/UI has been accepted.
 
 Install/update, applying host patches, and restarting are separate actions. Back up before installing, and back up before applying host patches as well; applying or restarting never follows automatically from a successful install. Update checking and automatic installation are configured separately — checking is on by default, installation is off, and existing preferences are kept.
 

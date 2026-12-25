@@ -4,11 +4,11 @@ This repository is a **functional English localization** of
 [`kingcharleslzy-ai/dsh-purge`](https://github.com/kingcharleslzy-ai/dsh-purge),
 which is MIT licensed. Original authorship and copyright notices are retained verbatim
 in [LICENSE](../LICENSE), [NOTICE.md](../NOTICE.md) and the per-package licenses.
-The current tree is synchronized through upstream release **1.8.23**
-(`upstream/master` commit `e32fecb7dc496031530b05731cbeafa45040b0e2`, tag `v1.8.23`),
+The current tree is synchronized through upstream release **1.8.24**
+(`upstream/master` commit `0c191da734c045d8c305fe909dc1b8127cba0073`, tag `v1.8.24`),
 covering every release since `v1.7.26`
 (`a4e6c518c85876791612ec31b4816d25c0ccd6ae`) and the release summaries
-`docs/releases/1.8.4.md` through `docs/releases/1.8.23.md`.
+`docs/releases/1.8.4.md` through `docs/releases/1.8.24.md`.
 
 ## Scope
 

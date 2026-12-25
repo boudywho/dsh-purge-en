@@ -11,9 +11,9 @@ A self-hosted prompt and configuration management add-on for DeepSeek Harness ·
 [![GitHub Stars](https://img.shields.io/github/stars/boudywho/dsh-purge-en?style=flat&logo=github&label=Stars)](https://github.com/boudywho/dsh-purge-en/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/boudywho/dsh-purge-en?style=flat&logo=github&label=Forks)](https://github.com/boudywho/dsh-purge-en/forks)
 
-Current version **1.8.23** · targets **DSH Desktop 0.3.0-rc.5** · [0.3.0-rc.1 / rc.2 / rc.3 / rc.4 / rc.5 compatibility scope](docs/compatibility.md) · [Compact guide](docs/README.en.md) · [Upstream (Chinese)](https://github.com/kingcharleslzy-ai/dsh-purge)
+Current version **1.8.24** · targets **DSH Desktop 0.4.0-alpha.1** · compatible with **0.3.0-rc.5** · [Compatibility scope](docs/compatibility.md) · [Compact guide](docs/README.en.md) · [Upstream (Chinese)](https://github.com/kingcharleslzy-ai/dsh-purge)
 
-1.8.23 supports the stable DSH Desktop 0.3.0-rc.5 build, fixes market installations that are missing the Windows package-swap helper, and prevents the two settings surfaces from overwriting each other. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.23).
+1.8.24 supports the official DSH 0.4.0-alpha.1 build, retains the existing compatibility range for older versions, and fixes host detection on some NEXT installations when clicking "Apply" cannot find the host. [Release notes](https://github.com/boudywho/dsh-purge-en/releases/tag/v1.8.24).
 
 **English fork and credits**: this repository (`boudywho/dsh-purge-en`) is the standalone English localization maintained by boudywho. It is based on the community edition by [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) and the original [dsh-purge by Xiaoyang / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). All upstream copyrights and the MIT license are retained; a historical credit does not verify the identity of a current GitHub account with the same name. See the [attribution record](NOTICE.md) and the [license](LICENSE).
 
@@ -85,7 +85,7 @@ There are two official UI paths; both install this fork directly.
 2. Paste this GitHub Release archive URL into the package field:
 
    ```text
-   https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz
+   https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.24/dsh-purge-community-1.8.24.tgz
    ```
 
    You can also grab the latest `.tgz` from [the latest release](https://github.com/boudywho/dsh-purge-en/releases/latest) instead of pinning a version.
@@ -114,7 +114,7 @@ Marketplace maintainers can sync stable releases following [the index and instal
 The commands below are for **CLI/Web users who already have the `dsh` command installed and use the `web` profile**, run in a macOS/Linux terminal or in Windows PowerShell. Desktop users should prefer the UI above; do not download another host with `npx` just to install a plugin.
 
 ```sh
-dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.23/dsh-purge-community-1.8.23.tgz"
+dsh plugin --profile web add "https://github.com/boudywho/dsh-purge-en/releases/download/v1.8.24/dsh-purge-community-1.8.24.tgz"
 ```
 
 `web` must match the profile you actually launch; a custom data directory must use that instance's `DSH_HOME`. The command uses this release's pinned-version URL; it is not `npm install -g`, and it is not installing a bare npm package name. This project distributes through GitHub releases, **do not replace it with `add dsh-purge` or `add dsh-purge-community`**. An official CLI install does not run our installer's Release SHA256 comparison or its migration snapshot; choose option 3 when you need those. [Official CLI install notes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
@@ -261,8 +261,9 @@ The maintenance page sets "check automatically" and "install automatically" sepa
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.23 |
-| Verified hosts | DSH Desktop [0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.8.24 |
+| Verified hosts | DSH Desktop [0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1](docs/compatibility.md) / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.4.0-alpha.1 | Supported since 1.8.24. Official develop-channel macOS arm64 and Windows x64 isolated copies verified signed native files, replacement rejection, 52 apply items, repeat application with no rewrites and restoration of 65 files; Web settings reload and preset isolation were verified per #596. Other 0.4 previews still require separate checks. |
 | 0.3.0-rc.5 | Supported since 1.8.23. Official stable macOS arm64 and Windows x64 builds verified 3 signed native files, replacement rejection, apply, repeat apply with no rewrites and restoration of 65 files; Web settings bidirectional save/reload was verified per #589. Unverified versions still require separate checks. |
 | 0.3.0-rc.4 | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three signed native modules were checked, replacement rejection, patch application, repeat application and restoration were verified; Windows stable/develop checked hosted signatures, runtime and restore record; npm Web replay 56/56, repeat application made zero rewrites, 64 files restored. The stable release is not inferred from this. |
 | 0.2.2-rc.2 | Historical macOS release patch regression shows zero drift; Windows only verified preset cards and startup diagnostics, patches were not retested. |
@@ -346,26 +347,28 @@ Thanks to the original author, to the code contributors, and to everyone who pro
     <td align="center" width="120"><a href="https://github.com/FreeXMelody"><img src="https://avatars.githubusercontent.com/u/25904979?s=112" width="56" height="56" alt="FreeXMelody" /><br /><sub>FreeXMelody</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Gaoshou101"><img src="https://avatars.githubusercontent.com/u/188431084?s=112" width="56" height="56" alt="Gaoshou101" /><br /><sub>Gaoshou101</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/itsgoodday"><img src="https://avatars.githubusercontent.com/u/300702050?s=112" width="56" height="56" alt="itsgoodday" /><br /><sub>itsgoodday</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/junwen-lu"><img src="https://avatars.githubusercontent.com/u/15062343?s=112" width="56" height="56" alt="junwen-lu" /><br /><sub>junwen-lu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Kilig1058674225"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="Kilig1058674225" /><br /><sub>Kilig1058674225</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/Legeo969"><img src="https://avatars.githubusercontent.com/u/79903511?s=112" width="56" height="56" alt="Legeo969" /><br /><sub>Legeo969</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/LinyiAIGC"><img src="https://avatars.githubusercontent.com/u/68159061?s=112" width="56" height="56" alt="LinyiAIGC" /><br /><sub>LinyiAIGC</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/lvhaojie456"><img src="https://avatars.githubusercontent.com/u/223068026?s=112" width="56" height="56" alt="lvhaojie456" /><br /><sub>lvhaojie456</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/lyufeng000"><img src="https://avatars.githubusercontent.com/u/168790556?s=112" width="56" height="56" alt="lyufeng000" /><br /><sub>lyufeng000</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Musan-34"><img src="https://avatars.githubusercontent.com/u/279201993?s=112" width="56" height="56" alt="Musan-34" /><br /><sub>Musan-34</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/nanirise"><img src="https://avatars.githubusercontent.com/u/222086913?s=112" width="56" height="56" alt="nanirise" /><br /><sub>nanirise</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/polang233"><img src="https://avatars.githubusercontent.com/u/104189797?s=112" width="56" height="56" alt="polang233" /><br /><sub>polang233</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/qianxuno"><img src="https://avatars.githubusercontent.com/u/179305118?s=112" width="56" height="56" alt="qianxuno" /><br /><sub>qianxuno</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/RedContritio"><img src="https://avatars.githubusercontent.com/u/25874478?s=112" width="56" height="56" alt="RedContritio" /><br /><sub>RedContritio</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ShuoweiFu"><img src="https://avatars.githubusercontent.com/u/203367377?s=112" width="56" height="56" alt="ShuoweiFu" /><br /><sub>ShuoweiFu</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/TLcmmmm"><img src="https://avatars.githubusercontent.com/u/167976723?s=112" width="56" height="56" alt="TLcmmmm" /><br /><sub>TLcmmmm</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/Tofu707"><img src="https://avatars.githubusercontent.com/u/178003727?s=112" width="56" height="56" alt="Tofu707" /><br /><sub>Tofu707</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
-    <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
   </tr>
   <tr>
+    <td align="center" width="120"><a href="https://github.com/uettypi"><img src="https://avatars.githubusercontent.com/u/186441686?s=112" width="56" height="56" alt="uettypi" /><br /><sub>uettypi</sub></a></td>
+    <td align="center" width="120"><a href="https://github.com/xiaobaifly7"><img src="https://avatars.githubusercontent.com/u/196511160?s=112" width="56" height="56" alt="xiaobaifly7" /><br /><sub>xiaobaifly7</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/xinspark"><img src="https://avatars.githubusercontent.com/u/109896752?s=112" width="56" height="56" alt="xinspark" /><br /><sub>xinspark</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/YifanHere"><img src="https://avatars.githubusercontent.com/u/62582492?s=112" width="56" height="56" alt="YifanHere" /><br /><sub>YifanHere</sub></a></td>
     <td align="center" width="120"><a href="https://github.com/ZhizhenS"><img src="https://avatars.githubusercontent.com/u/290656878?s=112" width="56" height="56" alt="ZhizhenS" /><br /><sub>ZhizhenS</sub></a></td>

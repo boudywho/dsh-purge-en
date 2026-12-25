@@ -1,6 +1,6 @@
 # Installation, Upgrade and Troubleshooting
 
-Current version **1.8.23**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
+Current version **1.8.24**. For users and for the Agent helping with the installation. Supported installer environments: Linux CLI/Web; macOS Desktop; PowerShell 5.1/7 on Windows 11. The full Windows host patch and UI acceptance are tracked separately from the installer tests; a passing install is not a claim that every feature works.
 
 ## Before installing
 

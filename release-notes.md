@@ -1,3 +1,18 @@
+# 1.8.24
+
+This release supports the official DSH 0.4.0-alpha.1 build and retains support for the previously supported 0.2 and 0.3 versions.
+
+## Changes in this release
+
+- **New host version.** Adapts to session components and live settings reads while preserving explicit user choices and the host's native login cookie cleanup and port isolation. Apply, repeat application and restoration were verified in isolated copies of the official macOS arm64 and Windows x64 preview packages. Other 0.4 previews have not been verified.
+- **Host detection.** Fixes an issue in some NEXT environments where the host could be discovered but clicking "Apply" reported `Invalid selected host`. It now checks the executable and archive in the same installation directory, and stops with the reason when they cannot be confirmed. The corresponding directory layout has been verified; full functionality in third-party clients still requires separate verification.
+
+## How to update
+
+Under "Status -> Maintenance", click "Check for community updates", or refresh this project's market index under "Plugins -> Discover" and then update. When the current task finishes, fully quit and reopen DSH and confirm the plugin version is 1.8.24. If pending items remain after a host upgrade, click "Apply" and then restart as prompted. There is no need to clear settings, prompts or presets.
+
+[Changes and acceptance record #596](https://github.com/kingcharleslzy-ai/dsh-purge/pull/596)
+
 # 1.8.23
 
 Adds support for the stable-channel DSH Desktop 0.3.0-rc.5 release and fixes the missing Windows package-swap helper after installing through this project's market.
