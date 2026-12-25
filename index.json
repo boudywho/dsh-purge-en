@@ -27,6 +27,18 @@
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNjY1MzQiLz48dGV4dCB4PSIzMiIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXNpemU9IjQ0IiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+UDwvdGV4dD48L3N2Zz4=",
       "versions": [
         {
+          "version": "1.8.24",
+          "publishTimestamp": 1798165922,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/boudywho/dsh-purge-en",
+            "commit": "b0caeee1b3503042188acce5b17621e1156d89a4"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.1 <0.4.0-0 || 0.4.0-alpha.1"
+          }
+        },
+        {
           "version": "1.8.23",
           "publishTimestamp": 1798064049,
           "source": {
