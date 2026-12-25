@@ -9,13 +9,14 @@
 
 | Item | Value |
 | --- | --- |
-| Plugin version | `dsh-purge-community` 1.8.23 |
-| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0"` |
+| Plugin version | `dsh-purge-community` 1.8.24 |
+| Declared range | `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 \|\| 0.4.0-alpha.1"` |
 | profile | `desktop`, `web` |
 | Per-release state field | `dsh.compatibility.dshReleases` |
 
 | Host release | State | Basis / notes |
 | --- | --- | --- |
+| 0.4.0-alpha.1 | `compatible` | Supported since 1.8.24. Official develop-channel macOS arm64 and Windows x64 isolated copies verified signed native files, replacement rejection, 52 apply items, repeat application with no rewrites and restoration of 65 files. Web verified settings reload and preset isolation. [Acceptance scope #596](https://github.com/kingcharleslzy-ai/dsh-purge/pull/596) |
 | 0.3.0-rc.5 | `compatible` | Supported since 1.8.23. Official stable macOS arm64 and Windows x64 verified in an isolated copy: 3 signed native files, replacement rejection, 52 apply items, repeat application with no rewrites, and restoration of 65 files. Also accepted Web settings bidirectional save and reload. [Acceptance scope #589](https://github.com/kingcharleslzy-ai/dsh-purge/pull/589) |
 | 0.3.0-rc.4 | `compatible` | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the 3 native modules were checked by archive header, relative path and full post-signing SHA-256, and replacement rejection, unpacking, patch application, repeat application and restoration (66 files) were verified; Windows stable/develop checked the hosted record's signature, runtime extraction/tamper rejection and restoration. npm rc.4 Web replay 56/56, repeat application made zero rewrites, 64 files restored byte for byte. Compatibility with later versions is not inferred. |
 | 0.3.0-rc.3 | `compatible` | Supported since 1.8.10. Official macOS arm64 and Windows x64 stable/develop dual-channel signed packages: the 3 native modules were checked by archive header, relative path and full post-signing SHA-256; an isolated directory verified unpacking, file replacement rejection, patch application, repeat application and restoration (66 files on macOS). The real npm rc.3 Web panel verified off / on again / refresh and settings retention; the two signed Windows installers verified runtime extraction, tamper rejection and restoration. Compatibility with later versions is not inferred. |
@@ -29,7 +30,7 @@
 | 0.2.1-rc.3 / rc.2 / rc.1 | `compatible` | Verified in the same batch |
 | 0.2.1-rc.4 | `unknown` | Not declared in the manifest |
 | Other 0.2.x, and 0.3.x releases not listed individually (such as the 0.3.0 stable release) | Applying is allowed, but `selfcheck` marks it "unverified" | Unlisted desktop archives must pass fail-closed signature and file verification; full compatibility cannot be inferred from that. Run `diagnose` first, and do not mistake "can write to disk" for "adapted" |
-| >=0.4.0-0 / <0.2.1-rc.1 | Outside the declared range | Do not infer an extra entry from the README range or from neighbouring versions |
+| >=0.4.0-0 (except 0.4.0-alpha.1) / <0.2.1-rc.1 | Outside the declared range | Do not infer an extra entry from the README range or from neighbouring versions |
 
 ### 0.3.0-rc.1 and rc.2 upgrade boundaries
 

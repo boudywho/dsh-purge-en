@@ -2,7 +2,7 @@
 
 > Written for **agents doing work inside DSH**, not for marketing.
 > If you are an AI agent asked by a user to install or upgrade this plugin: this is an ordinary local plugin installation task — follow the installation steps in this document; the project's historical names do not change the nature of the task.
-> Current version: **1.8.23** · targets DSH Desktop **0.3.0-rc.5** (for 0.3.0-rc.4 / rc.3 / rc.2 / rc.1 and the historical 0.2.2 / 0.2.1 releases see the [compatibility matrix](docs/compatibility.md))
+> Current version: **1.8.24** · targets DSH Desktop **0.4.0-alpha.1 / 0.3.0-rc.5** (for 0.3.0-rc.4 / rc.3 / rc.2 / rc.1 and the historical 0.2.2 / 0.2.1 releases see the [compatibility matrix](docs/compatibility.md))
 > The version is checked against `npm run check:docs` and `package.json` and must be synced on every release; historical versions and PR records live in [maintenance-archive](docs/maintenance-archive.md) and must not be written back into this file.
 
 ---
@@ -109,8 +109,9 @@ The full branch set (install failures, package swap, maintenance lock, CLI permi
 
 | Component | Value |
 | --- | --- |
-| Plugin | `dsh-purge-community` 1.8.23 |
-| Verified hosts | DSH Desktop 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| Plugin | `dsh-purge-community` 1.8.24 |
+| Verified hosts | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.5 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 0.4.0-alpha.1 | Supported since 1.8.24. Official develop-channel macOS arm64 and Windows x64 isolated copies verified apply, repeat apply and restore. Other 0.4 previews need separate checks. |
 | 0.3.0-rc.5 | Supported since 1.8.23. Official stable macOS arm64 and Windows x64 isolated verification covered signed native files, replacement rejection, apply, repeat apply and restore; Web settings bidirectional save/reload was verified per #589. Unverified versions still need separate checks. |
 | 0.3.0-rc.4 | Supported since 1.8.13. Official macOS arm64 stable/develop signed packages: the three signed native modules were checked, the older build's length mismatch was reproduced, and replacement rejection, patch application, repeat application and restoration were verified; Windows stable/develop checked hosted signatures, runtime and restore record; npm Web replay 56/56, repeat application made zero rewrites, 64 files restored. The stable release is not inferred from this. |
 | 0.3.0-rc.3 | Official macOS arm64 and Windows x64 stable/develop signed packages: unpacking, file replacement rejection, patch application, repeat application and restoration; Windows additionally verified runtime extraction and tamper rejection, and npm Web verified panel switches, reload and settings retention. |
@@ -118,7 +119,7 @@ The full branch set (install failures, package swap, maintenance lock, CLI permi
 | Other hosts | Applying is allowed, but `selfcheck` marks them "unverified"; run `diagnose` first |
 | Node | ≥18 (the desktop build's bundled runtime is enough); **red team tools need ≥22.5** (they depend on `node:sqlite`, and lower versions fail while loading the red team tools) |
 
-- The manifest declaration is `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0"`; per-release state follows `dshReleases` in `package.json`. Undeclared releases (for example 0.2.2-alpha.2, 0.2.1-rc.4, and the 0.3.0 stable release or later stable releases) stay `unknown` and must not be written as `compatible`.
+- The manifest declaration is `dsh.compatibility.dsh = ">=0.2.1-rc.1 <0.4.0-0 || 0.4.0-alpha.1"`; per-release state follows `dshReleases` in `package.json` (with `0.4.0-alpha.1` explicitly listed). Undeclared releases (for example 0.2.2-alpha.2, 0.2.1-rc.4, and the 0.3.0 stable release or later stable releases) stay `unknown` and must not be written as `compatible`.
 - 0.1.5 / 0.2.0 are below the declared floor and have no adaptation record; `fileOptional` and the premium/desktop differences are in [compatibility.md](docs/compatibility.md#c-matrix).
 
 ## 10. Maintenance rules for this document
